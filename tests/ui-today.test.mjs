@@ -580,14 +580,16 @@ test('오늘: 계획 없는 날도 ‘달리기 완료’를 누르면 시간·�
   const box = root.querySelector('#runBox');
   const btn = root.querySelector('#runBtn');
   assert.equal(root.querySelector('#runBody').hidden, false, '달리기 화면에서는 늘 펼침(접기 없음)');
-  assert.equal(btn.textContent, '달리기 완료');
+  assert.equal(btn.textContent, '30분 달리기 완료');
   assert.equal(root.querySelector('#runDetail').hidden, true);
   btn.click();
-  assert.deepEqual(store.state.days[store.state.today].run, { done: true });
+  assert.deepEqual(store.state.days[store.state.today].run, { done: true, sec: 1800 });
+  assert.equal(root.querySelector('#runMin').value, '30');
+  assert.equal(root.querySelector('#runMinChips [data-min="30"]').getAttribute('aria-pressed'), 'true');
   assert.equal(btn.getAttribute('aria-pressed'), 'true');
   assert.equal(root.querySelector('#runDetail').hidden, false);
   assert.equal(root.querySelector('#runSpeedChips').hidden, false, '완료 뒤에 러닝머신 속도 프리셋(기구를 고른 적 없으면 러닝머신도 있다고 봄)');
-  assert.equal(root.querySelector('#runKmChips').hidden, true, '러닝머신이 있으면 거리 프리셋 대신 속도');
+  assert.equal(root.querySelector('#runKmChips'), null, '거리 프리셋 없음');
   btn.click();
   assert.equal(store.state.days[store.state.today].run.done, true, '완료 버튼을 다시 눌러도 지워지지 않음');
   const type = (sel, v) => {
@@ -622,9 +624,9 @@ test('오늘: 달리기만 하는 날은 달리기 카드가 위, 누르면 달�
   assert.equal(root.dataset.mode, 'run');
   assert.equal(root.querySelector('#subTitle').textContent, '달리기');
   assert.equal(root.querySelector('#subStat').textContent, '목표 40분');
-  assert.equal(root.querySelector('#runBtn').textContent, '40분 달리기 완료');
+  assert.equal(root.querySelector('#runBtn').textContent, '30분 달리기 완료');
   root.querySelector('#runBtn').click();
-  assert.deepEqual(store.state.days[todayStr()].run, { done: true, sec: 2400 }, '계획한 40분으로 기록');
+  assert.deepEqual(store.state.days[todayStr()].run, { done: true, sec: 1800 }, '계획과 별개로 30분 기본 기록');
   assert.equal(root.querySelector('#runFinish').hidden, false, '끝나면 ‘오늘 화면으로’');
   root.querySelector('#runMinChips [data-min="45"]').click();
   root.querySelector('#runMinChips [data-min="45"]').click();
@@ -743,12 +745,14 @@ test('오늘: 러닝머신 속도를 고르면 속도 × 시간으로 거리가 
   store.actions.flushAll();
 });
 
-test('오늘: 러닝머신이 없으면 거리 프리셋, 나이를 넣었으면 Zone 2 심박 범위를 안내', async () => {
+test('오늘: 러닝머신이 없으면 거리 직접 입력만, 나이를 넣었으면 Zone 2 심박 범위를 안내', async () => {
   const { store, root } = setup(today, { config: { startDate: '2026-11-02', equipment: ['bar'], age: 40, exercises: [{ id: 'push', name: '푸시업', unit: 'reps', base: 10, step: 1, sets: 3 }] } });
   await tick();
   assert.match(root.querySelector('#runHint').textContent, /^심박 108~126회\/분 · /);
   root.querySelector('#runBtn').click();
-  assert.equal(root.querySelector('#runKmChips').hidden, false);
+  assert.equal(root.querySelector('#runKmChips'), null);
+  assert.equal(root.querySelector('#runDetail').hidden, false);
+  assert.ok(root.querySelector('#runKm'));
   assert.equal(root.querySelector('#runSpeedChips').hidden, true);
   assert.equal(root.querySelector('#runTread').hidden, true);
   store.actions.flushAll();
@@ -832,7 +836,7 @@ test('오늘: 홈 맨 아래 이번 주 7칸, 계획이 없는 날은 쉬는 날
   store.actions.flushAll();
 });
 
-test('오늘: 달린 곳을 고르고 완료하면 함께 기록, 야외면 속도 대신 거리 프리셋, 다음 날 카드에 지난 장소', async () => {
+test('오늘: 달린 곳을 고르고 완료하면 함께 기록, 야외면 거리 직접 입력, 다음 날 카드에 지난 장소', async () => {
   const y = addDays(todayStr(), -1);
   const runPlan = { 0: 30, 1: 30, 2: 30, 3: 30, 4: 30, 5: 30, 6: 30 };
   const { store, root } = setup(today, { days: { [y]: { entries: {}, run: { done: true, sec: 1800, place: 'gym' } } }, config: { startDate: '2026-01-05', program: 'balance', restDays: [], runPlan } });
@@ -843,7 +847,7 @@ test('오늘: 달린 곳을 고르고 완료하면 함께 기록, 야외면 속�
   root.querySelector('#runPlaces [data-place="out"]').click();
   root.querySelector('#runBtn').click();
   assert.equal(store.state.days[todayStr()].run.place, 'out');
-  assert.equal(root.querySelector('#runKmChips').hidden, false, '야외는 거리 프리셋');
+  assert.equal(root.querySelector('#runKmChips'), null, '야외도 거리 프리셋 없음');
   assert.equal(root.querySelector('#runSpeedChips').hidden, true);
   root.querySelector('#runPlaces [data-place="work"]').click();
   assert.equal(store.state.days[todayStr()].run.place, 'work', '달린 뒤에도 고칠 수 있음');
