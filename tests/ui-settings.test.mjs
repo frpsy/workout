@@ -307,7 +307,7 @@ test('설정: 운동 프로그램을 누르면 바로 저장되고, 다시 누�
   const saved = ad.saved.config.at(-1);
   assert.equal(saved.program, 'balance');
   assert.deepEqual(saved.restDays, [0, 2, 4, 6]);
-  assert.deepEqual(saved.runPlan, { 2: 45, 4: 45, 6: 60 });
+  assert.deepEqual(saved.runPlan, { 2: 30, 4: 30, 6: 30 });
   assert.equal(balance.getAttribute('aria-checked'), 'true');
   assert.deepEqual([...root.querySelectorAll('#restDays input:checked')].map((b) => +b.value).sort(), [0, 2, 4, 6], '쉬는 요일 칸도 함께 바뀜');
   balance.click(); await tick();

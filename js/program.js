@@ -1,11 +1,11 @@
 // 운동 프로그램(한 주 근력·달리기 배치)과 이번 주 습관 계산 (순수 함수)
 //
-// 원칙: 근력은 주 2~3회, 달리기는 Zone 2(대화가 되는 편한 속도)로 주 90~195분.
+// 원칙: 근력은 주 2~3회, 달리기는 Zone 2(대화가 되는 편한 속도)로 회당 30분, 주 90~120분.
 // 같은 종류를 이틀 연속 세게 하지 않고, 한 주에 하루 이상은 온전히 쉽니다.
 
 import { addDays, mondayOf, parse } from './dates.js';
 import { isComplete } from './stats.js';
-import { ranOn, runTotal } from './run.js';
+import { ranOn, RUN_DEFAULT_MIN, runTotal } from './run.js';
 
 /** 요일 번호: 0 일 · 1 월 … 6 토. run은 그 요일에 달릴 분 */
 export const PROGRAMS = [
@@ -14,21 +14,21 @@ export const PROGRAMS = [
     name: '입문',
     desc: '처음 시작하거나 다시 시작할 때',
     strength: [1, 5],
-    run: { 2: 30, 4: 30, 6: 30 },
+    run: { 2: RUN_DEFAULT_MIN, 4: RUN_DEFAULT_MIN, 6: RUN_DEFAULT_MIN },
   },
   {
     id: 'balance',
     name: '균형',
     desc: '근력과 유산소를 고르게',
     strength: [1, 3, 5],
-    run: { 2: 45, 4: 45, 6: 60 },
+    run: { 2: RUN_DEFAULT_MIN, 4: RUN_DEFAULT_MIN, 6: RUN_DEFAULT_MIN },
   },
   {
     id: 'endurance',
     name: '지구력',
     desc: '달리기를 늘리고 근력은 유지',
     strength: [2, 4],
-    run: { 1: 30, 3: 45, 5: 45, 0: 75 },
+    run: { 1: RUN_DEFAULT_MIN, 3: RUN_DEFAULT_MIN, 5: RUN_DEFAULT_MIN, 0: RUN_DEFAULT_MIN },
   },
 ];
 
@@ -36,13 +36,13 @@ export const programById = (id) => PROGRAMS.find((p) => p.id === id) || null;
 
 const RUN_MAX_MIN = 300;
 
-/** 요일별 달리기 계획 { '2': 45 } 정규화. 비었으면 {} */
+/** 유효한 달리기 요일만 유지하고 시간은 30분으로 고정(기존 계획도 변환). */
 export function normalizeRunPlan(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [k, v] of Object.entries(raw)) {
     const d = Number(k);
-    if (Number.isInteger(d) && d >= 0 && d <= 6 && typeof v === 'number' && v >= 1 && v <= RUN_MAX_MIN) out[d] = Math.round(v);
+    if (Number.isInteger(d) && d >= 0 && d <= 6 && typeof v === 'number' && v >= 1 && v <= RUN_MAX_MIN) out[d] = RUN_DEFAULT_MIN;
   }
   return out;
 }
@@ -61,13 +61,13 @@ export function applyProgram(config, id) {
 }
 
 /** 한 주 달리기 계획 합계(분) */
-export const weeklyRunMin = (runPlan) => Object.values(runPlan || {}).reduce((a, b) => a + b, 0);
+export const weeklyRunMin = (runPlan) => Object.values(normalizeRunPlan(runPlan)).reduce((a, b) => a + b, 0);
 
 /** 그날 계획: { strength, runMin } */
 export function planOn(config, date) {
   const dow = parse(date).getDay();
   const strength = date >= config.startDate && !(config.restDays || []).includes(dow);
-  return { strength, runMin: (config.runPlan || {})[dow] || 0 };
+  return { strength, runMin: normalizeRunPlan(config.runPlan)[dow] || 0 };
 }
 
 /** 바쁜 날(최소 버전, 2분 규칙): 근력은 종목마다 1세트, 달리기는 10분만 해도 그날 할 일을 한 것으로 봄 */

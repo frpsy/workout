@@ -2,7 +2,7 @@
 // 서버 없는 웹앱이라 푸시 알림 대신, 휴대폰 캘린더가 알려 주게 합니다.
 
 import { addDays, parse } from './dates.js';
-import { programById } from './program.js';
+import { normalizeRunPlan, programById } from './program.js';
 
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const stamp = (date, time) => `${date.replace(/-/g, '')}T${time.replace(':', '')}00`;
@@ -11,9 +11,10 @@ const esc = (s) => s.replace(/[\\,;]/g, (c) => `\\${c}`);
 /** 요일마다 할 일: [{ dow, strength, runMin }] (월요일부터) */
 export function weekSlots(config) {
   const out = [];
+  const runPlan = normalizeRunPlan(config.runPlan);
   for (const dow of [1, 2, 3, 4, 5, 6, 0]) {
     const strength = !(config.restDays || []).includes(dow);
-    const runMin = (config.runPlan || {})[dow] || 0;
+    const runMin = runPlan[dow] || 0;
     if (strength || runMin) out.push({ dow, strength, runMin });
   }
   return out;

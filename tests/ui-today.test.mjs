@@ -617,13 +617,13 @@ test('오늘: 달리기만 하는 날은 달리기 카드가 위, 누르면 달�
   assert.equal(root.dataset.mode, 'home');
   const cards = [...root.querySelectorAll('#hcards .hcard')];
   assert.deepEqual(cards.map((c) => c.dataset.go), ['run', 'str'], '달리기 카드가 먼저');
-  assert.match(cards[0].querySelector('.hc-stat').textContent, /40분/);
+  assert.match(cards[0].querySelector('.hc-stat').textContent, /30분/);
   assert.ok(cards[1].classList.contains('off'), '근력은 쉬는 날');
   assert.match(cards[1].textContent, /쉬는 날/);
   cards[0].click();
   assert.equal(root.dataset.mode, 'run');
   assert.equal(root.querySelector('#subTitle').textContent, '달리기');
-  assert.equal(root.querySelector('#subStat').textContent, '목표 40분');
+  assert.equal(root.querySelector('#subStat').textContent, '목표 30분');
   assert.equal(root.querySelector('#runBtn').textContent, '30분 달리기 완료');
   root.querySelector('#runBtn').click();
   assert.deepEqual(store.state.days[todayStr()].run, { done: true, sec: 1800 }, '계획과 별개로 30분 기본 기록');
