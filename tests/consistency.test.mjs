@@ -9,8 +9,8 @@ import { buildIcs, weekSlots } from '../js/ics.js';
 const cfg = normalizeConfig({ startDate: '2026-11-02', program: 'balance', restDays: [0, 2, 4, 6], runPlan: { 2: 45, 4: 45, 6: 60 } }, '2026-11-02');
 
 test('바쁜 날: 달리기 목표를 10분으로 줄이고, 저장 형식에 남음', () => {
-  assert.equal(planFor(cfg, '2026-11-26', { mini: true }).runMin, 10, '목요일 45분 → 10분');
-  assert.equal(planFor(cfg, '2026-11-26', {}).runMin, 45);
+  assert.equal(planFor(cfg, '2026-11-26', { mini: true }).runMin, 10, '목요일 30분 → 10분');
+  assert.equal(planFor(cfg, '2026-11-26', {}).runMin, 30);
   assert.equal(planFor(cfg, '2026-11-25', { mini: true }).strength, true);
   assert.equal(normalizeDay({ entries: {}, mini: true }).mini, true);
   assert.equal(serializeDay('2026-11-26', { entries: {}, mini: true }).mini, true);
@@ -35,7 +35,7 @@ test('캘린더 일정: 요일마다 매주 반복, 오늘 이후 첫 그 요일
   const ics = buildIcs(cfg, { time: '06:30', today: '2026-11-26' });
   assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
   assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 6);
-  assert.match(ics, /DTSTART:20261126T063000\r\nDURATION:PT45M\r\nRRULE:FREQ=WEEKLY;BYDAY=TH\r\nSUMMARY:달리기 45분/);
+  assert.match(ics, /DTSTART:20261126T063000\r\nDURATION:PT30M\r\nRRULE:FREQ=WEEKLY;BYDAY=TH\r\nSUMMARY:달리기 30분/);
   assert.match(ics, /DTSTART:20261130T063000\r\nDURATION:PT30M\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nSUMMARY:근력 운동/);
   assert.match(ics, /TRIGGER:-PT10M/);
   assert.equal(buildIcs(normalizeConfig({ startDate: '2026-11-02' }, '2026-11-02'), { today: '2026-11-26' }), '', '프로그램이 없으면 빈 값');
