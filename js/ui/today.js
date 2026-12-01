@@ -15,7 +15,7 @@ import { mountRunbar } from './runbar.js';
 import { enableRowDrag } from './row-drag.js';
 import { EV, emit } from '../events.js';
 import { readJson, writeJson } from '../local-store.js';
-import { fmtRunTime, isTreadPlace, kmFrom, lastPlace, RUN_PLACES, RUN_KM_PRESETS, RUN_MIN_PRESETS, RUN_MORE_MAX, RUN_MORE_PRESETS, RUN_SPEED_PRESETS, runLine, runTotal, zone2 } from '../run.js';
+import { fmtRunTime, isTreadPlace, kmFrom, lastPlace, RUN_PLACES, RUN_DEFAULT_MIN, RUN_MIN_PRESETS, RUN_MORE_MAX, RUN_MORE_PRESETS, RUN_SPEED_PRESETS, runLine, runTotal, zone2 } from '../run.js';
 import { MINI_RUN_MIN, planFor, planOn, weekHabit } from '../program.js';
 import { ONBOARD_KEY, onboardOpen, openOnboard } from './onboard.js';
 
@@ -124,7 +124,6 @@ export function mountToday(root, store) {
         </div>
         <button type="button" class="run-done" id="runBtn" aria-pressed="false"></button>
         <div class="chips" id="runMinChips" role="group" aria-label="달린 시간 고르기">${RUN_MIN_PRESETS.map((m) => `<button type="button" class="chip" data-min="${m}" aria-pressed="false">${m}분</button>`).join('')}</div>
-        <div class="chips" id="runKmChips" role="group" aria-label="달린 거리 고르기" hidden>${RUN_KM_PRESETS.map((k) => `<button type="button" class="chip" data-km="${k}" aria-pressed="false">${k}km</button>`).join('')}</div>
         <div class="chips" id="runSpeedChips" role="group" aria-label="러닝머신 속도 고르기" hidden>${RUN_SPEED_PRESETS.map((v) => `<button type="button" class="chip" data-speed="${v}" aria-pressed="false">${v}km/h</button>`).join('')}</div>
         <div class="run-detail" id="runDetail" hidden>
           <span class="run-field"><span>시간</span><input id="runMin" type="number" inputmode="numeric" min="0" max="1439" placeholder="0" aria-label="달린 시간(분)">분<input id="runSec" type="number" inputmode="numeric" min="0" max="59" placeholder="0" aria-label="달린 시간(초)">초</span>
@@ -162,16 +161,19 @@ export function mountToday(root, store) {
     });
   }
 
-  // 달리기 완료: 큰 버튼 한 번으로 기록(계획이 있으면 그 시간으로). 지우기는 옆의 ↶로만 해서 실수로 취소되지 않게
+  // 달리기 완료: 기본 30분으로 기록. 명시적으로 바쁜 날을 선택했으면 그 단축 목표로 기록.
   let pendingPlace = ''; // 달리기 전에 고른 곳(완료할 때 함께 기록)
   const placeNow = () => pendingPlace || lastPlace(store.state.days, store.state.selected);
+  const defaultRunMin = (state) => {
+    const day = state.days[state.selected];
+    return day?.mini ? planFor(state.config, state.selected, day).runMin || RUN_DEFAULT_MIN : RUN_DEFAULT_MIN;
+  };
   $('#runBtn', root).addEventListener('click', () => {
     if (!store.state.ready) return;
     const { selected } = store.state;
     if (store.state.days[selected]?.run?.done) return;
-    const planned = planFor(store.state.config, selected, store.state.days[selected]).runMin;
     const place = placeNow();
-    if (actions.setRun(selected, { done: true, ...(planned ? { sec: planned * 60 } : {}), ...(place ? { place } : {}) })) haptic();
+    if (actions.setRun(selected, { done: true, sec: defaultRunMin(store.state) * 60, ...(place ? { place } : {}) })) haptic();
   });
   $('#runUndo', root).addEventListener('click', () => {
     if (store.state.ready) actions.setRun(store.state.selected, { done: false });
@@ -227,11 +229,10 @@ export function mountToday(root, store) {
     const { selected } = store.state;
     const run = store.state.days[selected]?.run || {};
     const first = !run.done;
+    if (!chip.dataset.min && !chip.dataset.speed) return;
     const patch = chip.dataset.min
       ? withKm({ sec: chip.dataset.min * 60 })
-      : chip.dataset.speed
-        ? withKm({ speed: Number(chip.dataset.speed) })
-        : { km: Number(chip.dataset.km) };
+      : withKm({ speed: Number(chip.dataset.speed) });
     const place = first && placeNow();
     if (actions.setRun(selected, place ? { ...patch, place } : patch) && first) haptic();
   });
@@ -576,17 +577,16 @@ export function mountToday(root, store) {
     const btn = $('#runBtn', root);
     btn.setAttribute('aria-pressed', String(!!run));
     btn.disabled = !state.ready;
-    btn.innerHTML = run ? `${icon('check', 20)}<span>달리기 완료</span>` : `<span>${plan.runMin ? `${plan.runMin}분 ` : ''}달리기 완료</span>`;
+    btn.innerHTML = run ? `${icon('check', 20)}<span>달리기 완료</span>` : `<span>${defaultRunMin(state)}분 달리기 완료</span>`;
     $('#runUndo', root).hidden = !run;
     $('#runSum', root).textContent = run ? runLine(run) : ''; // 목표는 화면 머리와 완료 버튼에 이미 보임
-    // 러닝머신(회사·아파트 짐)이면 거리 대신 속도 프리셋(거리는 속도 × 시간으로 채움)과 속도·경사 칸. 야외면 거리 프리셋
+    // 러닝머신이면 속도 프리셋과 속도·경사 칸. 거리는 직접 입력하거나 속도 × 시간으로 채움.
     const place = run?.place || placeNow();
     for (const c of root.querySelectorAll('#runPlaces .chip')) {
       c.setAttribute('aria-pressed', String(c.dataset.place === place));
       c.disabled = !state.ready;
     }
     const tread = (!config.equipment || config.equipment.includes('tread')) && place !== 'out';
-    $('#runKmChips', root).hidden = !run || tread;
     $('#runSpeedChips', root).hidden = !run || !tread;
     $('#runTread', root).hidden = !tread;
     $('#runDetail', root).hidden = !run;
@@ -601,7 +601,7 @@ export function mountToday(root, store) {
     const hr = zone2(config.age);
     $('#runHint', root).textContent = `${hr ? `심박 ${hr.lo}~${hr.hi}회/분 · ` : ''}숨이 조금 차도 대화할 수 있는 편한 속도로 달려요.`;
     for (const c of root.querySelectorAll('#runBox .chip:not([data-more]):not([data-place])')) {
-      const on = c.dataset.min ? run?.sec === c.dataset.min * 60 : c.dataset.speed ? run?.speed === Number(c.dataset.speed) : run?.km === Number(c.dataset.km);
+      const on = c.dataset.min ? run?.sec === c.dataset.min * 60 : run?.speed === Number(c.dataset.speed);
       c.setAttribute('aria-pressed', String(!!run && on));
       c.disabled = !state.ready;
     }

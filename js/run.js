@@ -4,9 +4,9 @@ import { addDays, mondayOf } from './dates.js';
 
 export const RUN_MAX_SEC = 86400; // 하루 달린 시간 상한(24시간)
 export const RUN_MAX_KM = 500;
-/** 오늘 화면의 빠른 입력: Zone 2 달리기에 흔한 시간·거리 */
-export const RUN_MIN_PRESETS = [20, 30, 45, 60];
-export const RUN_KM_PRESETS = [3, 5, 7, 10];
+/** 일반 달리기 완료의 기본 시간과 빠른 시간 입력 (분) */
+export const RUN_DEFAULT_MIN = 30;
+export const RUN_MIN_PRESETS = [20, RUN_DEFAULT_MIN, 45, 60];
 /** 러닝머신 속도(km/h): Zone 2 조깅에 흔한 속도. 속도 × 시간으로 거리를 채움 */
 export const RUN_SPEED_PRESETS = [6, 7, 8, 9];
 export const RUN_MAX_SPEED = 25;
