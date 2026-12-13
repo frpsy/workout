@@ -26,7 +26,6 @@ const SHOTS = process.argv.includes('--shots');
 const RUNS = [
   { device: 'iPhone SE', scheme: 'light' }, // 320×568: 가장 작은 화면
   { device: 'iPhone 13', scheme: 'light' },
-  { device: 'iPhone 13', scheme: 'dark' },
   { device: 'iPhone 15 Pro Max', scheme: 'light' }, // 가장 큰 화면
 ];
 

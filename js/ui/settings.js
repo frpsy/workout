@@ -6,7 +6,6 @@ import { DOW, dowName, labelMD, todayStr } from '../dates.js';
 import { fmtKo } from '../session.js';
 import { newExerciseId, validateConfig } from '../model.js';
 import { canPlayInSilentMode, isSilentModeOn, playSound, setSilentMode } from '../sound.js';
-import { THEMES, THEME_LABEL } from '../theme.js';
 import { VERSION } from '../version.js';
 import { $, esc } from './dom.js';
 import { icon } from './icon.js';
@@ -56,7 +55,7 @@ function programCard(p) {
   );
 }
 
-export function mountSettings(root, store, theme = null) {
+export function mountSettings(root, store) {
   const { actions } = store;
   let draft = null;
   let dirty = false;
@@ -84,12 +83,6 @@ export function mountSettings(root, store, theme = null) {
 
     <section class="sgroup" id="acctBox">
       <div class="slist">
-        <div class="srow col" id="themeRow" role="group" aria-labelledby="lbTheme"${theme ? '' : ' hidden'}>
-          <span id="lbTheme">화면 색</span>
-          <div class="modes three">
-            ${THEMES.map((k) => `<label class="seg"><input type="radio" name="theme" value="${k}"><span>${THEME_LABEL[k]}</span></label>`).join('')}
-          </div>
-        </div>
         <div class="srow">
           <span id="lbSnd">효과음</span>
           <button type="button" class="snd" id="sndBtn" aria-pressed="true" aria-describedby="lbSnd"></button>
@@ -213,14 +206,6 @@ export function mountSettings(root, store, theme = null) {
     showSilentNote();
     playSound('set'); // 바로 들어 보기 (효과음이 꺼져 있으면 조용)
   });
-
-  /* ---------- 화면 색: 이 기기에만 저장, 바꾸면 바로 적용 ---------- */
-  if (theme) {
-    for (const r of root.querySelectorAll('input[name="theme"]')) {
-      r.checked = r.value === theme.pref;
-      r.addEventListener('change', () => theme.setPref(r.value));
-    }
-  }
 
   /* ---------- 설정 초안 ---------- */
 

@@ -11,6 +11,7 @@ import { $, esc } from './dom.js';
 import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
 import { bestRunStreak, fmtKm, fmtPace, fmtRunTime, ranOn, runLine, runStreak, runSummary, runTotal } from '../run.js';
+import { bodySeries, bodySpark, bodySummary, fmtDelta, normalizeBodyKg } from '../body.js';
 import { habitWeekStreak, recoveredOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
 
 const MAX_PIPS = 6;
@@ -52,6 +53,25 @@ export function mountHistory(root, store) {
       <h2 class="sec">첫 운동을 기록해 보세요</h2>
       <p class="sub">오늘 탭에서 마친 세트를 체크해 주세요.<br>기록이 쌓이면 달성률과 꾸준함을 보여드려요.</p>
       <button type="button" class="btn" id="firstRecord" data-edit="">오늘 운동하러 가기</button>
+    </section>
+    <section class="hflat wt" id="historyWeight" aria-labelledby="wtTitle">
+      <div class="wt-head"><h2 class="sec" id="wtTitle">몸무게</h2><span class="wt-now" id="wtNow"></span></div>
+      <form class="wt-form" id="wtForm" novalidate>
+        <label class="sr" for="wtIn">오늘 몸무게(kg)</label>
+        <input id="wtIn" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="오늘 kg" enterkeyhint="done">
+        <button type="submit" class="btn sm">기록</button>
+      </form>
+      <div class="wt-chart" id="wtChart"></div>
+      <div class="wt-bar" id="wtBar" hidden><i></i></div>
+      <p class="tallytext" id="wtText"></p>
+      <details class="wt-goalbox">
+        <summary>목표 몸무게</summary>
+        <form class="wt-form" id="wtGoalForm" novalidate>
+          <label class="sr" for="wtGoal">목표 몸무게(kg)</label>
+          <input id="wtGoal" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="목표 kg">
+          <button type="submit" class="btn sm ghost">저장</button>
+        </form>
+      </details>
     </section>
     <section class="hflat" id="historySummary">
       <h2 class="sec">달성·연속</h2>
@@ -124,6 +144,30 @@ export function mountHistory(root, store) {
     emit(EV.gotoTab, 'today');
     const title = document.getElementById('dateLabel');
     if (title) title.focus({ preventScroll: true });
+  });
+
+  // 몸무게: 오늘 값을 바로 기록(같은 날 다시 넣으면 고침). 잘못된 값이면 칸을 흔들지 않고 안내만
+  $('#wtForm', root).addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const input = $('#wtIn', root);
+    const kg = normalizeBodyKg(input.value);
+    if (kg === null) {
+      $('#wtText', root).textContent = '20~300kg 사이 숫자로 넣어 주세요.';
+      input.focus();
+      return;
+    }
+    store.actions.setBodyKg(store.state.today, kg);
+    input.blur();
+  });
+  $('#wtGoalForm', root).addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const v = $('#wtGoal', root).value.trim();
+    if (v && normalizeBodyKg(v) === null) {
+      $('#wtGoal', root).focus();
+      return;
+    }
+    store.actions.setBodyGoal(v || null);
+    $('.wt-goalbox', root).open = false;
   });
 
   let key = '';
@@ -434,6 +478,34 @@ export function mountHistory(root, store) {
 
   window.addEventListener(SESSION_EVENT, () => last && render(last));
 
+  /** 몸무게: 지금 값, 처음 대비 변화, 목표까지 남은 양, 최근 기록 선 그래프 */
+  function renderBody(state) {
+    const goal = state.config.bodyGoal ?? null;
+    const sum = bodySummary(state.days, state.today, goal);
+    const todayKg = normalizeBodyKg(state.days[state.today]?.bodyKg);
+    const input = $('#wtIn', root);
+    if (document.activeElement !== input) input.value = todayKg !== null ? todayKg.toFixed(1) : '';
+    input.placeholder = sum ? `${sum.last.kg.toFixed(1)}` : '오늘 kg';
+    $('#wtForm button', root).textContent = todayKg !== null ? '고치기' : '기록';
+    const goalIn = $('#wtGoal', root);
+    if (document.activeElement !== goalIn) goalIn.value = goal !== null ? goal.toFixed(1) : '';
+    $('#wtNow', root).innerHTML = sum ? `<b>${sum.last.kg.toFixed(1)}</b>kg` : '';
+    $('#wtChart', root).innerHTML = sum ? bodySpark(bodySeries(state.days, state.today), goal) : '';
+    const bar = $('#wtBar', root);
+    bar.hidden = !(sum && sum.goal !== undefined);
+    if (!bar.hidden) bar.firstElementChild.style.width = `${sum.pct}%`;
+    let text;
+    if (!sum) text = '아침에 잰 몸무게를 넣으면 흐름을 보여 드려요.';
+    else {
+      const parts = [];
+      if (sum.count > 1) parts.push(`처음보다 <b>${fmtDelta(sum.change)}</b>`);
+      if (sum.perWeek !== undefined) parts.push(`최근 주당 ${fmtDelta(sum.perWeek)}`);
+      if (sum.goal !== undefined) parts.push(Math.abs(sum.left) < 0.05 ? '<b>목표 도달</b>' : `목표 ${sum.goal.toFixed(1)}kg까지 <b>${Math.abs(sum.left).toFixed(1)}kg</b>`);
+      text = parts.length ? parts.join(' · ') : '내일도 같은 시간에 재 보세요.';
+    }
+    $('#wtText', root).innerHTML = text;
+  }
+
   function render(state) {
     last = state;
     // 기록·설정·날짜·고른 날이 바뀌었을 때만 다시 그림 (저장 상태 문구 같은 변화에는 그대로 둠)
@@ -459,6 +531,7 @@ export function mountHistory(root, store) {
     renderStats(state, ctx);
     $('#habitBox', root).hidden = !hasRecord && !state.config.program;
     renderHabit(state, ctx);
+    renderBody(state);
   }
   return render;
 }

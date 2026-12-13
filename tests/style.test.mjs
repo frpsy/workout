@@ -115,8 +115,7 @@ test('iOS Safari: 선택칸·날짜칸은 기본 모양 대신 같은 모양, de
   assert.match(value('select', 'background', { raw: true }), /^var\(--surface\) var\(--chev\)/);
   assert.equal(value('input[type="date"]', 'appearance'), 'none');
   assert.equal(value('details summary::-webkit-details-marker', 'display'), 'none');
-  assert.match(css, /--ctrl-line: #767989;/, '밝은 배경과 3.07:1 이상');
-  assert.match(css, /--ctrl-line: #838699;/, '어두운 배경과 3.5:1 이상');
+  assert.match(css, /--ctrl-line: #7B7E87;/, '배경과 3:1 이상(대비는 아래 색 대비 테스트가 검사)');
 });
 
 test('디자인 값: 글자 크기·그림자 색은 :root 변수로만 정함', () => {
@@ -129,12 +128,10 @@ test('디자인 값: 글자 크기·그림자 색은 :root 변수로만 정함',
   }
 });
 
-test('어두운 테마: 기기 설정 블록과 data-theme 블록의 값이 같음', () => {
-  const dark = (pick) => Object.entries(rules.find(pick).decls).filter(([p]) => p.startsWith('--') || p === 'color-scheme');
-  const byMedia = dark((r) => r.media === '@media (prefers-color-scheme: dark)' && r.selectors.includes(':root:not([data-theme="light"])'));
-  const byAttr = dark((r) => !r.media && r.selectors.includes(':root[data-theme="dark"]'));
-  assert.ok(byMedia.length >= 15);
-  assert.deepEqual(byAttr, byMedia);
+test('화면 색은 라이트 하나: 어두운 테마 블록·data-theme 규칙이 없음(2026-12-13 사용자 요청)', () => {
+  assert.doesNotMatch(css, /prefers-color-scheme/);
+  assert.doesNotMatch(css, /data-theme/);
+  assert.equal(rules.find((r) => !r.media && r.selectors.includes(':root')).decls['color-scheme'], 'light');
 });
 
 test('종목 줄 세 상태: 지금 할 종목만 펼치고, 조절 줄은 ⌄로 편 종목·시간 재는 종목에만', () => {
@@ -183,7 +180,7 @@ test('정렬: 머리말·카드·팁의 바깥 모서리는 같은 좌우 여백
   assert.equal(value('.timer > .sr', 'position'), 'absolute', '숨은 안내 문구가 줄 안의 칸을 차지하면 한쪽이 틀어짐');
 });
 
-test('운동 종류 색(근력 파랑·달리기 코랄·회복 보라)은 라이트·다크 모두 글자 대비 4.5:1 이상', () => {
+test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두리는 3:1 이상', () => {
   const lum = (hex) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -192,19 +189,28 @@ test('운동 종류 색(근력 파랑·달리기 코랄·회복 보라)은 라�
     const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
     return (x + 0.05) / (y + 0.05);
   };
-  const tok = (block, name) => new RegExp(`--${name}: (#[0-9A-Fa-f]{6})`).exec(block)?.[1];
-  const light = css.slice(css.indexOf(':root {'), css.indexOf('@media (prefers-color-scheme: dark)'));
-  const dark = css.slice(css.indexOf(':root[data-theme="dark"]'));
-  for (const [name, b] of [['라이트', light], ['다크', dark]]) {
-    const t = (n) => tok(b, n) || tok(light, n);
-    const pairs = [
-      ['run', 'surface'], ['run', 'run-soft'], ['on-run', 'run'],
-      ['accent', 'surface'], ['accent', 'str-soft'], ['fg', 'fill'],
-      ['rec', 'surface'], ['rec', 'rec-soft'],
-    ];
-    for (const [fg, bg] of pairs) {
-      const r = ratio(t(fg), t(bg));
-      assert.ok(r >= 4.5, `${name}: --${fg} / --${bg} = ${r.toFixed(2)}:1`);
-    }
+  const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+  const t = (n) => new RegExp(`--${n}: (#[0-9A-Fa-f]{6})`).exec(root)?.[1];
+  const text = [
+    ['fg', 'bg'], ['fg', 'surface'], ['fg', 'fill'], ['fg', 'fill-press'],
+    ['muted', 'surface'], ['muted', 'bg'], ['muted', 'fill'],
+    ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-soft'], ['accent', 'str-soft'], ['accent', 'seg-on'], ['accent', 'fill'], ['on-accent', 'accent-fill'],
+    ['run', 'surface'], ['run', 'run-soft'], ['on-run', 'run'],
+    ['rec', 'surface'], ['rec', 'rec-soft'],
+    ['warn', 'surface'], ['warn', 'warn-soft'], ['err', 'surface'],
+    ['hero-fg', 'hero'], ['hero-accent', 'hero'], ['hero-warn', 'hero'], ['hero-fg', 'hero-ctrl'],
+  ];
+  for (const [fg, bg] of text) {
+    const r = ratio(t(fg), t(bg));
+    assert.ok(r >= 4.5, `--${fg} / --${bg} = ${r.toFixed(2)}:1`);
   }
+  for (const bg of ['surface', 'bg']) assert.ok(ratio(t('ctrl-line'), t(bg)) >= 3, `--ctrl-line / --${bg}`);
+});
+
+test('색 수: 포인트 색은 하나(--accent = --accent-fill), 근력 옅은 바탕은 포인트 옅은 바탕과 같음', () => {
+  const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+  const t = (n) => new RegExp(`--${n}: (#[0-9A-Fa-f]{6})`).exec(root)?.[1];
+  assert.equal(t('accent-fill'), t('accent'));
+  assert.equal(t('str-soft'), t('accent-soft'));
+  assert.equal(t('seg-on'), t('accent-soft'));
 });
