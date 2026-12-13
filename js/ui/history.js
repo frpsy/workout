@@ -11,7 +11,7 @@ import { $, esc } from './dom.js';
 import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
 import { bestRunStreak, fmtKm, fmtPace, fmtRunTime, ranOn, runLine, runStreak, runSummary, runTotal } from '../run.js';
-import { habitWeekStreak, vsLastWeek, weekHabit } from '../program.js';
+import { habitWeekStreak, recoveredOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
 
 const MAX_PIPS = 6;
 
@@ -149,12 +149,13 @@ export function mountHistory(root, store) {
         const n = doneCount(day, ids);
         const full = isComplete(day, exs, d);
         const ran = ranOn(days, d);
-        const cls = ['cell', full && 'full', ran && 'ran', d === today && 'today', d === selected && 'sel', d < config.startDate && 'pre', rest.has(parse(d).getDay()) && 'rest', offGrid && d >= config.startDate && diffDays(d, config.startDate) % 7 === 0 && 'wkstart'].filter(Boolean).join(' ');
+        const rec = recoveredOn(day);
+        const cls = ['cell', full && 'full', ran && 'ran', rec && 'rec', d === today && 'today', d === selected && 'sel', d < config.startDate && 'pre', rest.has(parse(d).getDay()) && 'rest', offGrid && d >= config.startDate && diffDays(d, config.startDate) % 7 === 0 && 'wkstart'].filter(Boolean).join(' ');
         const pips =
           ids.length <= MAX_PIPS
             ? '<span class="pips">' + ids.map((id) => `<i class="${isDone(day, id) ? 'on' : ''}"></i>`).join('') + '</span>'
             : `<span class="frac">${n}/${ids.length}</span>`;
-        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}, ${n}종목 완료${cls.includes('wkstart') ? `, ${weekIndex(d, config.startDate) + 1}주차 시작` : ''}${cls.includes('rest') ? ', 쉬는 날' : ''}${ran ? ', 달리기' : ''}"><span class="dn">${parse(d).getDate()}</span>${pips}</button>`;
+        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}, ${n}종목 완료${cls.includes('wkstart') ? `, ${weekIndex(d, config.startDate) + 1}주차 시작` : ''}${cls.includes('rest') ? ', 쉬는 날' : ''}${ran ? ', 달리기' : ''}${rec ? ', 회복' : ''}"><span class="dn">${parse(d).getDate()}</span>${pips}</button>`;
       }
       h += '</div>';
     }
@@ -275,11 +276,11 @@ export function mountHistory(root, store) {
       planned || done ? `<i class="hm ${kind}${done ? ' on' : ''}${planned ? '' : ' extra'}" aria-hidden="true"></i>` + `<span class="sr">${label} ${done ? '함' : '안 함'}</span>` : '';
     $('#habitWeek', root).innerHTML = h.days
       .map((d) => {
-        const empty = !d.plan.strength && !d.plan.runMin && !d.strength && !d.run;
+        const empty = !d.plan.strength && !d.plan.runMin && !d.plan.recover && !d.strength && !d.run && !d.recover;
         return (
           `<li class="${d.date === today ? 'today' : ''}${d.date === (picked || today) ? ' sel' : ''}${d.future ? ' future' : ''}${empty ? ' off' : ''}">${d.future ? '' : `<button type="button" class="hw-btn" data-pick="${d.date}" aria-label="${labelMD(d.date)} 기록 보기"></button>`}` +
           `<span class="hw-dow">${dowName(d.date)}</span>` +
-          `<span class="hw-marks">${mark('str', d.plan.strength, d.strength, '근력')}${mark('run', d.plan.runMin, d.run, '달리기')}${empty ? '<span class="hw-rest">쉼</span>' : ''}</span></li>`
+          `<span class="hw-marks">${mark('str', d.plan.strength, d.strength, '근력')}${mark('run', d.plan.runMin, d.run, '달리기')}${mark('rec', d.plan.recover, d.recover, '회복')}${empty ? '<span class="hw-rest">쉼</span>' : ''}</span></li>`
         );
       })
       .join('');
@@ -398,9 +399,10 @@ export function mountHistory(root, store) {
       `<div class="day-head"><h2 class="sec">${labelMD(date)} <small>(${dowName(date)})${date === state.today ? ' · 오늘' : ''}</small></h2>` +
       `<span class="log-total${total || live || day?.run?.done ? '' : ' none'}">${timeText}</span></div>` +
       (times ? `<p class="log-time">${times}</p>` : '') +
-      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없습니다.' : rest ? (day?.run?.done ? '근력은 쉬는 날입니다.' : '쉬는 날입니다.') : '기록이 없습니다.'}</p>`) +
+      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없습니다.' : rest ? (day?.run?.done ? '근력은 쉬는 날입니다.' : day?.recover ? '회복하는 날입니다.' : '쉬는 날입니다.') : '기록이 없습니다.'}</p>`) +
       roundHtml +
       (stretchText ? `<p class="note-line"><b>스트레칭</b> ${stretchText}</p>` : '') +
+      (day?.recover ? `<p class="note-line rec"><b>회복</b> ${[day.recover.walk && `경사 걷기 ${RECOVER_WALK_MIN}분`, day.recover.stretch && `스트레칭 ${RECOVER_STRETCH_MIN}분`].filter(Boolean).join(' · ')}</p>` : '') +
       (day?.run?.done ? `<p class="note-line run"><b>달리기</b> ${runLine(day.run) || '완료'}${day.run.more ? ` · 한 번 더 ${day.run.more.map((m) => fmtRunTime(m.sec)).join(', ')} (합계 ${fmtRunTime(runTotal(day.run).sec)})` : ''}</p>` : '') +
       (note.feel ? `<p class="note-line"><b>소감</b> ${esc(note.feel)}</p>` : '') +
       (note.thanks ? `<p class="note-line"><b>감사</b> ${esc(note.thanks)}</p>` : '') +
@@ -443,7 +445,7 @@ export function mountHistory(root, store) {
     const exs = store.activeExercises();
     const ctx = { exs, ids: exs.map((e) => e.id), rest: new Set(state.config.restDays || []) };
     const hasRecord = Object.entries(state.days).some(([date, day]) => date <= state.today && (
-      day.workSec > 0 || day.sessions?.length || day.run?.done || day.note?.feel || day.note?.thanks ||
+      day.workSec > 0 || day.sessions?.length || day.run?.done || day.recover || day.note?.feel || day.note?.thanks ||
       Object.values(day.entries || {}).some((entry) => entry.done || entry.setsDone > 0)
     ));
     $('#emptyHistory', root).hidden = hasRecord || !!activeSessionDate();

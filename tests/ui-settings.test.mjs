@@ -301,7 +301,7 @@ test('설정: 운동 프로그램을 누르면 바로 저장되고, 다시 누�
   const root = document.getElementById('settings');
   store.subscribe(mountSettings(root, store));
   const cards = root.querySelectorAll('.program');
-  assert.equal(cards.length, 3);
+  assert.equal(cards.length, 4);
   const balance = root.querySelector('[data-program="balance"]');
   balance.click(); await tick();
   const saved = ad.saved.config.at(-1);

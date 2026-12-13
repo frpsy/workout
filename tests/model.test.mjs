@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, normalizeDay, validateConfig } from '../js/model.js';
+import { normalizeConfig, normalizeDay, serializeDay, validateConfig } from '../js/model.js';
 
 test('세트당 목표 상한: 기본 운동은 저장된 값이 없어도 35·10·50, 직접 정한 값과 0(없음)은 존중', () => {
   const c = normalizeConfig({ v: 2, startDate: '2026-10-26', exercises: [
@@ -165,4 +165,11 @@ test('스트레칭: 한 것(true)만 저장하고, 둘 다 안 했거나 잘못�
   assert.equal('stretch' in normalizeDay({ entries: {}, stretch: {} }), false);
   assert.deepEqual(serializeDay('2026-10-28', { entries: {}, stretch: { pre: true } }).stretch, { pre: true });
   assert.equal('stretch' in serializeDay('2026-10-28', { entries: {} }), false);
+});
+
+test('회복 기록(recover): 한 것만 저장하고, 없으면 필드도 두지 않음', () => {
+  assert.deepEqual(normalizeDay({ entries: {}, recover: { walk: true, stretch: false } }).recover, { walk: true });
+  assert.equal('recover' in normalizeDay({ entries: {}, recover: {} }), false);
+  assert.deepEqual(serializeDay('2026-12-13', { entries: {}, recover: { walk: true, stretch: true } }).recover, { walk: true, stretch: true });
+  assert.equal('recover' in serializeDay('2026-12-13', { entries: {} }), false);
 });
