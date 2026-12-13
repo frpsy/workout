@@ -1,7 +1,8 @@
 // 운동 프로그램(한 주 근력·달리기 배치)과 이번 주 습관 계산 (순수 함수)
 //
-// 원칙: 근력은 주 2~3회, 달리기는 Zone 2(대화가 되는 편한 속도)로 회당 30분, 주 90~120분.
+// 원칙: 기본 프로그램은 근력 주 2~3회, 달리기는 Zone 2(대화가 되는 편한 속도)로 회당 30분, 주 90~120분.
 // 같은 종류를 이틀 연속 세게 하지 않고, 한 주에 하루 이상은 온전히 쉽니다.
+// 내 루틴은 매일 맨몸 근력(푸시업·풀업·스쿼트)과 Zone 2를 하고 일요일은 회복(걷기·스트레칭)으로 둡니다.
 
 import { addDays, mondayOf, parse } from './dates.js';
 import { isComplete } from './stats.js';
@@ -9,6 +10,17 @@ import { ranOn, RUN_DEFAULT_MIN, runTotal } from './run.js';
 
 /** 요일 번호: 0 일 · 1 월 … 6 토. run은 그 요일에 달릴 분 */
 export const PROGRAMS = [
+  {
+    // 내 루틴: 평일 점심 회사 헬스장, 토요일 아침 아파트 헬스장에서 근력과 Zone 2. 일요일은 회복(경사 걷기·스트레칭)
+    id: 'mine',
+    name: '내 루틴',
+    desc: '월~토 근력·Zone 2, 일요일은 회복',
+    strength: [1, 2, 3, 4, 5, 6],
+    run: { 1: RUN_DEFAULT_MIN, 2: RUN_DEFAULT_MIN, 3: RUN_DEFAULT_MIN, 4: RUN_DEFAULT_MIN, 5: RUN_DEFAULT_MIN, 6: RUN_DEFAULT_MIN },
+    recover: [0],
+    place: { 1: 'work', 2: 'work', 3: 'work', 4: 'work', 5: 'work', 6: 'gym', 0: 'gym' },
+    time: { 1: '11:30', 2: '11:30', 3: '11:30', 4: '11:30', 5: '11:30', 6: '08:00', 0: '08:00' },
+  },
   {
     id: 'starter',
     name: '입문',
@@ -63,11 +75,34 @@ export function applyProgram(config, id) {
 /** 한 주 달리기 계획 합계(분) */
 export const weeklyRunMin = (runPlan) => Object.values(normalizeRunPlan(runPlan)).reduce((a, b) => a + b, 0);
 
-/** 그날 계획: { strength, runMin } */
+/** 회복 날: 경사 걷기와 스트레칭 (분) */
+export const RECOVER_WALK_MIN = 30;
+export const RECOVER_STRETCH_MIN = 10;
+
+/** 회복 날 기록 { walk, stretch } (한 것만 true). 하나도 안 했으면 null */
+export function normalizeRecover(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = {};
+  if (raw.walk === true) r.walk = true;
+  if (raw.stretch === true) r.stretch = true;
+  return r.walk || r.stretch ? r : null;
+}
+
+/** 회복을 다 했는지: 걷기와 스트레칭 둘 다 */
+export const recoveredOn = (day) => !!(day?.recover?.walk && day.recover.stretch);
+
+/** 그날 계획: { strength, runMin, recover, place, time }. place·time은 그 프로그램이 정해 둔 요일만 */
 export function planOn(config, date) {
   const dow = parse(date).getDay();
   const strength = date >= config.startDate && !(config.restDays || []).includes(dow);
-  return { strength, runMin: normalizeRunPlan(config.runPlan)[dow] || 0 };
+  const p = programById(config.program);
+  const plan = { strength, runMin: normalizeRunPlan(config.runPlan)[dow] || 0 };
+  if (!p) return plan;
+  // 회복 날은 그날 근력·달리기 계획이 없을 때만(요일을 직접 고친 경우 근력·달리기가 먼저)
+  if (p.recover?.includes(dow) && !plan.strength && !plan.runMin && date >= config.startDate) plan.recover = true;
+  if (p.place?.[dow]) plan.place = p.place[dow];
+  if (p.time?.[dow]) plan.time = p.time[dow];
+  return plan;
 }
 
 /** 바쁜 날(최소 버전, 2분 규칙): 근력은 종목마다 1세트, 달리기는 10분만 해도 그날 할 일을 한 것으로 봄 */
@@ -98,6 +133,7 @@ export function weekHabit(days, today, config, exs, { wholeWeek = false } = {}) 
     const plan = planOn(config, date);
     const s = isComplete(days[date], exs, date);
     const r = ranOn(days, date);
+    const rec = recoveredOn(days[date]);
     if (r) runSec += runTotal(days[date].run).sec;
     if (r && date <= today) runSecSoFar += runTotal(days[date].run).sec;
     if (s && date <= today) strengthSoFar++;
@@ -108,8 +144,9 @@ export function weekHabit(days, today, config, exs, { wholeWeek = false } = {}) 
       const countToday = date < today || wholeWeek;
       if (plan.strength && (countToday || s)) { planned++; if (s) done++; }
       if (plan.runMin && (countToday || r)) { planned++; if (r) done++; }
+      if (plan.recover && (countToday || rec)) { planned++; if (rec) done++; }
     }
-    list.push({ date, plan, strength: s, run: r, future: date > today });
+    list.push({ date, plan, strength: s, run: r, recover: rec, future: date > today });
   }
   return {
     days: list,

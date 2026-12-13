@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyProgram, habitWeekStreak, vsLastWeek, normalizeRunPlan, planOn, PROGRAMS, weekHabit, weeklyRunMin } from '../js/program.js';
+import { applyProgram, habitWeekStreak, vsLastWeek, normalizeRecover, normalizeRunPlan, planOn, PROGRAMS, recoveredOn, weekHabit, weeklyRunMin } from '../js/program.js';
 import { normalizeConfig, serializeConfig } from '../js/model.js';
 
 const exs = [{ id: 'push' }];
 const done = (run) => ({ entries: { push: { done: true } }, ...(run ? { run: { done: true, sec: run * 60 } } : {}) });
 
-test('프로그램 세 개는 근력 주 2~3회, 달리기 주 3~4회, 하루 이상 쉬고 같은 날 근력·달리기가 겹치지 않음', () => {
-  assert.equal(PROGRAMS.length, 3);
-  for (const p of PROGRAMS) {
+test('기본 프로그램 세 개는 근력 주 2~3회, 달리기 주 3~4회, 하루 이상 쉬고 같은 날 근력·달리기가 겹치지 않음', () => {
+  assert.equal(PROGRAMS.length, 4);
+  assert.equal(PROGRAMS[0].id, 'mine', '내 루틴이 맨 앞');
+  for (const p of PROGRAMS.slice(1)) {
     const runDays = Object.keys(p.run).map(Number);
     assert.ok(p.strength.length >= 2 && p.strength.length <= 3, p.id);
     assert.ok(runDays.length >= 3 && runDays.length <= 4, p.id);
@@ -17,7 +18,7 @@ test('프로그램 세 개는 근력 주 2~3회, 달리기 주 3~4회, 하루 �
     // 근력은 이틀 연속 하지 않음(근육 회복)
     assert.ok(p.strength.every((d) => !p.strength.includes((d + 1) % 7)), `${p.id}: 근력 연속 없음`);
   }
-  assert.deepEqual(PROGRAMS.map((p) => weeklyRunMin(p.run)), [90, 90, 120]);
+  assert.deepEqual(PROGRAMS.map((p) => weeklyRunMin(p.run)), [180, 90, 90, 120]);
 });
 
 test('프로그램 적용: 근력하지 않는 요일은 쉬는 요일, 달리기 계획 저장, 해제하면 둘 다 없앰', () => {
@@ -81,4 +82,38 @@ test('기존 달리기 계획은 요일 유지, 시간 30분 고정; 실제 기�
   assert.equal(planOn(cfg, '2026-12-06').runMin, 30);
   const days = { '2026-11-29': { entries: {}, run: { done: true, sec: 4500 } } };
   assert.equal(weekHabit(days, '2026-11-29', cfg, exs).runMin, 75);
+});
+
+test('내 루틴: 월~토 근력·Zone 2 30분, 일요일 회복. 평일 11:30 회사, 토요일 08:00 아파트 짐', () => {
+  const c = applyProgram({ startDate: '2026-11-01', restDays: [0], exercises: [], plan: {} }, 'mine');
+  assert.deepEqual(c.restDays, [0]);
+  assert.equal(weeklyRunMin(c.runPlan), 180);
+  assert.deepEqual(planOn(c, '2026-12-14'), { strength: true, runMin: 30, place: 'work', time: '11:30' }); // 월
+  assert.deepEqual(planOn(c, '2026-12-19'), { strength: true, runMin: 30, place: 'gym', time: '08:00' }); // 토
+  const sun = planOn(c, '2026-12-13');
+  assert.equal(sun.recover, true);
+  assert.equal(sun.strength, false);
+  assert.equal(sun.runMin, 0);
+  assert.equal(planOn(c, '2026-10-25').recover, undefined, '시작일 전에는 회복 계획도 없음');
+  // 일요일에 근력 요일을 직접 켜면 회복보다 근력이 먼저
+  assert.equal(planOn({ ...c, restDays: [] }, '2026-12-13').recover, undefined);
+});
+
+test('회복 기록: 걷기·스트레칭 둘 다 해야 회복 완료, 이번 주 습관에 하나로 셈', () => {
+  assert.equal(normalizeRecover({ walk: true, stretch: 'x', other: 1 }).walk, true);
+  assert.deepEqual(normalizeRecover({ walk: true, stretch: 'x' }), { walk: true });
+  assert.equal(normalizeRecover({}), null);
+  assert.equal(normalizeRecover([true]), null);
+  assert.equal(recoveredOn({ recover: { walk: true } }), false);
+  assert.equal(recoveredOn({ recover: { walk: true, stretch: true } }), true);
+  const c = applyProgram({ startDate: '2026-11-01', restDays: [0], exercises: [], plan: {} }, 'mine');
+  // 12/14(월)~12/20(일) 주, 일요일에 평가(wholeWeek)
+  const days = { '2026-12-20': { entries: {}, recover: { walk: true, stretch: true } } };
+  const h = weekHabit(days, '2026-12-20', c, exs, { wholeWeek: true });
+  assert.equal(h.planned, 13); // 근력 6 + 달리기 6 + 회복 1
+  assert.equal(h.done, 1);
+  assert.equal(h.days[6].recover, true);
+  // 일요일 당일엔 한 것만 셈: 아직 안 했으면 회복은 계획에 넣지 않음
+  const today = weekHabit({}, '2026-12-20', c, exs);
+  assert.equal(today.planned, 12);
 });

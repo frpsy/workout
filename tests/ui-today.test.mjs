@@ -3,6 +3,7 @@ import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, todayStr } from '../js/dates.js';
 import { fullDays, setup, setupFull, today, complete, setTo, tick } from './helpers/ui-env.mjs';
+import { applyProgram } from '../js/program.js';
 
 test('오늘: 체크 버튼을 누르면 완료 표시와 진행 문구가 바뀜', () => {
   const { store, root } = setup(today);
@@ -863,5 +864,55 @@ test('오늘: 영상이 없는 직접 만든 운동에도 ‘운동법 찾기’
   assert.match(mine.getAttribute('href'), /^https:\/\/www\.youtube\.com\/results\?search_query=/);
   assert.equal(dips.textContent, '운동법');
   assert.equal(dips.getAttribute('href'), 'https://youtu.be/pQSfXvaQGas');
+  store.actions.flushAll();
+});
+
+test('오늘: ‘내 루틴’ 안내에서 맞추기를 누르면 내 루틴 프로그램이 저장되고, 닫으면 다시 보이지 않음', async () => {
+  const { store, root } = setup(today, { days: fullDays(1) }); // 기록이 있어 처음 시작 안내는 뜨지 않음
+  const note = root.querySelector('#routineNote');
+  assert.equal(note.hidden, false);
+  assert.equal(root.querySelector('#programNote').hidden, true, '두 안내가 겹치지 않음');
+  root.querySelector('#routineGo').click();
+  await tick();
+  assert.equal(store.state.config.program, 'mine');
+  assert.deepEqual(store.state.config.restDays, [0]);
+  assert.equal(note.hidden, true);
+  store.actions.flushAll();
+  const again = setup(today, { days: fullDays(1) });
+  assert.equal(again.root.querySelector('#routineNote').hidden, true, '한 번 고른 뒤에는 다시 안내하지 않음');
+  again.store.actions.flushAll();
+});
+
+test('오늘: 내 루틴의 일요일은 회복 카드(경사 걷기·스트레칭)를 보여 주고, 둘 다 하면 완료', () => {
+  const t = todayStr();
+  const sun = addDays(t, -new Date(`${t}T00:00`).getDay());
+  const config = applyProgram({ startDate: addDays(sun, -14), restDays: [0], exercises: [] }, 'mine');
+  delete config.exercises;
+  const { store, root } = setup(today, { config });
+  store.actions.select(sun);
+  const box = root.querySelector('#homeRec');
+  assert.equal(box.hidden, false);
+  assert.equal(root.querySelector('#recStat').textContent, '0/2');
+  root.querySelector('[data-rec="walk"]').click();
+  assert.deepEqual(store.state.days[sun].recover, { walk: true });
+  assert.equal(root.querySelector('[data-rec="walk"]').getAttribute('aria-pressed'), 'true');
+  root.querySelector('[data-rec="stretch"]').click();
+  assert.equal(box.classList.contains('done'), true);
+  assert.match(root.querySelector('#recStat').textContent, /완료/);
+  root.querySelector('[data-rec="walk"]').click();
+  assert.deepEqual(store.state.days[sun].recover, { stretch: true }, '다시 누르면 해제');
+  store.actions.flushAll();
+});
+
+test('오늘: 내 루틴 평일 달리기 카드에 시각과 곳(11:30 회사)이 보임', () => {
+  const t = todayStr();
+  const dow = new Date(`${t}T00:00`).getDay();
+  const mon = addDays(t, dow === 0 ? -6 : 1 - dow);
+  const config = applyProgram({ startDate: addDays(mon, -14), restDays: [0], exercises: [] }, 'mine');
+  delete config.exercises;
+  const { store, root } = setup(today, { config });
+  store.actions.select(mon);
+  assert.match(root.querySelector('.hcard.run .hc-sub').textContent, /^11:30 회사 러닝머신/);
+  assert.equal(root.querySelector('#homeRec').hidden, true);
   store.actions.flushAll();
 });

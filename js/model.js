@@ -5,11 +5,11 @@ import { DEFAULT_EXERCISES, DEFAULT_PLAN, DEFAULT_SETS, LEVELS, LIMITS, SCHEMA_V
 import { isDateStr } from './dates.js';
 import { MAX_LOG } from './setlog.js';
 import { normalizeRun } from './run.js';
-import { normalizeRunPlan, programById } from './program.js';
+import { normalizeRecover, normalizeRunPlan, programById } from './program.js';
 import { libById, normalizeEquipment } from './library.js';
 
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const RESERVED = new Set(['date', 'v', 'entries', 'pm', 'workSec', 'sessions', 'level', 'note', 'stretch', 'rounds', 'activeEntries', 'sessionClosed', 'log', 'run', 'mini', 'full']);
+const RESERVED = new Set(['date', 'v', 'entries', 'pm', 'workSec', 'sessions', 'level', 'note', 'stretch', 'rounds', 'activeEntries', 'sessionClosed', 'log', 'run', 'mini', 'full', 'recover']);
 const MAX_WORK_SEC = 86400; // 하루 총 운동시간 상한(24시간)
 export const NOTE_MAX = 200; // 운동 소감·감사한 일 글자 수 상한
 export const MAX_SESSIONS = 20; // 하루에 남기는 운동 구간(시작·종료) 수 상한
@@ -194,6 +194,7 @@ export function normalizeDay(raw) {
   const note = normalizeNote(raw.note);
   const stretch = normalizeStretch(raw.stretch);
   const run = normalizeRun(raw.run);
+  const recover = normalizeRecover(raw.recover);
   const sessions = normalizeSessions(raw.sessions);
   // 완료한 각 운동 회차의 체크 기록. 기존 day.entries는 하루 통계용 누적 기록으로 유지합니다.
   const rounds = Array.isArray(raw.rounds) ? raw.rounds.slice(0, MAX_SESSIONS).filter(isObj).map((v) => ({
@@ -201,7 +202,7 @@ export function normalizeDay(raw) {
   })) : [];
   const activeEntries = isObj(raw.activeEntries) && rounds.length ? normalizeEntries(raw.activeEntries) : null;
   const log = normalizeLog(raw.log);
-  return { entries, ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: activeEntries || {} } : {}), ...(raw.sessionClosed === true ? { sessionClosed: true } : {}), ...(workSec ? { workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(level ? { level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(run ? { run } : {}), ...(raw.mini === true ? { mini: true } : {}), ...(typeof raw.full === 'boolean' ? { full: raw.full } : {}) };
+  return { entries, ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: activeEntries || {} } : {}), ...(raw.sessionClosed === true ? { sessionClosed: true } : {}), ...(workSec ? { workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(level ? { level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(run ? { run } : {}), ...(recover ? { recover } : {}), ...(raw.mini === true ? { mini: true } : {}), ...(typeof raw.full === 'boolean' ? { full: raw.full } : {}) };
 }
 
 export function serializeDay(date, day) {
@@ -209,10 +210,11 @@ export function serializeDay(date, day) {
   const note = normalizeNote(day.note);
   const stretch = normalizeStretch(day.stretch);
   const run = normalizeRun(day.run);
+  const recover = normalizeRecover(day.recover);
   const sessions = normalizeSessions(day.sessions);
   const rounds = Array.isArray(day.rounds) ? day.rounds.slice(0, MAX_SESSIONS).map((v) => ({ entries: normalizeEntries(v.entries || {}) })) : [];
   const log = normalizeLog(day.log);
-  return { v: SCHEMA_VERSION, date, entries: clone(day.entries || {}), ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: normalizeEntries(day.activeEntries || {}) } : {}), ...(day.sessionClosed === true ? { sessionClosed: true } : {}), ...(day.workSec ? { workSec: day.workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(day.level && day.level !== 'normal' && LEVELS[day.level] ? { level: day.level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(run ? { run } : {}), ...(day.mini === true ? { mini: true } : {}), ...(typeof day.full === 'boolean' ? { full: day.full } : {}) };
+  return { v: SCHEMA_VERSION, date, entries: clone(day.entries || {}), ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: normalizeEntries(day.activeEntries || {}) } : {}), ...(day.sessionClosed === true ? { sessionClosed: true } : {}), ...(day.workSec ? { workSec: day.workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(day.level && day.level !== 'normal' && LEVELS[day.level] ? { level: day.level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(run ? { run } : {}), ...(recover ? { recover } : {}), ...(day.mini === true ? { mini: true } : {}), ...(typeof day.full === 'boolean' ? { full: day.full } : {}) };
 }
 
 export function serializeConfig(config) {

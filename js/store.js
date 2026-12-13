@@ -386,6 +386,19 @@ export function createStore(adapter) {
       return true;
     },
 
+    /** 회복 날: 경사 걷기(walk)·스트레칭(stretch)을 했는지 켜고 끔 */
+    setRecover(date, kind, on) {
+      if (!state.ready || !isDateStr(date) || date > state.today || (kind !== 'walk' && kind !== 'stretch')) return false;
+      const day = ensureDay(date);
+      const rec = { ...(day.recover || {}) };
+      if (on) rec[kind] = true;
+      else delete rec[kind];
+      if (rec.walk || rec.stretch) day.recover = rec;
+      else delete day.recover;
+      commitDay(date);
+      return true;
+    },
+
     /** 달리기: done이 false면 지우고, 아니면 달렸다고 표시하며 시간(sec)·거리(km)를 고침(0이면 그 값만 지움). 운동 완료·연속에는 영향 없음 */
     setRun(date, patch) {
       if (!state.ready || !isDateStr(date) || date > state.today || !patch) return false;

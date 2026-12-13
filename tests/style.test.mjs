@@ -183,7 +183,7 @@ test('정렬: 머리말·카드·팁의 바깥 모서리는 같은 좌우 여백
   assert.equal(value('.timer > .sr', 'position'), 'absolute', '숨은 안내 문구가 줄 안의 칸을 차지하면 한쪽이 틀어짐');
 });
 
-test('운동 종류 색(근력 파랑·달리기 코랄)은 라이트·다크 모두 글자 대비 4.5:1 이상', () => {
+test('운동 종류 색(근력 파랑·달리기 코랄·회복 보라)은 라이트·다크 모두 글자 대비 4.5:1 이상', () => {
   const lum = (hex) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -200,6 +200,7 @@ test('운동 종류 색(근력 파랑·달리기 코랄)은 라이트·다크 �
     const pairs = [
       ['run', 'surface'], ['run', 'run-soft'], ['on-run', 'run'],
       ['accent', 'surface'], ['accent', 'str-soft'], ['fg', 'fill'],
+      ['rec', 'surface'], ['rec', 'rec-soft'],
     ];
     for (const [fg, bg] of pairs) {
       const r = ratio(t(fg), t(bg));

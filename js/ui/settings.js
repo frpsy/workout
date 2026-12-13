@@ -11,7 +11,7 @@ import { VERSION } from '../version.js';
 import { $, esc } from './dom.js';
 import { icon } from './icon.js';
 import { mountSoundToggle } from './sound-ui.js';
-import { applyProgram, PROGRAMS, weeklyRunMin } from '../program.js';
+import { applyProgram, programById, PROGRAMS, weeklyRunMin } from '../program.js';
 import { openOnboard } from './onboard.js';
 import { buildIcs } from '../ics.js';
 
@@ -41,14 +41,17 @@ function programCard(p) {
   const days = WEEK.map((d) => {
     const s = p.strength.includes(d);
     const r = p.run[d];
-    const kind = s ? 'str' : r ? 'run' : 'off';
-    return `<span class="pd ${kind}" title="${DOW[d]} ${s ? '근력' : r ? `달리기 ${r}분` : '쉬는 날'}"><b>${DOW[d]}</b><i>${s ? '근력' : r ? r : '쉼'}</i></span>`;
+    const rec = !s && !r && p.recover?.includes(d);
+    const kind = s ? 'str' : r ? 'run' : rec ? 'rec' : 'off';
+    // 근력과 달리기를 같은 날 하면 ‘근+30’처럼 함께 적음
+    const label = s && r ? `근+${r}` : s ? '근력' : r ? r : rec ? '회복' : '쉼';
+    return `<span class="pd ${kind}" title="${DOW[d]} ${s ? '근력' : ''}${s && r ? ' · ' : ''}${r ? `달리기 ${r}분` : ''}${rec ? '회복' : !s && !r ? '쉬는 날' : ''}"><b>${DOW[d]}</b><i>${label}</i></span>`;
   }).join('');
   return (
     `<button type="button" class="program" role="radio" aria-checked="false" data-program="${p.id}">` +
     `<span class="program-head"><b>${p.name}</b><span>${p.desc}</span></span>` +
     `<span class="program-week" aria-hidden="true">${days}</span>` +
-    `<span class="program-sum">근력 주 ${p.strength.length}회 · 달리기 주 ${Object.keys(p.run).length}회 ${weeklyRunMin(p.run)}분</span>` +
+    `<span class="program-sum">근력 주 ${p.strength.length}회 · 달리기 주 ${Object.keys(p.run).length}회 ${weeklyRunMin(p.run)}분${p.recover ? ` · 회복 주 ${p.recover.length}회` : ''}${p.time ? ` · 평일 ${p.time[1]}` : ''}</span>` +
     '</button>'
   );
 }
@@ -67,11 +70,11 @@ export function mountSettings(root, store, theme = null) {
       <div class="programs" id="programs" role="radiogroup" aria-label="운동 프로그램">
         ${PROGRAMS.map(programCard).join('')}
       </div>
-      <p class="shint">프로그램을 고르면 근력하는 요일과 달리기 목표가 바로 바뀝니다. 근력과 Zone 2 달리기를 한 주에 고르게 나눴습니다. 근력은 이틀 연속 하지 않고, 긴 달리기 다음 날은 짧게 달리며, 한 주에 하루는 온전히 쉽니다. 몸이 아픈 날은 계획보다 쉬는 것을 먼저 챙겨 주세요.</p>
+      <p class="shint">프로그램을 고르면 근력하는 요일과 달리기 목표가 바로 바뀝니다. 내 루틴은 평일 점심 회사 헬스장, 토요일 아침 아파트 헬스장에서 근력과 Zone 2를 하고 일요일에 회복합니다. 다른 프로그램은 근력을 이틀 연속 하지 않습니다. 몸이 아픈 날은 계획보다 쉬는 것을 먼저 챙겨 주세요.</p>
       <button type="button" class="btn ghost sm ob-open" id="obOpen">두 가지 질문으로 맞춤 구성 받기</button>
       <div class="ics-box" id="icsBox" hidden>
         <div class="ics-row">
-          <label for="icsTime">캘린더 알림</label>
+          <label for="icsTime" id="icsLabel">캘린더 알림</label>
           <input id="icsTime" type="time" value="07:00">
           <button type="button" class="btn ghost sm" id="icsBtn">일정 파일 받기</button>
         </div>
@@ -253,6 +256,10 @@ export function mountSettings(root, store, theme = null) {
     for (const box of root.querySelectorAll('#equip input')) box.checked = !draft.equipment || draft.equipment.includes(box.value);
     for (const b of root.querySelectorAll('.program')) b.setAttribute('aria-checked', String(b.dataset.program === draft.program));
     el('icsBox').hidden = !store.state.config.program; // 저장된 프로그램이 있을 때만
+    // 요일마다 시각을 정해 둔 프로그램(내 루틴)은 그 시각으로 넣으므로 시각 칸을 숨김
+    const timed = programById(store.state.config.program)?.time;
+    el('icsTime').hidden = !!timed;
+    el('icsLabel').textContent = timed ? `캘린더 알림 · 평일 ${timed[1]} · 주말 ${timed[6]}` : '캘린더 알림';
     renderList();
   }
 

@@ -29,6 +29,8 @@
   --run-soft: #DDF4EB;
   --on-run: #FFFFFF; /* 달리기 색으로 칠한 칸의 글자 */
   --str-soft: #E6EBFF; /* 근력 타일·칸의 옅은 바탕 */
+  --rec: #6A4C9C; /* 회복(경사 걷기·스트레칭) 보라, 흰 바탕 6.9:1 */
+  --rec-soft: #EFE8FA;
   --ctrl-line: #767989; /* 입력칸·스위치 테두리: 배경과 3:1 이상(3.07~3.28) */
   --accent-fill: #3B53A4; /* 넓게 칠하는 초록(버튼·완료) */
   --knob: #FFFFFF;
@@ -100,7 +102,7 @@
     --bg: #12131A; --surface: #1D1F29; --fg: #E3E4EF; --muted: #C4C5D3; --line: #373A49;
     --accent: #B7C5FF; --accent-soft: #303E74; --on-accent: #142454;
     --warn: #E3AE5A; --warn-soft: #3A2C12; --err: #FF8A80;
-    --run: #5CD6AE; --run-soft: #12362C; --on-run: #03261B; --str-soft: #262E52;
+    --run: #5CD6AE; --run-soft: #12362C; --on-run: #03261B; --str-soft: #262E52; --rec: #D3BFFF; --rec-soft: #322849;
     --ctrl-line: #838699; --accent-fill: #B7C5FF; --knob: #E3E4EF; --seg-on: #3D4875;
     --fill: #272936; --fill-press: #373A49; --hero: #232A46; --hero-fg: #F4F3FF; --hero-accent: #B7C5FF; --hero-warn: #FFC566; --hero-ctrl: #3A4569;
     --shadow-card: none; --shadow-press: none;
@@ -113,7 +115,7 @@
   --bg: #12131A; --surface: #1D1F29; --fg: #E3E4EF; --muted: #C4C5D3; --line: #373A49;
   --accent: #B7C5FF; --accent-soft: #303E74; --on-accent: #142454;
   --warn: #E3AE5A; --warn-soft: #3A2C12; --err: #FF8A80;
-  --run: #5CD6AE; --run-soft: #12362C; --on-run: #03261B; --str-soft: #262E52;
+  --run: #5CD6AE; --run-soft: #12362C; --on-run: #03261B; --str-soft: #262E52; --rec: #D3BFFF; --rec-soft: #322849;
   --ctrl-line: #838699; --accent-fill: #B7C5FF; --knob: #E3E4EF; --seg-on: #3D4875;
   --fill: #272936; --fill-press: #373A49; --hero: #232A46; --hero-fg: #F4F3FF; --hero-accent: #B7C5FF; --hero-warn: #FFC566; --hero-ctrl: #3A4569;
   --shadow-card: none; --shadow-press: none;
@@ -1171,6 +1173,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .hm { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
 .hm.str { color: var(--accent); }
 .hm.run { color: var(--run); }
+.hm.rec { color: var(--rec); }
 .hm.on { background: currentColor; }
 .hm.extra { border-style: dashed; } /* 계획에 없던 날 더 한 운동 */
 .hw-rest { font-size: var(--fs-3xs); color: var(--muted); line-height: 34px; }
@@ -1275,6 +1278,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .cell .pips i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
 .cell .pips i.on { background: var(--accent); }
 /* 달리기 한 날: 날짜 오른쪽 위의 작은 초록 점 */
+.cell.rec::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--rec); }
 .cell.ran::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--run); }
 .cell .frac { font-size: var(--fs-3xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cell.full .dn { color: var(--accent); font-weight: 700; }
@@ -1346,6 +1350,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 }
 .note-line b { margin-right: 6px; }
 .note-line.run b { color: var(--run); background: var(--run-soft); } /* 달리기 꼬리표는 달리기 색 */
+.note-line.rec b { color: var(--rec); background: var(--rec-soft); }
 
 /* 최근 7일 총 개수: 종목마다 이름·합계(차이) / 하루 막대 7개 */
 .vol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -1429,6 +1434,7 @@ tr.cur td { background: var(--accent-soft); }
 .pd.str { background: var(--str-soft); color: var(--accent); }
 .pd.run { background: var(--run-soft); color: var(--run); }
 .pd.off i { color: var(--muted); font-weight: 500; }
+.pd.rec { background: var(--rec-soft); color: var(--rec); }
 .program-sum { font-size: var(--fs-xs); color: var(--muted); }
 .shint { font-size: var(--fs-xs); color: var(--muted); }
 .slist { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 0 16px; }
@@ -1760,10 +1766,10 @@ tr.cur td { background: var(--accent-soft); }
   .timer.ending .time { animation: timer-tick 1s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; } /* 마지막 3초: 1초마다 숫자가 살짝 튐(크기 변화 없이 transform만) */
   .wbtn.ready { animation: ready-pulse 1.4s ease-in-out infinite; }
   /* 습관 체크의 작은 반응: 버튼·칩은 눌리는 즉시 살짝 줄고, 체크 표시는 그려지듯 나타남 */
-  .stretch, .chip, .program, .hcard, .finish { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.08s; }
-  .stretch:active:not(:disabled), .chip:active:not(:disabled), .program:active, .hcard:active, .finish:active { transform: scale(0.98); }
-  .stretch .tick { stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.1s; }
-  .stretch[aria-pressed="true"] .tick { stroke-dashoffset: 0; }
+  .stretch, .rec-item, .chip, .program, .hcard, .finish { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.08s; }
+  .stretch:active:not(:disabled), .rec-item:active:not(:disabled), .chip:active:not(:disabled), .program:active, .hcard:active, .finish:active { transform: scale(0.98); }
+  .stretch .tick, .rec-item .tick { stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.1s; }
+  .stretch[aria-pressed="true"] .tick, .rec-item[aria-pressed="true"] .tick { stroke-dashoffset: 0; }
   .hm.on { animation: pip-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .rg { transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .run-done { transition: background-color 0.18s, color 0.18s, transform 0.08s; }
@@ -1907,6 +1913,27 @@ tr.cur td { background: var(--accent-soft); }
 .hcard.run.done .hc-stat { color: var(--run); }
 .hcard.off { min-height: 76px; background: transparent; border-style: dashed; }
 .hcard.off .hc-title { color: var(--muted); font-size: var(--fs-lg); }
+/* 회복 날 카드: 제목 줄 아래 경사 걷기·스트레칭 두 줄. 누르면 체크(다시 누르면 취소), 둘 다 하면 카드가 옅은 보라로 */
+.hrec { display: grid; gap: var(--gap-sm); padding: var(--gap-lg); border: 1px solid var(--rec); border-radius: var(--r-card); background: var(--surface); }
+.hrec .hc-title { color: var(--rec); }
+.hrec.done { border-color: transparent; background: var(--rec-soft); }
+.hrec.done .hc-stat { color: var(--rec); font-family: inherit; font-size: var(--fs-md); font-weight: 700; }
+.rec-item {
+  display: flex; align-items: center; gap: var(--gap); width: 100%; min-height: 56px; padding: var(--gap-sm) var(--gap-md);
+  border: 1px solid var(--line); border-radius: var(--r-ctrl); background: transparent; color: var(--fg);
+  font: inherit; font-size: var(--fs-md); font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.rec-item > span:last-child { display: grid; gap: 1px; }
+.rec-item small { font-size: var(--fs-xs); font-weight: 500; color: var(--muted); }
+.rec-item .stretch-mark { color: var(--muted); }
+.rec-item .tick { opacity: 0; }
+.rec-item[aria-pressed="true"] { border-color: transparent; background: var(--rec-soft); color: var(--rec); }
+.hrec.done .rec-item[aria-pressed="true"] { background: var(--surface); }
+.rec-item[aria-pressed="true"] .stretch-mark { color: var(--rec); }
+.rec-item[aria-pressed="true"] .tick { opacity: 1; }
+.rec-item:active:not(:disabled) { background: var(--fill-press); }
+.rec-item:disabled { opacity: 0.5; cursor: default; }
+.rec-item:focus-visible { outline: 2px solid var(--rec); outline-offset: 2px; }
 
 /* 운동 화면 머리: ‹ 오늘 · 제목 · 진행 */
 .subhead { display: flex; align-items: center; gap: var(--gap-sm); min-height: 44px; margin: 0; }
@@ -1949,6 +1976,8 @@ tr.cur td { background: var(--accent-soft); }
 .hw-dot.plan.run { border-color: var(--run); }
 .hw-dot.on.str { background: var(--accent); }
 .hw-dot.on.run { background: var(--run); }
+.hw-dot.plan.rec { border-color: var(--rec); }
+.hw-dot.on.rec { background: var(--rec); }
 /* 쉬는 날 안내, 월요일 지난주 돌아보기 */
 .home-rest { margin: 0; padding: var(--gap-md) var(--gap-lg); border-radius: var(--r-card); background: var(--fill); font-size: var(--fs-sm); color: var(--muted); }
 .home-review { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap); padding: var(--gap-md) var(--gap-lg); border-radius: var(--r-card); background: var(--str-soft); font-size: var(--fs-sm); }

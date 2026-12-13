@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeConfig, normalizeDay, serializeDay } from '../js/model.js';
-import { planFor } from '../js/program.js';
+import { applyProgram, planFor } from '../js/program.js';
 import { milestones } from '../js/milestones.js';
 import { buildIcs, weekSlots } from '../js/ics.js';
 
@@ -39,4 +39,13 @@ test('캘린더 일정: 요일마다 매주 반복, 오늘 이후 첫 그 요일
   assert.match(ics, /DTSTART:20261130T063000\r\nDURATION:PT30M\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nSUMMARY:근력 운동/);
   assert.match(ics, /TRIGGER:-PT10M/);
   assert.equal(buildIcs(normalizeConfig({ startDate: '2026-11-02' }, '2026-11-02'), { today: '2026-11-26' }), '', '프로그램이 없으면 빈 값');
+});
+
+test('캘린더 파일: 내 루틴은 요일마다 정한 시각으로, 일요일은 회복 일정', () => {
+  const mine = normalizeConfig(applyProgram({ startDate: '2026-11-02', restDays: [0] }, 'mine'), '2026-11-02');
+  const ics = buildIcs(mine, { time: '07:00', today: '2026-12-13' });
+  assert.match(ics, /DTSTART:20261214T113000\r\nDURATION:PT\d+M\r\nRRULE:FREQ=WEEKLY;BYDAY=MO/);
+  assert.match(ics, /DTSTART:20261219T080000\r\n[^]*?BYDAY=SA/);
+  assert.match(ics, /DTSTART:20261213T080000\r\nDURATION:PT40M\r\nRRULE:FREQ=WEEKLY;BYDAY=SU\r\nSUMMARY:회복/);
+  assert.doesNotMatch(ics, /T070000/, '정해 둔 시각이 있으면 입력 시각을 쓰지 않음');
 });
