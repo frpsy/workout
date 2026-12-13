@@ -147,9 +147,13 @@ test('홈 화면 앱: 화면을 끝까지 쓰고(viewport-fit=cover) 위·아래
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('viewport-fit=cover'));
   assert.equal(value('.standalone .wrap', 'padding-top'), 'calc(env(safe-area-inset-top, 0px) + 14px)');
-  // 떠 있는 탭 막대는 홈 표시줄 영역에서 12px 덜 띄우고(최소 12px), 탭 막대에 붙는 것들은 모두 --tabbar-h로 맞춤
-  assert.equal(value('.tabbar', 'bottom'), 'max(calc(env(safe-area-inset-bottom, 0px) - 12px), 12px)');
-  assert.equal(value('.tabbar', 'height'), '60px');
+  // 탭 막대(M3 navigation bar)는 화면 아래 끝에 붙고 홈 표시줄 영역만큼 늘어남. 탭 막대에 붙는 것들은 모두 --tabbar-h로 맞춤
+  assert.equal(value('.tabbar', 'bottom'), '0');
+  assert.equal(value('.tabbar', 'height'), 'calc(80px + env(safe-area-inset-bottom, 0px))');
+  assert.equal(value('.tabbar', 'padding-bottom', { raw: true }), undefined);
+  assert.match(value('.tabbar', 'padding', { raw: true }), /var\(--tabbar-pad\)/, '버튼은 홈 표시줄 위에 놓임');
+  assert.equal(value('.tab-ind', 'width'), '64px', 'M3 active indicator 64×32');
+  assert.equal(value('.tab-ind', 'height'), '32px');
   assert.equal(value('.wrap', 'padding-bottom', { raw: true }), 'calc(var(--tabbar-h) + 8px)');
   assert.equal(value('.page[data-tab="today"]', 'padding-bottom', { raw: true }), 'calc(var(--tabbar-h) + 8px)');
   assert.equal(value('.savebar.dirty', 'bottom', { raw: true }), 'calc(var(--tabbar-h) + 8px)');
