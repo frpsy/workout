@@ -893,6 +893,7 @@ test('오늘: 내 루틴의 일요일은 회복 카드(경사 걷기·스트레�
   const box = root.querySelector('#homeRec');
   assert.equal(box.hidden, false);
   assert.equal(root.querySelector('#recStat').textContent, '0/2');
+  assert.equal(root.querySelector('.hcard.str .hc-sub').textContent, '오늘은 회복하는 날이에요');
   root.querySelector('[data-rec="walk"]').click();
   assert.deepEqual(store.state.days[sun].recover, { walk: true });
   assert.equal(root.querySelector('[data-rec="walk"]').getAttribute('aria-pressed'), 'true');
@@ -914,5 +915,14 @@ test('오늘: 내 루틴 평일 달리기 카드에 시각과 곳(11:30 회사)�
   store.actions.select(mon);
   assert.match(root.querySelector('.hcard.run .hc-sub').textContent, /^11:30 회사 러닝머신/);
   assert.equal(root.querySelector('#homeRec').hidden, true);
+  store.actions.flushAll();
+});
+
+test('오늘: 처음 시작 시트를 ‘나중에’로 닫으면 가려 두었던 ‘내 루틴’ 안내가 바로 보임', () => {
+  const { store, root } = setup(today);
+  assert.ok(document.querySelector('#obLater'), '기록이 없으면 처음 시작 시트가 열림');
+  assert.equal(root.querySelector('#routineNote').hidden, true);
+  document.querySelector('#obLater').click();
+  assert.equal(root.querySelector('#routineNote').hidden, false);
   store.actions.flushAll();
 });

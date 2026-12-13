@@ -327,10 +327,10 @@ export function mountToday(root, store) {
     const lp = plan.place || lastPlace(days, selected);
     const where = `${plan.time ? `${plan.time} ` : ''}${lp ? `${RUN_PLACES[lp]}${isTreadPlace(lp) ? ' 러닝머신' : ''}` : tread ? '러닝머신' : ''}`;
     const names = store.activeExercises().map((e) => e.name).join(' · ');
-    const strStat = strDone ? `${icon('check', 18)}완료` : !strPlanned && !started ? '쉬는 날' : `<b>${done}</b>/${total}`;
+    const strStat = strDone ? `${icon('check', 18)}완료` : !strPlanned && !started ? (recPlanned ? '회복 날' : '쉬는 날') : `<b>${done}</b>/${total}`;
     const runStat = run ? `${icon('check', 18)}완료` : runPlanned ? `<b>${plan.runMin}</b>분` : '자유';
-    const strSub = roundOpen ? `${round + 1}회차 하는 중 · ${done}/${total}` : strPlanned || started ? names || '운동을 설정에서 넣어 주세요' : '오늘은 쉬어도 좋아요';
-    const runSub = runbar.running ? '달리는 중' : tot.count > 1 ? `${tot.count}회 · 합계 ${fmtRunTime(tot.sec)}${tot.km ? ` · ${Math.round(tot.km * 100) / 100}km` : ''}` : run ? runLine(run) || '달렸어요' : runPlanned ? `${where ? `${where} · ` : ''}대화할 수 있는 편한 속도` : '계획 없는 날 · 달려도 좋아요';
+    const strSub = roundOpen ? `${round + 1}회차 하는 중 · ${done}/${total}` : strPlanned || started ? names || '운동을 설정에서 넣어 주세요' : recPlanned ? '오늘은 회복하는 날이에요' : '오늘은 쉬어도 좋아요';
+    const runSub = runbar.running ? '달리는 중' : tot.count > 1 ? `${tot.count}회 · 합계 ${fmtRunTime(tot.sec)}${tot.km ? ` · ${Math.round(tot.km * 100) / 100}km` : ''}` : run ? runLine(run) || '달렸어요' : runPlanned ? `${where ? `${where} · ` : ''}대화할 수 있는 편한 속도` : recPlanned ? '회복 날 · 달리지 않아도 좋아요' : '계획 없는 날 · 달려도 좋아요';
     const pct = total ? Math.round(((strDone ? total : done) / total) * 100) : 0;
     const again = selected === today ? '<span class="hc-again">＋ 한 번 더</span>' : '';
     const card = (kind, title, stat, sub, isDone, off, extra = '') => // 끝난 카드에는 ‘＋ 한 번 더’(누르면 그 화면에서 이어서)

@@ -70,6 +70,7 @@ export function openOnboard(store, { fresh = false } = {}) {
     back.remove();
     document.removeEventListener('keydown', onKey);
     openSheet = null;
+    store.actions.select(store.state.selected); // 시트에 가려 숨겨 둔 오늘 화면 안내를 다시 그림
     if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus();
   }
   const onKey = (ev) => {
