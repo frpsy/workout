@@ -115,7 +115,7 @@ test('iOS Safari: 선택칸·날짜칸은 기본 모양 대신 같은 모양, de
   assert.match(value('select', 'background', { raw: true }), /^var\(--surface\) var\(--chev\)/);
   assert.equal(value('input[type="date"]', 'appearance'), 'none');
   assert.equal(value('details summary::-webkit-details-marker', 'display'), 'none');
-  assert.match(css, /--ctrl-line: #7B7E87;/, '배경과 3:1 이상(대비는 아래 색 대비 테스트가 검사)');
+  assert.match(css, /--ctrl-line: #727785;/, '배경과 3:1 이상(대비는 아래 색 대비 테스트가 검사)');
 });
 
 test('디자인 값: 글자 크기·그림자 색은 :root 변수로만 정함', () => {
@@ -195,8 +195,11 @@ test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두
     ['fg', 'bg'], ['fg', 'surface'], ['fg', 'fill'], ['fg', 'fill-press'],
     ['muted', 'surface'], ['muted', 'bg'], ['muted', 'fill'],
     ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-soft'], ['accent', 'str-soft'], ['accent', 'seg-on'], ['accent', 'fill'], ['on-accent', 'accent-fill'],
-    ['run', 'surface'], ['run', 'run-soft'], ['on-run', 'run'],
-    ['rec', 'surface'], ['rec', 'rec-soft'],
+    ['accent', 'str-tint'], ['fg', 'seg-on'], ['fg', 'accent-soft'],
+    ['run', 'surface'], ['run', 'run-soft'], ['run', 'run-tint'], ['on-run', 'run'], ['fg', 'run-soft'], ['muted', 'run-tint'],
+    ['rec', 'surface'], ['rec', 'rec-soft'], ['rec', 'rec-tint'], ['fg', 'rec-soft'], ['muted', 'rec-tint'],
+    ['wt', 'surface'], ['wt', 'bg'], ['wt', 'wt-soft'], ['wt', 'wt-tint'],
+    ['muted', 'str-tint'], ['muted', 'nav'], ['fg', 'nav'],
     ['warn', 'surface'], ['warn', 'warn-soft'], ['err', 'surface'],
     ['hero-fg', 'hero'], ['hero-accent', 'hero'], ['hero-warn', 'hero'], ['hero-fg', 'hero-ctrl'],
   ];
@@ -207,10 +210,14 @@ test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두
   for (const bg of ['surface', 'bg']) assert.ok(ratio(t('ctrl-line'), t(bg)) >= 3, `--ctrl-line / --${bg}`);
 });
 
-test('색 수: 포인트 색은 하나(--accent = --accent-fill), 근력 옅은 바탕은 포인트 옅은 바탕과 같음', () => {
+test('머티리얼 3 색 역할: 버튼 색은 primary 하나, 근력·달리기·회복·몸무게는 서로 다른 색', () => {
   const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
   const t = (n) => new RegExp(`--${n}: (#[0-9A-Fa-f]{6})`).exec(root)?.[1];
-  assert.equal(t('accent-fill'), t('accent'));
-  assert.equal(t('str-soft'), t('accent-soft'));
-  assert.equal(t('seg-on'), t('accent-soft'));
+  assert.equal(t('accent-fill'), t('accent'), '넓게 칠하는 버튼 색 = primary');
+  assert.equal(t('str-soft'), t('accent-soft'), '근력 옅은 바탕 = primary-container');
+  const kinds = ['accent', 'run', 'rec', 'wt'];
+  assert.equal(new Set(kinds.map(t)).size, kinds.length, '운동 종류마다 색이 다름');
+  const soft = ['accent-soft', 'run-soft', 'rec-soft', 'wt-soft'];
+  assert.equal(new Set(soft.map(t)).size, soft.length);
+  assert.match(root, /--celebrate: linear-gradient\(/);
 });
