@@ -96,7 +96,8 @@ export function planOn(config, date) {
   const dow = parse(date).getDay();
   const strength = date >= config.startDate && !(config.restDays || []).includes(dow);
   const p = programById(config.program);
-  const plan = { strength, runMin: normalizeRunPlan(config.runPlan)[dow] || 0 };
+  // 시작일 전에는 근력·달리기 모두 계획이 없음(지난 주를 놓친 것으로 세지 않게)
+  const plan = { strength, runMin: date >= config.startDate ? normalizeRunPlan(config.runPlan)[dow] || 0 : 0 };
   if (!p) return plan;
   // 회복 날은 그날 근력·달리기 계획이 없을 때만(요일을 직접 고친 경우 근력·달리기가 먼저)
   if (p.recover?.includes(dow) && !plan.strength && !plan.runMin && date >= config.startDate) plan.recover = true;

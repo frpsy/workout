@@ -95,6 +95,7 @@ test('내 루틴: 월~토 근력·Zone 2 30분, 일요일 회복. 평일 11:30 �
   assert.equal(sun.strength, false);
   assert.equal(sun.runMin, 0);
   assert.equal(planOn(c, '2026-10-25').recover, undefined, '시작일 전에는 회복 계획도 없음');
+  assert.equal(planOn(c, '2026-10-26').runMin, 0, '시작일 전에는 달리기 계획도 없음');
   // 일요일에 근력 요일을 직접 켜면 회복보다 근력이 먼저
   assert.equal(planOn({ ...c, restDays: [] }, '2026-12-13').recover, undefined);
 });

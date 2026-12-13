@@ -1915,6 +1915,7 @@ tr.cur td { background: var(--accent-soft); }
 .hcard.off .hc-title { color: var(--muted); font-size: var(--fs-lg); }
 /* 회복 날 카드: 제목 줄 아래 경사 걷기·스트레칭 두 줄. 누르면 체크(다시 누르면 취소), 둘 다 하면 카드가 옅은 보라로 */
 .hrec { display: grid; gap: var(--gap-sm); padding: var(--gap-lg); border: 1px solid var(--rec); border-radius: var(--r-card); background: var(--surface); }
+.hrec .hc-top { margin: 0; }
 .hrec .hc-title { color: var(--rec); }
 .hrec.done { border-color: transparent; background: var(--rec-soft); }
 .hrec.done .hc-stat { color: var(--rec); font-family: inherit; font-size: var(--fs-md); font-weight: 700; }
