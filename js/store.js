@@ -5,6 +5,7 @@ import { libById } from './library.js';
 import { entryView, hasChecks, markDone, markProgress, markSets, markUndone, mergeRounds, plannedTarget } from './day.js';
 import { isDateStr, todayStr } from './dates.js';
 import { normalizeRun } from './run.js';
+import { normalizeBodyKg } from './body.js';
 import { MAX_SESSIONS, NOTE_MAX, newExerciseId, normalizeConfig, normalizeDay, serializeConfig, serializeDay } from './model.js';
 import { createTargetResolver } from './progression.js';
 import { kgStep, setSetCount, syncSets } from './setlog.js';
@@ -396,6 +397,30 @@ export function createStore(adapter) {
       if (rec.walk || rec.stretch) day.recover = rec;
       else delete day.recover;
       commitDay(date);
+      return true;
+    },
+
+    /** 몸무게(kg): 0.1 단위로 그날 기록에 남김. null·빈 값이면 지움. 범위 밖이면 그대로 두고 false */
+    setBodyKg(date, kg) {
+      if (!state.ready || !isDateStr(date) || date > state.today) return false;
+      const day = ensureDay(date);
+      if (kg === null || kg === '' || kg === undefined) delete day.bodyKg;
+      else {
+        const v = normalizeBodyKg(kg);
+        if (v === null) return false;
+        day.bodyKg = v;
+      }
+      commitDay(date);
+      return true;
+    },
+
+    /** 몸무게 목표(kg). null이면 지움 */
+    setBodyGoal(kg) {
+      const v = kg === null || kg === '' ? null : normalizeBodyKg(kg);
+      if (v === null && kg !== null && kg !== '') return false;
+      const rest = { ...state.config };
+      delete rest.bodyGoal;
+      actions.saveConfig(v === null ? rest : { ...rest, bodyGoal: v }).catch(() => {});
       return true;
     },
 

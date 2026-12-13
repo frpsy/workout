@@ -27,7 +27,7 @@ const VIEWPORTS = [
   { name: '390', width: 390, height: 844 }, // 보통 폰
   { name: '320', width: 320, height: 640, reducedMotion: 'reduce' }, // 좁고 키 작은 폰(max-width·max-height 규칙), 움직임 줄이기 설정
 ];
-const SCHEMES = ['light', 'dark'];
+const SCHEMES = ['light']; // 다크 모드는 없음(2026-12-13)
 const SCENES = [
   { name: 'today', hash: '', view: 'normal' },
   { name: 'today-done', hash: '', view: 'normal', allDone: true }, // 마무리 칸
