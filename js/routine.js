@@ -45,6 +45,7 @@ const DAY_START = [item('wake', '06:20', 'mind', '기상·명상', '물 한 컵,
 const MEALS_AND_NIGHT = [
   item('lunch', '12:00', 'food', '점심', '먹고 10분 걷기'),
   item('dinner', '18:00', 'food', '저녁', '두부로 단백질 넉넉히, 19시에 식사 끝'),
+  item('bodyweight', '20:30', 'move', '맨몸운동', '10분, 푸시업·스쿼트·플랭크', { mini: '스쿼트 2분' }),
   item('dim', '21:00', 'rest', '조명 낮추기', '어둡고 따뜻하게'),
   item('screen', '21:50', 'rest', '화면 끄기', '종이책·스트레칭'),
   item('sleep', '22:50', 'rest', '취침', '주말에도 같은 시각'),
@@ -54,6 +55,7 @@ const MEALS_AND_NIGHT = [
  * 기본 루틴(2026-12-14 상열님과 정한 하루): 휴버먼 시간표 + 리치 롤의 아침 명상·저녁 마무리 + 브라이언 존슨의 일정한 취침.
  * 아토믹 해빗 법칙(같은 날 덧붙임): 기상·햇빛에 습관 쌓기 신호, 운동에 팟캐스트 짝짓기, 명상·운동에 2분 버전
  * 같은 날 운동 항목 세 곳(평일·토·일)에 철봉 매달리기(데드 행) 1분을 덧붙임
+ * 같은 날 세 시간표 모두에 밤 8시 30분 맨몸운동 10분을 덧붙임(ROUTINE_ADDED)
  */
 export const DEFAULT_ROUTINE = {
   weekday: [
@@ -88,6 +90,22 @@ const LEGACY_NOTES = {
   sat: { workout: ['30분, 나가는 길에 햇빛'] },
   sun: { workout: ['경사 걷기·스트레칭'] },
 };
+
+/**
+ * 기본 루틴에 나중에 더한 항목 id. 시간표를 저장해 둔 사용자에게도 한 번 넣어 보여 줍니다.
+ * 넣은 뒤에는 시간표의 added 목록에 id를 남겨, 사용자가 지운 항목을 다시 살리지 않습니다
+ */
+export const ROUTINE_ADDED = ['bodyweight'];
+
+function addNewDefaults(set, list, added) {
+  const out = [...list];
+  for (const id of ROUTINE_ADDED) {
+    if (added.has(id) || out.length >= ROUTINE_MAX || out.some((v) => v.id === id)) continue;
+    const d = DEFAULT_ROUTINE[set].find((v) => v.id === id);
+    if (d) out.push({ ...d });
+  }
+  return out.map((v, i) => [v, i]).sort((a, b) => toMin(a[0].t) - toMin(b[0].t) || a[1] - b[1]).map(([v]) => v);
+}
 
 function upgradeNote(set, v) {
   if (!LEGACY_NOTES[set]?.[v.id]?.includes(v.note)) return v;
@@ -129,17 +147,21 @@ function normalizeList(raw) {
     .map(([v]) => v);
 }
 
-/** 설정의 루틴: 세 시간표 중 하나라도 있으면 객체, 아니면 null(기본 루틴을 씀). 빠진 시간표는 기본값으로 채움 */
+/**
+ * 설정의 루틴: 세 시간표 중 하나라도 있으면 객체, 아니면 null(기본 루틴을 씀). 빠진 시간표는 기본값으로 채움.
+ * added: 나중에 더한 기본 항목(ROUTINE_ADDED) 중 이미 반영한 id. 반영 안 한 항목은 넣고, 결과에는 모두 반영함으로 적음
+ */
 export function normalizeRoutine(raw) {
   if (!isObj(raw)) return null;
+  const added = new Set(Array.isArray(raw.added) ? raw.added.filter((v) => typeof v === 'string') : []);
   const out = {};
   let any = false;
   for (const { id } of ROUTINE_SETS) {
     const list = normalizeList(raw[id])?.map((v) => upgradeNote(id, v));
     if (list) any = true;
-    out[id] = list ?? DEFAULT_ROUTINE[id].map((v) => ({ ...v }));
+    out[id] = list ? addNewDefaults(id, list, added) : DEFAULT_ROUTINE[id].map((v) => ({ ...v }));
   }
-  return any ? out : null;
+  return any ? { ...out, added: [...ROUTINE_ADDED] } : null;
 }
 
 /** 그날 시간표 */
