@@ -301,13 +301,13 @@ test('설정: 운동 프로그램을 누르면 바로 저장되고, 다시 누�
   const root = document.getElementById('settings');
   store.subscribe(mountSettings(root, store));
   const cards = root.querySelectorAll('.program');
-  assert.equal(cards.length, 4);
+  assert.equal(cards.length, 3);
   const balance = root.querySelector('[data-program="balance"]');
   balance.click(); await tick();
   const saved = ad.saved.config.at(-1);
   assert.equal(saved.program, 'balance');
   assert.deepEqual(saved.restDays, [0, 2, 4, 6]);
-  assert.deepEqual(saved.runPlan, { 2: 30, 4: 30, 6: 30 });
+  assert.equal('runPlan' in saved, false);
   assert.equal(balance.getAttribute('aria-checked'), 'true');
   assert.deepEqual([...root.querySelectorAll('#restDays input:checked')].map((b) => +b.value).sort(), [0, 2, 4, 6], '쉬는 요일 칸도 함께 바뀜');
   balance.click(); await tick();
@@ -331,26 +331,25 @@ test('설정: 내 기구에서 아령을 빼면 아령 동작이 추가 목록�
   assert.ok(root.querySelector('#presets [data-preset="glute-bridge"]'), '맨몸 동작은 늘 보임');
   root.querySelector('#saveCfg').click();
   await tick();
-  assert.deepEqual(ad.saved.config.at(-1).equipment, ['bar', 'tread']);
+  assert.deepEqual(ad.saved.config.at(-1).equipment, ['bar']);
 });
 
-test('설정: 나이를 넣어 저장하면 심박 안내용으로 남고, 비우면 지움', async () => {
-  const ad = adapter();
+test('설정: 나이·달리기 칸은 없고, 예전 설정의 나이·달리기 계획은 불러온 뒤 한 번 다시 저장해 지움', async () => {
+  const ad = adapter({ config: { startDate: '2026-11-02', program: 'endurance', restDays: [0, 2, 4, 6], runPlan: { 2: 30 }, age: 42, equipment: ['bar', 'tread'] } });
   document.body.innerHTML = '<div id="settings"></div>';
   const store = createStore(ad);
   const root = document.getElementById('settings');
   store.subscribe(mountSettings(root, store));
-  const age = root.querySelector('#age');
-  age.value = '42';
-  age.dispatchEvent(new Event('input', { bubbles: true }));
-  root.querySelector('#saveCfg').click();
   await tick();
-  assert.equal(ad.saved.config.at(-1).age, 42);
-  age.value = '';
-  age.dispatchEvent(new Event('input', { bubbles: true }));
-  root.querySelector('#saveCfg').click();
-  await tick();
-  assert.equal('age' in ad.saved.config.at(-1), false);
+  assert.equal(root.querySelector('#age'), null);
+  assert.doesNotMatch(root.textContent, /(?<!매)달리기|Zone 2|러닝머신|심박/);
+  const doc = ad.saved.config.at(-1);
+  assert.ok(doc, '예전 설정을 다시 저장함');
+  assert.equal('runPlan' in doc, false);
+  assert.equal('age' in doc, false);
+  assert.equal('program' in doc, false, '없어진 지구력 프로그램은 빠짐');
+  assert.deepEqual(doc.equipment, ['bar']);
+  assert.deepEqual(doc.restDays, [0, 2, 4, 6], '쉬는 요일은 그대로');
 });
 
 test('설정: 프로그램이 있으면 캘린더 일정 파일을 내려받을 수 있음', async () => {

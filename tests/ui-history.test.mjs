@@ -222,57 +222,32 @@ test('기록: 스트레칭을 한 날은 그날 카드에 운동 전·후로 보
   store.actions.flushAll();
 });
 
-test('기록: 달리기를 한 날은 달력에 점, 그날 카드에 시간·거리, 아래에 연속·누적 통계', () => {
+test('기록: 달리기 묶음·달력 점은 없고, 예전 달리기 기록만 있는 날은 기록으로 세지 않음', () => {
   const t = todayStr();
-  const days = {
-    [addDays(t, -1)]: { v: 2, entries: {}, run: { done: true, sec: 1200, km: 3 } },
-    [addDays(t, -2)]: { v: 2, entries: {}, run: { done: true, sec: 600 } },
-  };
+  const days = { [addDays(t, -1)]: { v: 2, entries: {}, run: { done: true, sec: 1200, km: 3 } } };
   const { root, store } = setup(history, { days });
-  assert.equal(root.querySelector('#historyRun').hidden, false);
-  assert.equal(root.querySelector('#emptyHistory').hidden, true, '달리기만 해도 기록으로 셈');
-  assert.match(root.querySelector('#runStreak').textContent, /연속 2일 · 최고 2일/);
-  assert.match(root.querySelector('#habitBento').textContent, /달리기 누적30분2회 · 3km/);
-  assert.match(root.querySelector('#runVol').textContent, /최근 7일2회 · 30분/);
-  assert.match(root.querySelector('#runAll').textContent, /누적 2회 · 30분 · 3km \(평균 페이스 6'40"\/km\)/);
-  pickDate(root, addDays(t, -1));
-  assert.equal(root.querySelector(`#cal [data-date="${addDays(t, -1)}"]`).classList.contains('ran'), true, '달력에 표시');
-  assert.match(root.querySelector('#dayCard').textContent, /달리기 20분 · 3km · 6'40"\/km/);
+  assert.equal(root.querySelector('#historyRun'), null);
+  assert.equal(root.querySelector('#emptyHistory').hidden, false, '달리기만 있던 날은 빈 기록');
+  assert.equal(root.querySelector('#cal .ran'), null);
+  assert.doesNotMatch(root.textContent, /(?<!매)달리기|Zone 2/);
   store.actions.flushAll();
 });
 
-test('기록: 한 번도 달리지 않았으면 달리기 묶음은 숨김', () => {
-  const { root, store } = setup(history, { days: fullDays(2) });
-  assert.equal(root.querySelector('#historyRun').hidden, true);
-  store.actions.flushAll();
-});
-
-test('기록: 이번 주 습관은 요일마다 계획과 한 것을 보여 주고, 계획 달성률과 달리기 분을 셈', () => {
+test('기록: 이번 주 습관은 요일마다 근력 계획과 한 것, 근력 고리 하나와 운동한 날, 요일을 누르면 그날 카드', () => {
   const t = todayStr();
   const mon = addDays(t, -((new Date(`${t}T12:00:00`).getDay() + 6) % 7));
   const full = { push: { done: true }, pull: { done: true }, squat: { done: true } };
   const days = { [mon]: { v: 2, entries: full, run: { done: true, sec: 1800 } } };
-  // 매일 근력(쉬는 요일 없음) + 월요일 30분 달리기 계획
-  const config = { startDate: addDays(t, -30), restDays: [], program: 'balance', runPlan: { 1: 30 } };
+  const config = { startDate: addDays(t, -30), restDays: [], program: 'balance' };
   const { root, store } = setup(history, { days, config });
   assert.equal(root.querySelector('#habitBox').hidden, false);
   const items = root.querySelectorAll('#habitWeek li');
   assert.equal(items.length, 7);
-  assert.equal(items[0].querySelectorAll('.hm.on').length, 2, '월요일: 근력·달리기 모두 함');
-  assert.match(root.querySelector('#habitBento').textContent, /달리기 · Zone 230 \/ 30분/);
-  if (t === mon) assert.match(root.querySelector('#habitRate').textContent, /계획 2\/2 · 100%/);
-  store.actions.flushAll();
-});
-
-test('기록: 달리기만 한 날 카드 머리에 달린 시간, 이번 주 습관의 요일을 누르면 그날 카드', () => {
-  const t = todayStr();
-  const mon = addDays(t, -((new Date(`${t}T12:00:00`).getDay() + 6) % 7));
-  const days = { [mon]: { v: 2, entries: {}, run: { done: true, sec: 1800 } } };
-  const { root, store } = setup(history, { days, config: { startDate: addDays(t, -20), restDays: [], program: 'balance', runPlan: { 1: 30 } } });
-  const btn = root.querySelector(`#habitWeek [data-pick="${mon}"]`);
-  assert.ok(btn, '지난날·오늘은 누를 수 있음');
-  btn.click();
-  assert.match(root.querySelector('#dayCard .log-total').textContent, /달리기 30분/);
+  assert.equal(items[0].querySelectorAll('.hm.on').length, 1, '월요일: 근력 함(달리기 표시 없음)');
+  assert.equal(root.querySelectorAll('#habitBento .rg').length, 1, '고리는 근력 하나');
+  assert.match(root.querySelector('#habitBento').textContent, /운동한 날1일/);
+  if (t === mon) assert.match(root.querySelector('#habitRate').textContent, /계획 1\/1 · 100%/);
+  root.querySelector(`#habitWeek [data-pick="${mon}"]`).click();
   assert.equal(root.querySelector('#habitWeek li.sel [data-pick]').dataset.pick, mon);
   store.actions.flushAll();
 });

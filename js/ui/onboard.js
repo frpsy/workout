@@ -3,7 +3,7 @@
 
 import { EQUIPMENT, libById } from '../library.js';
 import { applyOnboarding, ONBOARD_LEVELS, onboardLevel, recommend } from '../onboard.js';
-import { programById, weeklyRunMin } from '../program.js';
+import { programById } from '../program.js';
 import { writeJson } from '../local-store.js';
 import { esc } from './dom.js';
 
@@ -61,7 +61,7 @@ export function openOnboard(store, { fresh = false } = {}) {
     const p = programById(lv.program);
     const names = recommend(equipment, level).map((id) => libById(id).name);
     q('#obPlan').innerHTML =
-      `<p><b>${esc(p.name)}</b> · 근력 주 ${p.strength.length}회 · 달리기 주 ${weeklyRunMin(p.run)}분</p>` +
+      `<p><b>${esc(p.name)}</b> · 근력 주 ${p.strength.length}회</p>` +
       `<p class="sub">${names.map(esc).join(' · ')} <span class="ob-sets">× ${lv.sets}세트</span></p>`;
   }
 

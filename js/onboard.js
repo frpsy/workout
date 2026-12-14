@@ -4,11 +4,10 @@ import { DEFAULT_SETS, LIMITS } from './config.js';
 import { libById, libFor } from './library.js';
 import { applyProgram } from './program.js';
 
-/** 수준 세 가지 → 프로그램. 처음이면 세트도 2개로 가볍게(하기 쉬워야 습관이 됨) */
+/** 수준 두 가지 → 프로그램. 처음이면 세트도 2개로 가볍게(하기 쉬워야 습관이 됨) */
 export const ONBOARD_LEVELS = [
   { id: 'new', name: '처음이에요', desc: '이제 막 시작하거나 오래 쉬었어요', program: 'starter', sets: 2 },
-  { id: 'some', name: '조금 해 봤어요', desc: '근력과 달리기를 고르게 하고 싶어요', program: 'balance', sets: DEFAULT_SETS },
-  { id: 'run', name: '달리기를 더 하고 싶어요', desc: '근력은 지키고 달리기를 늘려요', program: 'endurance', sets: DEFAULT_SETS },
+  { id: 'some', name: '조금 해 봤어요', desc: '하루씩 걸러 꾸준히 하고 싶어요', program: 'balance', sets: DEFAULT_SETS },
 ];
 export const onboardLevel = (id) => ONBOARD_LEVELS.find((l) => l.id === id) || ONBOARD_LEVELS[0];
 

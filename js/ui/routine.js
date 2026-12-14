@@ -57,15 +57,13 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
 
   /* ---------- 보기 ---------- */
 
-  /** 그날 시간표와 ‘했음’ 판정. 운동 항목은 그날 달리기를 기록했거나 근력을 다 마쳤으면 저절로 체크 */
+  /** 그날 시간표와 ‘했음’ 판정. 운동·달리기 항목도 다른 항목처럼 손으로 체크(달리기는 애플워치로 기록) */
   function dayStatus(date) {
     const { state } = store;
     const items = routineFor(state.config, date);
-    const day = state.days[date];
-    const checks = new Set(normalizeRoutineChecks(day?.routine));
-    const workedOut = !!day?.run || (store.hasProgress(date) && store.allDone(date));
-    const isDone = (v) => checks.has(v.id) || (v.kind === 'move' && workedOut);
-    return { items, checks, workedOut, isDone, done: items.filter(isDone).length };
+    const checks = new Set(normalizeRoutineChecks(state.days[date]?.routine));
+    const isDone = (v) => checks.has(v.id);
+    return { items, checks, isDone, done: items.filter(isDone).length };
   }
 
   /** 이번 주(월~일) 날마다 루틴을 얼마나 했는지 작은 고리로. 오늘은 테두리, 앞날은 흐리게 */
@@ -88,11 +86,11 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   function paint() {
     const { state } = store;
     const date = state.today;
-    const { items, checks, workedOut, isDone } = dayStatus(date);
+    const { items, checks, isDone } = dayStatus(date);
     const mins = minutesNow(now());
     const { now: cur, next, nextIn } = nowNext(items, mins);
     const doneCount = items.filter(isDone).length;
-    const key = JSON.stringify([date, mins, state.configRev, [...checks], workedOut, items.length, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
+    const key = JSON.stringify([date, mins, state.configRev, [...checks], items.length, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
     if (key === lastKey) return;
     lastKey = key;
     paintWeek(date);

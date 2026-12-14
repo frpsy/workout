@@ -14,7 +14,7 @@
 :root {
   color-scheme: light; /* 라이트 하나만 씀(2026-12-13 사용자 요청: 다크 모드 뺌) */
   /* 색: 구글 머티리얼 3(라이트). 기준색 #1A73E8로 Material Color Utilities(0.3.0, Vibrant)가 만든 색 역할을 씀.
-     근력 = primary(파랑), 달리기 = 초록, 회복 = 보라, 몸무게 = 분홍은 기준색에 맞춰 harmonize한 사용자 색(M3 custom color).
+     근력 = primary(파랑), 루틴의 운동 = 초록, 회복 = 보라, 몸무게 = 분홍은 기준색에 맞춰 harmonize한 사용자 색(M3 custom color).
      진한 색은 톤 40, 옅은 바탕(-soft)은 톤 90 컨테이너, 카드 틴트(-tint)는 톤 96. 모든 글자 대비 4.5:1 이상(tests/style.test.mjs) */
   --bg: #F9F9FF; /* surface */
   --surface: #FFFFFF; /* surface-container-lowest: 카드 */
@@ -28,10 +28,9 @@
   --warn-soft: #FFEADA;
   --err: #BA1A1A; /* error */
   /* 운동 종류 */
-  --run: #006C51; /* 달리기(Zone 2): 초록, 흰 바탕 6.3:1 */
+  --run: #006C51; /* 루틴의 운동(움직임) 색: 초록, 흰 바탕 6.3:1 */
   --run-soft: #B7EED7;
   --run-tint: #DFFAEC;
-  --on-run: #FFFFFF; /* 달리기 색으로 칠한 칸의 글자 */
   --str-soft: #D8E2FF; /* 근력 타일·칸의 옅은 바탕(= primary-container) */
   --str-tint: #F1F3FF;
   --rec: #5854A8; /* 회복(경사 걷기·스트레칭): 보라 */
@@ -191,7 +190,7 @@ button:disabled, input:disabled, select:disabled { opacity: 0.45; cursor: defaul
 .today-scroll { overflow: hidden auto; overscroll-behavior-y: contain; }
 .today-scroll .wrap { padding-bottom: var(--gap-md); }
 /* 운동 중 자주 누르는 조작부(완료 버튼·조절 칸·머리말 버튼·타이머): 손가락이 옆으로 미끄러져도 옆 탭으로 넘어가지 않게(세로 스크롤만 허용). 그 밖의 곳을 밀면 그대로 넘어감 */
-.work, .run-timer, .levels, .stepper, .rows .check, #timer { touch-action: pan-y pinch-zoom; }
+.work, .levels, .stepper, .rows .check, #timer { touch-action: pan-y pinch-zoom; }
 
 /* 화면 틀: 내용 한 줄기, 아래 탭 막대만큼 아래 여백 */
 .wrap {
@@ -651,26 +650,6 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .stretch:active:not(:disabled) { background: var(--fill-press); }
 .stretch:disabled { opacity: 0.5; cursor: default; }
 .stretch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* 달리기(Zone 2): 근력의 ‘세트 완료’처럼 큰 ‘달리기 완료’ 버튼 하나가 중심(Streaks처럼 습관 하나에 버튼 하나).
-   머리 줄(이름·결과·↶) → 완료 버튼 → 시간 프리셋 → (완료 뒤) 거리 프리셋·직접 입력 */
-.runbox { margin: var(--gap-lg) 0 var(--gap); padding: var(--gap-lg) var(--gap-lg) var(--gap-md); border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); }
-.runbox.planned { border-color: var(--run); }
-.runbox.done { background: var(--run-soft); border-color: transparent; }
-.run-body[hidden] { display: none; }
-.run-head { display: flex; align-items: center; gap: var(--gap-sm); min-height: 32px; padding: 0 var(--gap-xs); }
-.run-title { display: inline-flex; flex: none; align-items: baseline; gap: var(--gap-sm); font-size: var(--fs-lg); font-weight: 700; white-space: nowrap; }
-.run-title small { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.02em; color: var(--run); }
-.run-sum { flex: 1 1 auto; min-width: 0; margin-left: auto; text-align: right; font-family: var(--font-num); font-size: var(--fs-sm); font-weight: 600; color: var(--run); } /* 러닝머신 기록처럼 길면 두 줄로 */
-.run-head .undo { flex: none; }
-.run-head .undo[hidden] { display: none; }
-.run-done {
-  display: flex; align-items: center; justify-content: center; gap: var(--gap-sm); width: 100%; min-height: 56px; margin-top: var(--gap-md);
-  border: 0; border-radius: var(--r-ctrl); background: var(--run); color: var(--on-run);
-  font: inherit; font-size: var(--fs-lg); font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-}
-.run-done[aria-pressed="true"] { background: transparent; color: var(--run); min-height: 44px; margin-top: var(--gap-xs); cursor: default; }
-.run-done:focus-visible { outline: 2px solid var(--run); outline-offset: 2px; }
-.run-done:disabled { opacity: 0.5; }
 .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-sm); padding-top: var(--gap-sm); }
 .chips[hidden] { display: none; }
 .chip {
@@ -678,21 +657,11 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
   font: inherit; font-family: var(--font-num); font-size: var(--fs-md); font-weight: 600;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.runbox.done .chip { background: var(--surface); }
-.chip[aria-pressed="true"], .runbox.done .chip[aria-pressed="true"] { background: var(--run); color: var(--on-run); }
+.chip[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
 .chip:active:not(:disabled) { background: var(--fill-press); }
 .chip:disabled { opacity: 0.5; }
-.chip:focus-visible { outline: 2px solid var(--run); outline-offset: 2px; }
-.run-detail { display: flex; flex-wrap: wrap; gap: var(--gap) var(--gap-lg); padding: var(--gap-md) var(--gap-xs) 0; font-size: var(--fs-md); color: var(--muted); }
-.run-detail[hidden], .run-hint[hidden], .run-field[hidden] { display: none; }
-.run-field > .gap { margin-left: var(--gap-md); } /* 러닝머신: 속도와 경사 사이 */
-.run-field { display: inline-flex; align-items: center; gap: var(--gap-xs); white-space: nowrap; }
-.run-field > span { margin-right: var(--gap-xs); font-weight: 600; white-space: nowrap; }
-.run-field input[type="number"] { width: 60px; text-align: right; }
-.run-field #runKm, .run-field #runSpeed { width: 72px; }
-#runSpeedChips .chip { white-space: nowrap; padding-left: 4px; padding-right: 4px; }
-.run-hint { margin: 0; padding: var(--gap-sm) var(--gap-xs) 0; font-size: var(--fs-xs); color: var(--muted); }
-/* 그날 하지 않는 운동은 한 줄로 접음(근력 쉬는 날의 근력, 계획 없는 날의 달리기). 누르면 펼침 */
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 그날 하지 않는 운동은 한 줄로 접음(근력 쉬는 날의 근력). 누르면 펼침 */
 .head .prog[hidden] { display: none; }
 /* 끌어서 순서 바꾸기(ui/row-drag.js): 길게 누를 때 글자 선택·메뉴가 뜨지 않게. 집은 줄은 떠 보이고, 다른 줄은 부드럽게 비켜남 */
 .rows .info { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1166,7 +1135,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 #plan-sec details.block { padding: 12px 0 0; border-top: 1px solid var(--line); } /* 앞으로 4주 목표: 기본은 접힌 한 줄 */
 #planBox > summary { min-height: 0; margin-bottom: 12px; }
 
-/* 이번 주 습관: 맨 위 벤토(크기가 다른 타일을 격자로 묶음). 근력은 파랑, 달리기는 민트 초록으로 같은 뜻을 늘 같은 색으로 */
+/* 이번 주 습관: 맨 위 벤토(크기가 다른 타일을 격자로 묶음). 근력은 파랑, 같은 뜻을 늘 같은 색으로 */
 #history > .habit { padding: 0 0 var(--gap-lg); }
 #history > .habit[hidden] { display: none; }
 .habit-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap); margin-bottom: var(--gap); }
@@ -1186,7 +1155,6 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .hw-marks { display: flex; flex-direction: column; align-items: center; gap: var(--gap-xs); min-height: 34px; }
 .hm { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
 .hm.str { color: var(--accent); }
-.hm.run { color: var(--run); }
 .hm.rec { color: var(--rec); }
 .hm.on { background: currentColor; }
 .hm.extra { border-style: dashed; } /* 계획에 없던 날 더 한 운동 */
@@ -1201,17 +1169,12 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .rg-track, .rg { fill: none; stroke-width: 10; }
 .rg { stroke-linecap: round; }
 .rg-track.str { stroke: var(--str-soft); }
-.rg-track.run { stroke: var(--run-soft); }
 .rg.str { stroke: var(--accent); }
-.rg.run { stroke: var(--run); }
 .ring-legend { margin: 0; display: flex; flex-direction: column; gap: var(--gap-sm); }
 .ring-legend dt { font-size: var(--fs-xs); font-weight: 700; }
 .ring-legend .str dt { color: var(--accent); }
-.ring-legend .run dt { color: var(--run); }
 .ring-legend dd { margin: 0; font-family: var(--font-num); font-size: var(--fs-2xl); font-weight: 700; line-height: 1.15; }
 .ring-legend dd small { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
-.tile.run { background: var(--run-soft); border-color: transparent; }
-.tile.run .tl { color: var(--run); }
 .tile.str { background: var(--str-soft); border-color: transparent; }
 .tile.str .tl { color: var(--accent); }
 .tl { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
@@ -1291,9 +1254,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .cell .pips { display: flex; gap: 3px; }
 .cell .pips i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
 .cell .pips i.on { background: var(--accent); }
-/* 달리기 한 날: 날짜 오른쪽 위의 작은 초록 점 */
 .cell.rec::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--rec); }
-.cell.ran::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--run); }
 .cell .frac { font-size: var(--fs-3xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .cell.full .dn { color: var(--accent); font-weight: 700; }
 .cell.today { border-color: var(--muted); }
@@ -1363,7 +1324,6 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
   line-height: 1.5;
 }
 .note-line b { margin-right: 6px; }
-.note-line.run b { color: var(--run); background: var(--run-soft); } /* 달리기 꼬리표는 달리기 색 */
 .note-line.rec b { color: var(--rec); background: var(--rec-soft); }
 
 /* 최근 7일 총 개수: 종목마다 이름·합계(차이) / 하루 막대 7개 */
@@ -1428,7 +1388,7 @@ tr.cur td { background: var(--accent-soft); }
 .sgh { margin: 10px 0 0; font-size: var(--fs-md); font-weight: 700; color: var(--accent); }
 .sgroup > .sgh + .sub { margin-top: -4px; }
 .sgroup > .sub, .sgroup > .status { margin: 0; }
-/* 운동 프로그램: 고르는 카드 세 장. 한 주 배치를 요일 칸으로 바로 보여 줌(근력 파랑 · 달리기 초록 · 쉼 비움) */
+/* 운동 프로그램: 고르는 카드 세 장. 한 주 배치를 요일 칸으로 바로 보여 줌(근력 파랑 · 회복 보라 · 쉼 비움) */
 .programs { display: flex; flex-direction: column; gap: var(--gap); }
 .program {
   display: flex; flex-direction: column; gap: var(--gap-md); width: 100%; padding: 14px 16px;
@@ -1446,7 +1406,6 @@ tr.cur td { background: var(--accent-soft); }
 .pd b { font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); }
 .pd i { font-style: normal; font-family: var(--font-num); font-size: var(--fs-xs); font-weight: 700; }
 .pd.str { background: var(--str-soft); color: var(--accent); }
-.pd.run { background: var(--run-soft); color: var(--run); }
 .pd.off i { color: var(--muted); font-weight: 500; }
 .pd.rec { background: var(--rec-soft); color: var(--rec); }
 .program-sum { font-size: var(--fs-xs); color: var(--muted); }
@@ -1851,8 +1810,6 @@ tr.cur td { background: var(--accent-soft); }
   .stretch[aria-pressed="true"] .tick, .rec-item[aria-pressed="true"] .tick { stroke-dashoffset: 0; }
   .hm.on { animation: pip-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .rg { transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .run-done { transition: background-color 0.18s, color 0.18s, transform 0.08s; }
-  .run-done:active:not(:disabled):not([aria-pressed="true"]) { transform: scale(0.97); }
 }
 @media (prefers-reduced-motion: reduce) {
   .splash.leaving { animation-duration: 0.12s; }
@@ -1944,25 +1901,21 @@ tr.cur td { background: var(--accent-soft); }
 .tile.ms .tl small { margin-left: var(--gap-xs); color: var(--muted); font-weight: 600; }
 .ms-list { display: flex; flex-wrap: wrap; gap: var(--gap-xs); margin: 0; padding: 0; list-style: none; }
 .ms-badge { padding: 2px 10px; border-radius: var(--r-pill); background: var(--str-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 700; }
-.ms-badge.run { background: var(--run-soft); color: var(--run); }
 .ms-next { display: grid; gap: var(--gap-xs); margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .ms-next b { color: var(--fg); }
 .ms-bar { display: block; height: 6px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--accent) var(--p), var(--fill) var(--p)); }
 
-/* ===== 화면 모드: 홈(카드 두 장) · 근력 화면 · 달리기 화면 ===== */
-/* 홈에서는 운동 도구(스톱워치·난이도·종목·달리기 카드·휴식 타이머)를 숨기고, 운동 화면에서는 홈 카드를 숨김 */
+/* ===== 화면 모드: 홈 · 근력 화면 ===== */
+/* 홈에서는 운동 도구(스톱워치·난이도·종목·휴식 타이머)를 숨기고, 운동 화면에서는 홈 카드를 숨김 */
 [data-mode="home"] .subhead, [data-mode="home"] .work, [data-mode="home"] .round-action, [data-mode="home"] .prog,
 [data-mode="home"] #recNote, [data-mode="home"] #strRest, [data-mode="home"] .stretch, [data-mode="home"] #rows,
-[data-mode="home"] #strFinish, [data-mode="home"] #runBox, [data-mode="home"] #runFinish { display: none !important; }
-[data-mode="str"] .home, [data-mode="str"] #runBox, [data-mode="str"] #runFinish,
+[data-mode="home"] #strFinish { display: none !important; }
+[data-mode="str"] .home,
 [data-mode="str"] .login-note, [data-mode="str"] .program-note { display: none !important; }
-[data-mode="run"] .home, [data-mode="run"] .prog, [data-mode="run"] #recNote, [data-mode="run"] #strRest, [data-mode="run"] .stretch,
-[data-mode="run"] #rows, [data-mode="run"] #strFinish, [data-mode="run"] .round-action,
-[data-mode="run"] .login-note, [data-mode="run"] .program-note { display: none !important; }
-.page[data-mode="str"] #journal, .page[data-mode="run"] #journal, .page[data-mode="home"] #timer, .page[data-mode="run"] #timer { display: none; }
-[data-mode="str"] .brandline, [data-mode="run"] .brandline { display: none; } /* 운동 화면은 머리를 ‘‹ 오늘 · 제목’ 한 줄로 */
+.page[data-mode="str"] #journal, .page[data-mode="home"] #timer { display: none; }
+[data-mode="str"] .brandline { display: none; } /* 운동 화면은 머리를 ‘‹ 오늘 · 제목’ 한 줄로 */
 /* 운동 화면에서는 옆으로 밀어 탭이 바뀌지 않게(버튼을 누르다 화면이 흔들리지 않게) */
-.page[data-mode="str"] .today-scroll, .page[data-mode="run"] .today-scroll { touch-action: pan-y; }
+.page[data-mode="str"] .today-scroll { touch-action: pan-y; }
 
 /* 홈 카드: 할 일 하나에 큰 카드 하나. 끝나면 옅은 바탕과 ✓완료 */
 .home { display: grid; gap: var(--gap); margin: var(--gap) 0; }
@@ -1978,21 +1931,16 @@ tr.cur td { background: var(--accent-soft); }
 .hc-title { font-size: var(--fs-xl); font-weight: 800; }
 .hcard.str .hc-title { color: var(--accent); }
 .hcard.str:not(.off) { border-color: transparent; background: var(--str-tint); }
-.hcard.run:not(.off) { border-color: transparent; background: var(--run-tint); }
-.hcard.run .hc-title { color: var(--run); }
 .hc-stat { display: inline-flex; align-items: center; gap: 2px; font-family: var(--font-num); font-size: var(--fs-lg); color: var(--muted); white-space: nowrap; }
 .hc-stat b { font-size: var(--fs-2xl); color: var(--fg); }
 .hc-sub { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .hc-bar { display: block; height: 6px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
 .hc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
-.hcard.run .hc-bar i { background: var(--run); }
 .hc-go { position: absolute; right: var(--gap-md); top: 50%; transform: translateY(-50%); color: var(--muted); display: flex; }
 .hcard.done { border-color: transparent; }
 .hcard.str.done { background: var(--str-soft); }
-.hcard.run.done { background: var(--run-soft); }
 .hcard.done .hc-stat { color: var(--fg); font-family: inherit; font-size: var(--fs-md); font-weight: 700; }
 .hcard.str.done .hc-stat { color: var(--accent); }
-.hcard.run.done .hc-stat { color: var(--run); }
 .hcard.off { min-height: 76px; background: transparent; border-style: dashed; }
 .hcard.off .hc-title { color: var(--muted); font-size: var(--fs-lg); }
 /* 회복 날 카드: 제목 줄 아래 경사 걷기·스트레칭 두 줄. 누르면 체크(다시 누르면 취소), 둘 다 하면 카드가 옅은 보라로 */
@@ -2022,32 +1970,16 @@ tr.cur td { background: var(--accent-soft); }
 .subhead { display: flex; align-items: center; gap: var(--gap-sm); min-height: 44px; margin: 0; }
 .sub-back { display: inline-flex; align-items: center; gap: 0; min-height: 44px; padding: 0 var(--gap-sm) 0 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 .sub-title { margin: 0; font-size: var(--fs-xl); font-weight: 800; outline: none; }
-[data-mode="run"] .sub-title { color: var(--run); }
 .sub-stat { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-family: var(--font-num); font-size: var(--fs-lg); font-weight: 700; color: var(--muted); }
 .sub-stat.done { color: var(--accent); font-family: inherit; font-size: var(--fs-md); }
-[data-mode="run"] .sub-stat.done { color: var(--run); }
 .sub-note { margin: 0 0 var(--gap); padding: var(--gap-sm) var(--gap-md); border-radius: var(--r-field); background: var(--fill); font-size: var(--fs-sm); color: var(--muted); }
 /* 끝났을 때 오늘 화면으로 */
 .finish { display: flex; align-items: center; justify-content: center; gap: var(--gap-sm); width: 100%; min-height: 52px; margin: var(--gap-lg) 0; border: 0; border-radius: var(--r-ctrl); background: var(--accent-fill); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
-.finish.run { background: var(--run); color: var(--on-run); }
 .finish[hidden] { display: none; }
-[data-mode="run"] .run-title { display: none; } /* 화면 머리에 ‘달리기’가 있으니 카드 안 제목은 생략 */
-[data-mode="run"] .run-head { min-height: 0; }
-[data-mode="run"] .runbox:not(.done) .run-head { display: none; }
-[data-mode="run"] .runbox { margin-top: var(--gap); }
 
-/* 한 번 더 달리기: 달린 뒤 카드 아래 한 묶음 */
-.run-more { display: grid; gap: var(--gap-sm); margin-top: var(--gap-md); padding-top: var(--gap-md); border-top: 1px solid var(--line); }
-.run-more-h { display: flex; justify-content: space-between; gap: var(--gap); margin: 0; font-size: var(--fs-sm); font-weight: 700; }
-.run-more-total { color: var(--run); font-family: var(--font-num); white-space: nowrap; }
-.run-more-list { display: grid; gap: var(--gap-xs); margin: 0; padding: 0; list-style: none; }
-.run-more-list:empty { display: none; }
-.run-more-list li { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 var(--gap-xs) 0 var(--gap-md); border-radius: var(--r-field); background: var(--surface); font-size: var(--fs-sm); }
-.run-more-list .icon { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); font-size: var(--fs-md); cursor: pointer; }
 /* 끝난 홈 카드의 ‘＋ 한 번 더’ */
 .hc-again { justify-self: start; padding: 2px 10px; border-radius: var(--r-pill); background: var(--surface); font-size: var(--fs-xs); font-weight: 700; }
 .hcard.str .hc-again { color: var(--accent); }
-.hcard.run .hc-again { color: var(--run); }
 /* 홈 이번 주 7칸 */
 .hweek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap-xs); margin: var(--gap-sm) 0 0; padding: var(--gap-md) var(--gap-sm); border-radius: var(--r-card); background: var(--fill); list-style: none; }
 .hweek li { display: grid; justify-items: center; gap: var(--gap-xs); font-size: var(--fs-xs); color: var(--muted); }
@@ -2056,9 +1988,7 @@ tr.cur td { background: var(--accent-soft); }
 .hw-dots { display: flex; gap: 3px; }
 .hw-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid transparent; }
 .hw-dot.plan.str { border-color: var(--accent); }
-.hw-dot.plan.run { border-color: var(--run); }
 .hw-dot.on.str { background: var(--accent); }
-.hw-dot.on.run { background: var(--run); }
 .hw-dot.plan.rec { border-color: var(--rec); }
 .hw-dot.on.rec { background: var(--rec); }
 /* 쉬는 날 안내, 월요일 지난주 돌아보기 */
@@ -2067,9 +1997,6 @@ tr.cur td { background: var(--accent-soft); }
 .home-review p { margin: 0; line-height: 1.5; }
 .home-review p span { color: var(--muted); }
 .home-review .link { flex: none; }
-/* 달린 곳: 회사 · 아파트 짐 · 야외(작은 칩 한 줄) */
-#runPlaces { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--gap-sm); }
-#runPlaces .chip { min-height: 36px; padding-left: 4px; padding-right: 4px; font-size: var(--fs-sm); white-space: nowrap; }
 /* 설정 운동 목록의 운동법 링크: 사용 스위치 옆 작은 알약 */
 .video.sm { height: 32px; background: var(--fill); }
 .exrow3 .video.sm { margin-left: var(--gap-sm); }
@@ -2083,19 +2010,3 @@ tr.cur td { background: var(--accent-soft); }
 .swap-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-sm); }
 .swap-list .chip { min-height: 44px; }
 
-/* 달리기 시작·종료: 재는 동안에는 큰 시간과 종료 버튼, 중지·취소만 보임 */
-[data-mode="run"] .work, [data-mode="run"] #wTime { display: none; }
-.run-timer { display: grid; gap: var(--gap-sm); margin-top: var(--gap-md); }
-.run-timer[hidden], .run-clock[hidden], .run-ctrl[hidden], .run-note[hidden] { display: none; }
-.run-clock { text-align: center; font-family: var(--font-num); font-size: var(--fs-hero); line-height: 1.1; font-weight: 700; color: var(--run); font-variant-numeric: tabular-nums; }
-.run-clock.paused { color: var(--muted); }
-.run-go { display: flex; align-items: center; justify-content: center; gap: var(--gap-sm); width: 100%; min-height: 56px; border: 0; border-radius: var(--r-ctrl); background: var(--run); color: var(--on-run); font: inherit; font-size: var(--fs-lg); font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.run-go.again { background: var(--surface); color: var(--run); box-shadow: inset 0 0 0 1px var(--run); }
-.run-go:disabled { opacity: 0.5; }
-.run-go:focus-visible { outline: 2px solid var(--run); outline-offset: 2px; }
-.run-ctrl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-sm); }
-.run-ctrl .wsec { height: 44px; }
-.run-note { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
-/* 직접 완료는 시작 버튼 아래의 조용한 두 번째 버튼 */
-.run-done:not([aria-pressed="true"]) { min-height: 44px; margin-top: var(--gap-sm); background: var(--run-soft); color: var(--run); font-size: var(--fs-md); }
-.runbox.timing .run-done, .runbox.timing .run-head, .runbox.timing #runMinChips, .runbox.timing #runKmChips, .runbox.timing #runSpeedChips, .runbox.timing .run-detail, .runbox.timing .run-more { display: none; }
