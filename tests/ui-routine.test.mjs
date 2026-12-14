@@ -314,3 +314,14 @@ test('루틴 편집: 기본 루틴에서 맨몸운동을 지우고 저장하면 
   const again = normalizeConfig(serializeConfig(store.state.config), store.state.today);
   assert.equal(again.routine[set].some((v) => v.id === 'bodyweight'), false, '다시 불러와도 없음');
 });
+
+test('평일 11:30 운동 메모: Zone 2·맨몸운동·매달리기 한 줄, 저장해 둔 예전 기본 메모도 바뀜', () => {
+  const now = DEFAULT_ROUTINE.weekday.find((v) => v.id === 'workout').note;
+  assert.equal(now, 'Zone 2 30분 + 맨몸운동 + 매달리기 1분');
+  for (const note of ['Zone 2 달리기 30분 + 푸시업·풀업·스쿼트 + 매달리기 1분', 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트']) {
+    const r = normalizeRoutine({ weekday: [{ id: 'workout', t: '11:30', kind: 'move', title: '운동', note }] });
+    assert.equal(r.weekday[0].note, now, note);
+  }
+  const mine = normalizeRoutine({ weekday: [{ id: 'workout', t: '11:30', kind: 'move', title: '운동', note: '회사 헬스장' }] });
+  assert.equal(mine.weekday[0].note, '회사 헬스장', '고친 메모는 그대로');
+});
