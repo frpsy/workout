@@ -64,7 +64,7 @@ export const DEFAULT_ROUTINE = {
     item('coffee', '08:00', 'focus', '첫 커피', '기상 90분 뒤'),
     item('breakfast', '09:00', 'food', '아침', '바나나·두유·견과류'),
     item('deep', '09:00', 'focus', '집중 업무', '11시까지 90분 한 덩어리'),
-    item('workout', '11:30', 'move', '운동', 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트 + 매달리기 1분', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '푸시업 2분' }),
+    item('workout', '11:30', 'move', '운동', 'Zone 2 30분 + 맨몸운동 + 매달리기 1분', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '푸시업 2분' }),
     ...MEALS_AND_NIGHT,
   ],
   sat: [
@@ -86,7 +86,7 @@ export const DEFAULT_ROUTINE = {
  * 사용자가 고친 메모는 그대로 둡니다
  */
 const LEGACY_NOTES = {
-  weekday: { workout: ['Zone 2 달리기 30분 + 푸시업·풀업·스쿼트'] },
+  weekday: { workout: ['Zone 2 달리기 30분 + 푸시업·풀업·스쿼트', 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트 + 매달리기 1분'] },
   sat: { workout: ['30분, 나가는 길에 햇빛'] },
   sun: { workout: ['경사 걷기·스트레칭'] },
 };
