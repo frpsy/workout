@@ -2,12 +2,14 @@
 // 항목을 누르면 완료로 표시하고(다시 누르면 풀림), ‘루틴 편집’으로 평일·토·일 시간표를 바로 고칩니다.
 // 아토믹 해빗 네 법칙: 지금 카드에 습관 쌓기 신호(분명하게)·함께 할 즐거움(매력적으로)·2분 버전 버튼(쉽게),
 // 완료하면 며칠째 이어 가는지(만족스럽게), 어제 거른 일에는 ‘두 번 연속 거르지 않기’ 안내를 붙입니다.
+// 밤(20:30~자정)에는 오늘의 문장 아래에 낮은 ‘하루 마무리’ 카드를 띄워, 세 버튼 중 하나로 오늘을 돌아보게 합니다.
 
 import { addDays, DOW, dowName, labelMD, mondayOf } from '../dates.js';
 import { EV, emit } from '../events.js';
 import {
-  DEFAULT_ROUTINE, inLabel, missedYesterday, newRoutineId, normalizeRoutineChecks, normalizeRoutineItem, normalizeRoutineMini, nowNext,
+  DEFAULT_ROUTINE, inLabel, isWrapTime, missedYesterday, newRoutineId, normalizeRoutineChecks, normalizeRoutineItem, normalizeRoutineMini, nowNext,
   ROUTINE_ADDED, ROUTINE_EXTRA_MAX, ROUTINE_EXTRAS, ROUTINE_KINDS, ROUTINE_MAX, ROUTINE_NOTE_MAX, ROUTINE_SETS, ROUTINE_TITLE_MAX, routineFor, routineStreak, setFor, toMin,
+  normalizeWrap, WRAP_CHOICES, WRAP_FROM,
 } from '../routine.js';
 import { $, esc, haptic } from './dom.js';
 import { icon } from './icon.js';
@@ -22,6 +24,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   let editing = null; // 고치는 중인 시간표 { sets: {weekday,sat,sun}, set: 'weekday' }
   let lastKey = '';
   let cheer = null; // 방금 완료한 항목 { id, until }
+  let rewrap = false; // 하루 마무리를 다시 고르는 중
 
   root.innerHTML = `
     <header class="rt-head">
@@ -33,6 +36,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <p class="rt-date" id="rtDate"></p>
     </header>
     <section class="qt-card" id="rtQuote" aria-label="오늘의 문장"></section>
+    <section class="rt-wrap" id="rtWrap" aria-label="하루 마무리" hidden></section>
     <section class="rt-now" id="rtNow" aria-live="polite"></section>
     <div class="rt-progress" id="rtProgress"></div>
     <ol class="rt-list" id="rtList" aria-label="오늘 시간표"></ol>
@@ -90,6 +94,35 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     }).join('');
   }
 
+  /** 하루 마무리(밤 카드): 고르기 전에는 짧은 안내와 세 버튼, 고른 뒤에는 한 줄로 접어 고른 것을 보여 줌 */
+  function paintWrap(date, items, isDone, mins) {
+    const el = $('#rtWrap', root);
+    const show = isWrapTime(mins);
+    el.hidden = !show;
+    if (!show) return void (el.innerHTML = '');
+    const picked = normalizeWrap(store.state.days[date]?.wrap);
+    const choice = WRAP_CHOICES.find((c) => c.id === picked);
+    if (choice && !rewrap) {
+      el.className = 'rt-wrap picked';
+      el.innerHTML = `<p class="rt-wrap-done">${icon('check', 18)}<span class="rt-wrap-k">하루 마무리</span><span class="rt-wrap-pick">${esc(choice.label)}</span>
+        <button type="button" class="link" data-wrap-again aria-label="하루 마무리 다시 고르기">바꾸기</button></p>`;
+      return;
+    }
+    // 밤 시각 이후의 저녁 항목 중 아직 안 한 것(지나간 밤 운동 포함)
+    const left = items.filter((v) => toMin(v.t) >= toMin(WRAP_FROM) && !isDone(v)).length;
+    const moved = items.some((v) => v.kind === 'move' && isDone(v));
+    const tip = moved
+      ? '오늘 운동까지 챙기셨네요. 자기 전에 명상 5분, 책 10분으로 가볍게 마무리해 보세요.'
+      : '무리하지 않아도 괜찮아요. 하신다면 운동 앞뒤로 명상 5분, 끝나고 책 10분을 붙여 보세요.';
+    el.className = 'rt-wrap';
+    el.innerHTML = `
+      <p class="rt-wrap-h"><span class="rt-wrap-k">하루 마무리</span><span class="rt-wrap-left">${left ? `남은 저녁 루틴 <b>${left}</b>개` : '저녁 루틴을 다 했어요'}</span></p>
+      <p class="rt-wrap-tip">${tip}</p>
+      <div class="rt-wrap-acts" role="group" aria-label="오늘 어땠는지 고르기">
+        ${WRAP_CHOICES.map((c) => `<button type="button" class="rt-wrap-btn" data-wrap="${c.id}" aria-pressed="${c.id === picked}">${esc(c.label)}</button>`).join('')}
+      </div>`;
+  }
+
   function paint() {
     const { state } = store;
     const date = state.today;
@@ -99,10 +132,11 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     const doneCount = items.filter(isDone).length;
     if (cheer && (Date.now() > cheer.until || !checks.has(cheer.id))) cheer = null;
     const yday = addDays(date, -1);
-    const key = JSON.stringify([date, mins, state.configRev, [...checks], [...minis], cheer?.id, items.length, state.days[yday]?.routine ?? 0, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
+    const key = JSON.stringify([date, mins, state.configRev, [...checks], [...minis], cheer?.id, state.days[date]?.wrap ?? '', rewrap, items.length, state.days[yday]?.routine ?? 0, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
     if (key === lastKey) return;
     lastKey = key;
     paintWeek(date);
+    paintWrap(date, items, isDone, mins);
 
     $('#rtDate', root).textContent = `${labelMD(date)} ${dowName(date)}요일 · ${ROUTINE_SETS.find((s) => s.id === setFor(date)).label} 루틴`;
     const streakOf = (id) => routineStreak(state.config, state.days, id, date);
@@ -175,6 +209,23 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   }
 
   root.addEventListener('click', (ev) => {
+    const wrap = ev.target.closest('[data-wrap]');
+    if (wrap) {
+      haptic();
+      rewrap = false;
+      actions.setWrap(wrap.dataset.wrap);
+      lastKey = '';
+      paint(); // 다시 고를 때 같은 값을 누르면 기록이 그대로라 저장 알림이 없으므로 직접 다시 그림
+      $('#rtWrap .rt-wrap-done .link', root)?.focus();
+      return;
+    }
+    if (ev.target.closest('[data-wrap-again]')) {
+      rewrap = true;
+      lastKey = '';
+      paint();
+      $('#rtWrap [aria-pressed="true"]', root)?.focus();
+      return;
+    }
     const go = ev.target.closest('[data-goto]');
     if (go) return emit(EV.gotoTab, go.dataset.goto);
     const mini = ev.target.closest('[data-mini]');

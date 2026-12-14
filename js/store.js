@@ -5,7 +5,7 @@ import { libById } from './library.js';
 import { entryView, hasChecks, markDone, markProgress, markSets, markUndone, mergeRounds, plannedTarget } from './day.js';
 import { isDateStr, todayStr } from './dates.js';
 import { normalizeBodyKg } from './body.js';
-import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini } from './routine.js';
+import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini, normalizeWrap } from './routine.js';
 import { MAX_SESSIONS, NOTE_MAX, newExerciseId, normalizeConfig, normalizeDay, serializeConfig, serializeDay } from './model.js';
 import { createTargetResolver } from './progression.js';
 import { kgStep, setSetCount, syncSets } from './setlog.js';
@@ -462,6 +462,17 @@ export function createStore(adapter) {
       if (!list.includes(id)) list.push(id);
       day.routine = list;
       day.routineMini = [...new Set([...normalizeRoutineMini(day.routineMini, list), id])];
+      commitDay(date);
+      return true;
+    },
+
+    /** 하루 마무리(밤 카드)에서 고른 값을 그날 기록에 남김. null이면 지움(다시 고르기). 루틴 체크는 건드리지 않음 */
+    setWrap(choice, date = state.today) {
+      if (!state.ready || !isDateStr(date) || date > state.today) return false;
+      if (choice !== null && !normalizeWrap(choice)) return false;
+      const day = ensureDay(date);
+      if (choice === null) delete day.wrap;
+      else day.wrap = choice;
       commitDay(date);
       return true;
     },

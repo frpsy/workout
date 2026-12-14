@@ -234,3 +234,20 @@ export function newRoutineId(existing) {
   while (existing.has(id));
   return id;
 }
+
+/**
+ * 하루 마무리(밤 카드): 밤에 오늘을 한 번 눌러 돌아봄. 그날 기록 day.wrap에 고른 id 하나만 남깁니다.
+ * 루틴 체크(day.routine)와는 따로라, 골라도 항목을 저절로 체크하지 않습니다
+ */
+export const WRAP_CHOICES = [
+  { id: 'both', label: '운동하고 명상도 했어요' },
+  { id: 'move', label: '운동만 했어요' },
+  { id: 'rest', label: '오늘은 쉬어갈게요' },
+];
+export const WRAP_FROM = '20:30'; // 이 시각부터 자정 전까지 하루 탭에 보임(밤 맨몸운동 시각)
+
+/** 하루 마무리 값: 고를 수 있는 id만, 아니면 null */
+export const normalizeWrap = (v) => (WRAP_CHOICES.some((c) => c.id === v) ? v : null);
+
+/** 지금 시각(분)이 밤 카드를 보일 때인지 */
+export const isWrapTime = (minutes) => minutes >= toMin(WRAP_FROM) && minutes < 24 * 60;

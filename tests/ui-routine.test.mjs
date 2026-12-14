@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, mondayOf, todayStr } from '../js/dates.js';
 import { normalizeConfig, normalizeDay, serializeConfig, serializeDay } from '../js/model.js';
-import { DEFAULT_ROUTINE, inLabel, ROUTINE_ADDED, ROUTINE_MAX, missedYesterday, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, routineStreak, setFor, toMin } from '../js/routine.js';
+import { DEFAULT_ROUTINE, inLabel, isWrapTime, normalizeWrap, ROUTINE_ADDED, ROUTINE_MAX, missedYesterday, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, routineStreak, setFor, toMin } from '../js/routine.js';
 import { adapter, createStore, tick } from './helpers/ui-env.mjs';
 import { mountRoutine } from '../js/ui/routine.js';
 
@@ -324,4 +324,58 @@ test('평일 11:30 운동 메모: Zone 2·맨몸운동·매달리기 한 줄, �
   }
   const mine = normalizeRoutine({ weekday: [{ id: 'workout', t: '11:30', kind: 'move', title: '운동', note: '회사 헬스장' }] });
   assert.equal(mine.weekday[0].note, '회사 헬스장', '고친 메모는 그대로');
+});
+
+test('하루 마무리: 밤 20:30~자정에만, 고른 값은 그날 기록(day.wrap)에 남고 잘못된 값은 버림', () => {
+  assert.equal(isWrapTime(toMin('20:29')), false);
+  assert.equal(isWrapTime(toMin('20:30')), true);
+  assert.equal(isWrapTime(toMin('23:59')), true);
+  assert.equal(isWrapTime(toMin('00:10')), false);
+  assert.equal(normalizeWrap('both'), 'both');
+  assert.equal(normalizeWrap('nope'), null);
+  assert.equal(normalizeDay({ entries: {}, wrap: 'rest' }).wrap, 'rest');
+  assert.equal('wrap' in normalizeDay({ entries: {}, wrap: 'x' }), false);
+  assert.equal(serializeDay('2026-12-14', { entries: {}, wrap: 'move' }).wrap, 'move');
+  assert.equal('wrap' in normalizeDay({ wrap: { done: true } }).entries, false, '운동 종목 id로 읽지 않음');
+});
+
+test('하루 탭: 밤에는 하루 마무리 카드, 고르면 저장하고 한 줄로 접힘, 바꾸기로 다시 고름', async () => {
+  const day = mount({}, '11:40');
+  await tick();
+  assert.equal(day.root.querySelector('#rtWrap').hidden, true, '낮에는 숨김');
+
+  const { store, root } = mount({}, '21:10');
+  await tick();
+  const card = root.querySelector('#rtWrap');
+  assert.equal(card.hidden, false);
+  assert.equal(card.previousElementSibling.id, 'rtQuote', '오늘의 문장 바로 아래');
+  assert.deepEqual([...card.querySelectorAll('[data-wrap]')].map((b) => b.textContent), ['운동하고 명상도 했어요', '운동만 했어요', '오늘은 쉬어갈게요']);
+  assert.match(card.querySelector('.rt-wrap-left').textContent, /남은 저녁 루틴 \d+개/);
+  assert.match(card.querySelector('.rt-wrap-tip').textContent, /명상 5분/);
+
+  card.querySelector('[data-wrap="move"]').click();
+  assert.equal(store.state.days[todayStr()].wrap, 'move');
+  assert.equal('routine' in store.state.days[todayStr()], false, '루틴 항목은 저절로 체크하지 않음');
+  await tick();
+  assert.equal(card.querySelectorAll('[data-wrap]').length, 0, '고르면 버튼을 접음');
+  assert.match(card.querySelector('.rt-wrap-done').textContent, /운동만 했어요/);
+
+  card.querySelector('[data-wrap-again]').click();
+  assert.equal(card.querySelector('[data-wrap="move"]').getAttribute('aria-pressed'), 'true', '고른 것을 표시하고 다시 고르게');
+  card.querySelector('[data-wrap="both"]').click();
+  assert.equal(store.state.days[todayStr()].wrap, 'both');
+  await tick();
+  assert.match(card.querySelector('.rt-wrap-done').textContent, /운동하고 명상도 했어요/);
+});
+
+test('하루 마무리: 운동을 했으면 마무리 권유, 저녁 루틴을 다 했으면 그렇게 알려 줌', async () => {
+  const t = todayStr();
+  const items = routineFor(normalizeConfig(null, t), t);
+  const moved = mount({ days: { [t]: { entries: {}, routine: items.filter((v) => v.kind === 'move').map((v) => v.id) } } }, '21:10');
+  await tick();
+  assert.match(moved.root.querySelector('.rt-wrap-tip').textContent, /운동까지 챙기셨네요/);
+  const evening = items.filter((v) => toMin(v.t) >= toMin('20:30')).map((v) => v.id);
+  const all = mount({ days: { [t]: { entries: {}, routine: evening } } }, '23:00');
+  await tick();
+  assert.equal(all.root.querySelector('.rt-wrap-left').textContent, '저녁 루틴을 다 했어요');
 });

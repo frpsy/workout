@@ -12,6 +12,10 @@ import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
 import { bodySeries, bodySpark, bodySummary, fmtDelta, normalizeBodyKg } from '../body.js';
 import { habitWeekStreak, recoveredOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
+import { WRAP_CHOICES } from '../routine.js';
+
+/** 하루 마무리(밤 카드)에서 고른 말 */
+const wrapLabel = (id) => WRAP_CHOICES.find((c) => c.id === id)?.label || '';
 
 const MAX_PIPS = 6;
 
@@ -400,6 +404,7 @@ export function mountHistory(root, store) {
       (day?.recover ? `<p class="note-line rec"><b>회복</b> ${[day.recover.walk && `경사 걷기 ${RECOVER_WALK_MIN}분`, day.recover.stretch && `스트레칭 ${RECOVER_STRETCH_MIN}분`].filter(Boolean).join(' · ')}</p>` : '') +
       (note.feel ? `<p class="note-line"><b>소감</b> ${esc(note.feel)}</p>` : '') +
       (note.thanks ? `<p class="note-line"><b>감사</b> ${esc(note.thanks)}</p>` : '') +
+      (wrapLabel(day?.wrap) ? `<p class="note-line"><b>마무리</b> ${wrapLabel(day.wrap)}</p>` : '') +
       `<button type="button" class="btn ghost sm" data-edit="${date}">${date === state.today ? '운동 탭에서 체크하기' : '이 날 기록 수정'}</button>`
     );
   }

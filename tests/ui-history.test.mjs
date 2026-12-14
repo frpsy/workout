@@ -251,3 +251,10 @@ test('기록: 이번 주 습관은 요일마다 근력 계획과 한 것, 근력
   assert.equal(root.querySelector('#habitWeek li.sel [data-pick]').dataset.pick, mon);
   store.actions.flushAll();
 });
+
+test('하루 마무리: 밤 카드에서 고른 말이 그날 기록 카드에 한 줄로 보임', () => {
+  const { root } = setup(history, { days: { [todayStr()]: { entries: { push: { done: true } }, wrap: 'both' } } });
+  const line = [...root.querySelectorAll('#dayCard .note-line')].find((p) => p.querySelector('b')?.textContent === '마무리');
+  assert.ok(line);
+  assert.match(line.textContent, /운동하고 명상도 했어요/);
+});
