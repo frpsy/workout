@@ -1,21 +1,22 @@
-// 아래 탭(오늘 / 기록 / 설정): 세 화면을 가로로 나란히 두고 한 화면씩 넘기는 구성.
+// 아래 탭(하루 / 운동 / 기록 / 설정): 네 화면을 가로로 나란히 두고 한 화면씩 넘기는 구성.
 // 화면을 옆으로 밀면 옆 화면이 함께 따라오고, 손을 떼면 가까운 화면에 붙습니다(브라우저 기본 가로 스크롤·스냅이라 휴대폰 관성 그대로).
 // 화면마다 세로 스크롤 위치를 따로 기억하고, 주소 뒤 #record 처럼 현재 탭을 남겨 새로고침·뒤로 가기에도 같은 탭이 열립니다.
 
 import { EV } from '../events.js';
 
-export const TABS = ['today', 'record', 'settings'];
-const ALIAS = { '': 'today', log: 'record', stats: 'record' }; // 기록·통계를 하나로 합친 뒤의 이름(#log·#stats)도 기록 탭으로
+// 첫 화면은 하루 루틴(routine). 운동 탭의 이름은 예전 주소(#today)를 지키려고 today 그대로 둠
+export const TABS = ['routine', 'today', 'record', 'settings'];
+const ALIAS = { '': 'routine', workout: 'today', log: 'record', stats: 'record' }; // 기록·통계를 하나로 합친 뒤의 이름(#log·#stats)도 기록 탭으로
 
 export const tabFromHash = (hash) => {
   const name = String(hash || '').replace(/^#/, '');
-  return TABS.includes(name) ? name : (ALIAS[name] ?? 'today');
+  return TABS.includes(name) ? name : (ALIAS[name] ?? TABS[0]);
 };
 
 const SETTLE_MS = 120; // 스크롤이 멈춘 뒤 이만큼 지나면 넘김이 끝난 것으로 봄(scrollend가 없는 브라우저용)
 
 /**
- * nav: 탭 버튼이 든 요소(button[data-tab]), pager: 가로로 넘기는 틀(안에 .page[data-tab] 세 개).
+ * nav: 탭 버튼이 든 요소(button[data-tab]), pager: 가로로 넘기는 틀(안에 .page[data-tab] 네 개).
  * 다른 화면에서 'workout:goto-tab' 이벤트(detail: 탭 이름)로도 탭을 바꿀 수 있음.
  */
 export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
@@ -26,7 +27,7 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
   let current = null;
   let committed = null; // 주소에 남긴 탭
 
-  // 탭 위 짧은 막대: 가로 스크롤 위치(0 = 오늘 … 2 = 설정)에 맞춰 버튼 가운데 사이를 미끄러짐
+  // 탭 위 짧은 막대: 가로 스크롤 위치(0 = 하루 … 3 = 설정)에 맞춰 버튼 가운데 사이를 미끄러짐
   const ind = nav.querySelector('.tab-ind');
   const buttons = TABS.map((name) => nav.querySelector(`button[data-tab="${name}"]`));
   // 버튼 가운데 위치는 미리 재 둠: 미는 동안 매 프레임 다시 재면(강제 레이아웃) 막대가 뚝뚝 끊김
@@ -79,7 +80,7 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
     });
     // 기록·설정 탭은 안의 접힌 항목을 펼쳐 둠 (탭 하나가 곧 그 내용이므로). 운동 도감은 예외
     const page = pages[TABS.indexOf(name)];
-    if (name !== 'today' && page) page.querySelectorAll('details:not(.libbox)').forEach((d) => (d.open = true)); // 운동 도감은 길어서 접어 둠
+    if ((name === 'record' || name === 'settings') && page) page.querySelectorAll('details:not(.libbox)').forEach((d) => (d.open = true)); // 운동 도감은 길어서 접어 둠
   }
 
   /** 넘김이 끝났을 때 주소에 남김 */
@@ -89,7 +90,7 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
     committed = name;
     if (!push) return;
     try {
-      win.history.pushState(null, '', name === 'today' ? win.location.pathname + win.location.search : `#${name}`);
+      win.history.pushState(null, '', name === TABS[0] ? win.location.pathname + win.location.search : `#${name}`);
     } catch {
       /* 주소 기록을 못 남겨도 탭은 바뀜 */
     }
@@ -97,7 +98,7 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
 
   /** 그 탭 화면으로 넘김 (smooth: 부드럽게, 움직임 줄이기 설정이면 바로) */
   function go(name, { push = true, smooth = true } = {}) {
-    if (!TABS.includes(name)) name = 'today';
+    if (!TABS.includes(name)) name = TABS[0];
     const left = TABS.indexOf(name) * width();
     if (typeof pager.scrollTo === 'function') pager.scrollTo({ left, behavior: smooth && !reduced() ? 'smooth' : 'auto' });
     else pager.scrollLeft = left;

@@ -51,7 +51,7 @@ export function mountHistory(root, store) {
     <section class="history-empty" id="emptyHistory" hidden>
       <span class="empty-symbol" aria-hidden="true">✓</span>
       <h2 class="sec">첫 운동을 기록해 보세요</h2>
-      <p class="sub">오늘 탭에서 마친 세트를 체크해 주세요.<br>기록이 쌓이면 달성률과 꾸준함을 보여드려요.</p>
+      <p class="sub">운동 탭에서 마친 세트를 체크해 주세요.<br>기록이 쌓이면 달성률과 꾸준함을 보여드려요.</p>
       <button type="button" class="btn" id="firstRecord" data-edit="">오늘 운동하러 가기</button>
     </section>
     <section class="hflat wt" id="historyWeight" aria-labelledby="wtTitle">
@@ -247,7 +247,7 @@ export function mountHistory(root, store) {
     }
     $('#workText', root).innerHTML = week
       ? `운동시간 오늘 <b>${secOf(today) ? fmtKo(secOf(today)) : '없음'}</b> · 최근 7일 <b>${fmtKo(week)}</b> <span class="nowrap">(하루 평균 ${fmtKo(Math.round(week / active))})</span>`
-      : '운동시간은 오늘 탭의 ▶ 운동 시작·■ 종료로 잴 수 있습니다.';
+      : '운동시간은 운동 탭의 ▶ 운동 시작·■ 종료로 잴 수 있습니다.';
 
     /* 총 개수(볼륨): 종목마다 최근 7일 하루 총 개수 막대와 합계, 그 전 7일과의 차이. 세트 기록이 없는 예전 날은 세트당 개수 × 세트로 계산 */
     const volFrom = addDays(today, -6);
@@ -450,7 +450,7 @@ export function mountHistory(root, store) {
       (day?.run?.done ? `<p class="note-line run"><b>달리기</b> ${runLine(day.run) || '완료'}${day.run.more ? ` · 한 번 더 ${day.run.more.map((m) => fmtRunTime(m.sec)).join(', ')} (합계 ${fmtRunTime(runTotal(day.run).sec)})` : ''}</p>` : '') +
       (note.feel ? `<p class="note-line"><b>소감</b> ${esc(note.feel)}</p>` : '') +
       (note.thanks ? `<p class="note-line"><b>감사</b> ${esc(note.thanks)}</p>` : '') +
-      `<button type="button" class="btn ghost sm" data-edit="${date}">${date === state.today ? '오늘 탭에서 체크하기' : '이 날 기록 고치기'}</button>`
+      `<button type="button" class="btn ghost sm" data-edit="${date}">${date === state.today ? '운동 탭에서 체크하기' : '이 날 기록 고치기'}</button>`
     );
   }
 

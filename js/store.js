@@ -6,6 +6,7 @@ import { entryView, hasChecks, markDone, markProgress, markSets, markUndone, mer
 import { isDateStr, todayStr } from './dates.js';
 import { normalizeRun } from './run.js';
 import { normalizeBodyKg } from './body.js';
+import { normalizeRoutine, normalizeRoutineChecks } from './routine.js';
 import { MAX_SESSIONS, NOTE_MAX, newExerciseId, normalizeConfig, normalizeDay, serializeConfig, serializeDay } from './model.js';
 import { createTargetResolver } from './progression.js';
 import { kgStep, setSetCount, syncSets } from './setlog.js';
@@ -412,6 +413,26 @@ export function createStore(adapter) {
       }
       commitDay(date);
       return true;
+    },
+
+    /** 하루 루틴 항목 하나를 했다·안 했다로 바꿈(오늘과 지난날만). 운동 완료·연속에는 영향 없음 */
+    toggleRoutine(id, date = state.today) {
+      if (!state.ready || !isDateStr(date) || date > state.today || typeof id !== 'string') return false;
+      const day = ensureDay(date);
+      const list = normalizeRoutineChecks(day.routine);
+      const next = list.includes(id) ? list.filter((v) => v !== id) : [...list, id];
+      if (next.length) day.routine = next;
+      else delete day.routine;
+      commitDay(date);
+      return next.includes(id);
+    },
+
+    /** 하루 루틴 시간표 저장. null이면 기본 루틴으로 되돌림 */
+    saveRoutine(routine) {
+      const rest = { ...state.config };
+      delete rest.routine;
+      const v = routine === null ? null : normalizeRoutine(routine);
+      return actions.saveConfig(v ? { ...rest, routine: v } : rest);
     },
 
     /** 몸무게 목표(kg). null이면 지움 */

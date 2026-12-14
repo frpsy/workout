@@ -74,12 +74,12 @@ test('앱 이름: 페이지 제목·홈 화면 이름·설치 이름·시작 화
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-  assert.match(html, /<title>Repday · 매일 운동 기록<\/title>/);
+  assert.match(html, /<title>Repday · 나의 하루 루틴<\/title>/);
   assert.match(html, /apple-mobile-web-app-title" content="Repday"/);
   assert.match(html, /class="splash-word" role="img" aria-label="Repday"><use href="#wordmark"\/>/, '시작 화면 이름은 글꼴 없이 그린 SVG');
   assert.match(html, /<symbol id="wordmark" viewBox="[^"]+"><path d="[^"]+" fill="currentColor"\/><path d="[^"]+" style="fill:var\(--wm-day,var\(--accent\)\)"\/><\/symbol>/);
   assert.doesNotMatch(html, /오늘운동/);
-  assert.equal(manifest.name, 'Repday · 매일 운동 기록');
+  assert.equal(manifest.name, 'Repday · 나의 하루 루틴');
   assert.equal(manifest.short_name, 'Repday');
   assert.ok(manifest.short_name.length <= 12, '홈 화면 아이콘 아래에 잘리지 않을 길이');
 });
@@ -202,6 +202,9 @@ test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두
     ['muted', 'str-tint'], ['muted', 'nav'], ['fg', 'nav'],
     ['warn', 'surface'], ['warn', 'warn-soft'], ['err', 'surface'],
     ['hero-fg', 'hero'], ['hero-accent', 'hero'], ['hero-warn', 'hero'], ['hero-fg', 'hero-ctrl'],
+    // 하루 탭: 항목 종류 색(--k)의 버튼 글자, 옅은 칸 위 진한 색, 카드 틴트 위 글자
+    ['on-accent', 'warn'], ['on-accent', 'wt'], ['on-accent', 'rec'], ['on-accent', 'muted'], ['warn', 'hero-warn'],
+    ['fg', 'warn-soft'], ['muted', 'warn-soft'], ['fg', 'wt-tint'], ['muted', 'wt-tint'],
   ];
   for (const [fg, bg] of text) {
     const r = ratio(t(fg), t(bg));
