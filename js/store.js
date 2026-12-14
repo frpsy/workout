@@ -5,7 +5,7 @@ import { libById } from './library.js';
 import { entryView, hasChecks, markDone, markProgress, markSets, markUndone, mergeRounds, plannedTarget } from './day.js';
 import { isDateStr, todayStr } from './dates.js';
 import { normalizeBodyKg } from './body.js';
-import { normalizeRoutine, normalizeRoutineChecks } from './routine.js';
+import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini } from './routine.js';
 import { MAX_SESSIONS, NOTE_MAX, newExerciseId, normalizeConfig, normalizeDay, serializeConfig, serializeDay } from './model.js';
 import { createTargetResolver } from './progression.js';
 import { kgStep, setSetCount, syncSets } from './setlog.js';
@@ -446,8 +446,24 @@ export function createStore(adapter) {
       const next = list.includes(id) ? list.filter((v) => v !== id) : [...list, id];
       if (next.length) day.routine = next;
       else delete day.routine;
+      // 풀거나 다시 체크하면 2분 버전 표시도 지움(제대로 한 것으로)
+      const mini = normalizeRoutineMini(day.routineMini, next).filter((v) => v !== id);
+      if (mini.length) day.routineMini = mini;
+      else delete day.routineMini;
       commitDay(date);
       return next.includes(id);
+    },
+
+    /** 2분 버전으로 했다고 체크(쉽게 만들기): 그날 할 일을 한 것으로 똑같이 셈 */
+    checkRoutineMini(id, date = state.today) {
+      if (!state.ready || !isDateStr(date) || date > state.today || typeof id !== 'string') return false;
+      const day = ensureDay(date);
+      const list = normalizeRoutineChecks(day.routine);
+      if (!list.includes(id)) list.push(id);
+      day.routine = list;
+      day.routineMini = [...new Set([...normalizeRoutineMini(day.routineMini, list), id])];
+      commitDay(date);
+      return true;
     },
 
     /** 하루 루틴 시간표 저장. null이면 기본 루틴으로 되돌림 */

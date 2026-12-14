@@ -1,7 +1,7 @@
 // 하루 루틴: 평일·토요일·일요일 시간표, 지금 할 일과 다음 할 일, 그날 체크한 항목.
 // 시간표는 설정(config.routine)에, 그날 체크는 하루 기록(day.routine: 항목 id 목록)에 둡니다. 설정이 없으면 기본 루틴을 씁니다.
 
-import { parse } from './dates.js';
+import { addDays, parse } from './dates.js';
 
 export const ROUTINE_SETS = [
   { id: 'weekday', label: '평일' },
@@ -22,14 +22,26 @@ export const ROUTINE_KINDS = {
 export const ROUTINE_MAX = 30; // 한 시간표의 항목 수 상한
 export const ROUTINE_TITLE_MAX = 20;
 export const ROUTINE_NOTE_MAX = 60;
+export const ROUTINE_EXTRA_MAX = 30; // 습관 쌓기 신호·함께 할 즐거움·2분 버전 글자 수 상한
+
+/** 아토믹 해빗 네 가지 법칙 중 항목마다 적어 두는 세 칸(모두 선택). 분명하게 = 신호, 매력적으로 = 함께, 쉽게 = 2분 버전 */
+export const ROUTINE_EXTRAS = [
+  { f: 'cue', label: '신호', hint: '신호: ~한 뒤 바로(선택)' },
+  { f: 'pair', label: '함께', hint: '함께 하면 즐거운 것(선택)' },
+  { f: 'mini', label: '2분', hint: '바쁜 날 2분 버전(선택)' },
+];
 
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-const item = (id, t, kind, title, note = '') => ({ id, t, kind, title, ...(note ? { note } : {}) });
+const item = (id, t, kind, title, note = '', extra = {}) => {
+  const out = { id, t, kind, title, ...(note ? { note } : {}) };
+  for (const { f } of ROUTINE_EXTRAS) if (extra[f]) out[f] = extra[f];
+  return out;
+};
 
-const DAY_START = [item('wake', '06:20', 'mind', '기상·명상', '물 한 컵, 휴대폰 보기 전 명상 10분')];
+const DAY_START = [item('wake', '06:20', 'mind', '기상·명상', '물 한 컵, 휴대폰 보기 전 명상 10분', { cue: '물 한 컵 마신 뒤 바로', mini: '눈 감고 호흡 2분' })];
 const MEALS_AND_NIGHT = [
   item('lunch', '12:00', 'food', '점심', '먹고 10분 걷기'),
   item('dinner', '18:00', 'food', '저녁', '두부로 단백질 넉넉히, 19시에 식사 끝'),
@@ -38,26 +50,29 @@ const MEALS_AND_NIGHT = [
   item('sleep', '22:50', 'rest', '취침', '주말에도 같은 시각'),
 ];
 
-/** 기본 루틴(2026-12-14 상열님과 정한 하루): 휴버먼 시간표 + 리치 롤의 아침 명상·저녁 마무리 + 브라이언 존슨의 일정한 취침 */
+/**
+ * 기본 루틴(2026-12-14 상열님과 정한 하루): 휴버먼 시간표 + 리치 롤의 아침 명상·저녁 마무리 + 브라이언 존슨의 일정한 취침.
+ * 아토믹 해빗 법칙(같은 날 덧붙임): 기상·햇빛에 습관 쌓기 신호, 운동에 팟캐스트 짝짓기, 명상·운동에 2분 버전
+ */
 export const DEFAULT_ROUTINE = {
   weekday: [
     ...DAY_START,
-    item('daylight', '07:30', 'light', '출근길 햇빛', '바깥 햇빛 10분 이상, 흐린 날은 더 길게'),
+    item('daylight', '07:30', 'light', '출근길 햇빛', '바깥 햇빛 10분 이상, 흐린 날은 더 길게', { cue: '현관문을 나서면 바로' }),
     item('coffee', '08:00', 'focus', '첫 커피', '기상 90분 뒤'),
     item('breakfast', '09:00', 'food', '아침', '바나나·두유·견과류'),
     item('deep', '09:00', 'focus', '집중 업무', '11시까지 90분 한 덩어리'),
-    item('workout', '11:30', 'move', '운동', 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트'),
+    item('workout', '11:30', 'move', '운동', 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '푸시업 2분' }),
     ...MEALS_AND_NIGHT,
   ],
   sat: [
     ...DAY_START,
-    item('workout', '08:00', 'move', '달리기', '30분, 나가는 길에 햇빛'),
+    item('workout', '08:00', 'move', '달리기', '30분, 나가는 길에 햇빛', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '운동화 신고 2분 걷기' }),
     item('breakfast', '09:00', 'food', '아침', '바나나·두유·견과류'),
     ...MEALS_AND_NIGHT,
   ],
   sun: [
     ...DAY_START,
-    item('workout', '08:00', 'move', '회복', '경사 걷기·스트레칭'),
+    item('workout', '08:00', 'move', '회복', '경사 걷기·스트레칭', { mini: '스트레칭 2분' }),
     item('breakfast', '09:00', 'food', '아침', '바나나·두유·견과류'),
     ...MEALS_AND_NIGHT,
   ],
@@ -80,7 +95,8 @@ export function normalizeRoutineItem(raw) {
   if (!title) return null;
   const note = text(raw.note, ROUTINE_NOTE_MAX);
   const kind = Object.prototype.hasOwnProperty.call(ROUTINE_KINDS, raw.kind) ? raw.kind : 'focus';
-  return item(raw.id, raw.t, kind, title, note);
+  const extra = Object.fromEntries(ROUTINE_EXTRAS.map(({ f }) => [f, text(raw[f], ROUTINE_EXTRA_MAX)]));
+  return item(raw.id, raw.t, kind, title, note, extra);
 }
 
 /** 시간 순으로(같은 시각이면 넣은 순서 그대로), 같은 id는 처음 것만 */
@@ -119,6 +135,35 @@ export function routineFor(config, date) {
 export function normalizeRoutineChecks(raw) {
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.filter((v) => typeof v === 'string' && ID_RE.test(v)))].slice(0, ROUTINE_MAX * 3);
+}
+
+/** 그날 2분 버전으로 한 항목 id 목록: 체크한 항목 안에서만 */
+export function normalizeRoutineMini(raw, checks) {
+  const done = new Set(normalizeRoutineChecks(checks));
+  return normalizeRoutineChecks(raw).filter((v) => done.has(v));
+}
+
+/**
+ * 한 항목을 며칠 이어서 했는지. 오늘 아직 안 했으면 어제부터 셉니다(오늘이 끝나기 전에는 끊긴 게 아님).
+ * 그 항목이 없는 요일(예: 평일에만 있는 햇빛)은 건너뛰고, 있는데 안 한 날에서 멈춥니다.
+ */
+export function routineStreak(config, days, id, today, max = 400) {
+  const has = (date) => normalizeRoutineChecks(days?.[date]?.routine).includes(id);
+  let d = has(today) ? today : addDays(today, -1);
+  let n = 0;
+  for (let i = 0; i < max; i++, d = addDays(d, -1)) {
+    if (!routineFor(config, d).some((v) => v.id === id)) continue;
+    if (!has(d)) break;
+    n++;
+  }
+  return n;
+}
+
+/** 어제 루틴을 쓴 날(체크가 하나라도 있음)인데 이 항목만 걸렀는지: ‘두 번 연속 거르지 않기’ 안내에 씀 */
+export function missedYesterday(config, days, id, today) {
+  const y = addDays(today, -1);
+  const checks = normalizeRoutineChecks(days?.[y]?.routine);
+  return checks.length > 0 && !checks.includes(id) && routineFor(config, y).some((v) => v.id === id);
 }
 
 /**

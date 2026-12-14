@@ -1,9 +1,9 @@
 // 하루 루틴: 시간표 정규화, 지금·다음 할 일, 그날 체크 저장, 하루 탭 화면
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mondayOf, todayStr } from '../js/dates.js';
+import { addDays, mondayOf, todayStr } from '../js/dates.js';
 import { normalizeConfig, normalizeDay, serializeConfig, serializeDay } from '../js/model.js';
-import { DEFAULT_ROUTINE, inLabel, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, setFor, toMin } from '../js/routine.js';
+import { DEFAULT_ROUTINE, inLabel, missedYesterday, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, routineStreak, setFor, toMin } from '../js/routine.js';
 import { adapter, createStore, tick } from './helpers/ui-env.mjs';
 import { mountRoutine } from '../js/ui/routine.js';
 
@@ -173,4 +173,86 @@ test('하루 탭: 맨 위에 앱 이름, 아래에 이번 주 날마다 루틴�
   root.querySelector('.rt-row').click();
   await new Promise((r) => setTimeout(r, 10));
   assert.match(root.querySelectorAll('#rtWeek .rt-day')[ti].getAttribute('aria-label'), /1\/\d+ 완료$/, '오늘 체크가 바로 고리에');
+});
+
+test('아토믹 해빗: 항목마다 신호·함께·2분 버전(선택, 30자), 기본 루틴에도 채워 둠', () => {
+  const r = normalizeRoutine({ weekday: [{ id: 'a', t: '06:00', title: '기상', cue: '  물 한 컵 마신 뒤  ', pair: '', mini: 'x'.repeat(40) }] });
+  assert.equal(r.weekday[0].cue, '물 한 컵 마신 뒤');
+  assert.equal('pair' in r.weekday[0], false, '빈 칸은 저장하지 않음');
+  assert.equal(r.weekday[0].mini.length, 30);
+  const wake = DEFAULT_ROUTINE.weekday.find((v) => v.id === 'wake');
+  assert.ok(wake.cue && wake.mini, '기상에 신호와 2분 버전');
+  const work = DEFAULT_ROUTINE.weekday.find((v) => v.id === 'workout');
+  assert.match(work.pair, /팟캐스트/);
+  assert.match(work.mini, /푸시업 2분/);
+});
+
+test('아토믹 해빗: 며칠째 이어 가는지(오늘 안 했으면 어제부터, 없는 요일은 건너뜀)와 어제 거른 일', () => {
+  const t = '2026-12-16'; // 수요일
+  const c = normalizeConfig({ startDate: '2026-12-01' }, t);
+  const days = {
+    '2026-12-13': { routine: ['wake'] }, // 일
+    '2026-12-14': { routine: ['wake', 'daylight'] }, // 월
+    '2026-12-15': { routine: ['wake', 'lunch'] }, // 화: 햇빛은 거름
+  };
+  assert.equal(routineStreak(c, days, 'wake', t), 3, '오늘 아직 안 했으면 어제까지 센 3일');
+  assert.equal(routineStreak(c, { ...days, [t]: { routine: ['wake'] } }, 'wake', t), 4);
+  assert.equal(routineStreak(c, days, 'daylight', t), 0, '어제 거르면 끊김');
+  // 햇빛은 평일에만 있으므로 주말은 건너뛰고 셈
+  const sat = { '2026-12-11': { routine: ['daylight'] }, '2026-12-14': { routine: ['daylight'] } };
+  assert.equal(routineStreak(c, sat, 'daylight', '2026-12-15'), 2);
+  assert.equal(missedYesterday(c, days, 'daylight', t), true);
+  assert.equal(missedYesterday(c, days, 'wake', t), false);
+  assert.equal(missedYesterday(c, {}, 'wake', t), false, '어제 루틴을 아예 안 썼으면 안내하지 않음');
+});
+
+test('2분 버전 저장: 체크한 항목 안에서만 남음', () => {
+  const t = '2026-12-14';
+  assert.deepEqual(normalizeDay({ entries: {}, routine: ['wake'], routineMini: ['wake', 'lunch'] }).routineMini, ['wake']);
+  assert.equal('routineMini' in serializeDay(t, { entries: {}, routine: ['lunch'], routineMini: ['wake'] }), false);
+  assert.deepEqual(serializeDay(t, { entries: {}, routine: ['wake'], routineMini: ['wake'] }).routineMini, ['wake']);
+});
+
+test('하루 탭: 지금 카드에 신호·2분 버전, 2분만 하기로 완료하면 며칠째인지 보여 주고, 다시 누르면 풀림', async () => {
+  const t = todayStr();
+  const days = { [addDays(t, -1)]: { entries: {}, routine: ['wake'] }, [addDays(t, -2)]: { entries: {}, routine: ['wake'] } };
+  const { store, root } = mount({ days }, '06:25');
+  await tick();
+  assert.equal(root.querySelector('.rt-now .rt-title').textContent, '기상·명상');
+  assert.match(root.querySelector('.rt-laws').textContent, /신호물 한 컵 마신 뒤 바로/);
+  assert.match(root.querySelector('.rt-mini').textContent, /눈 감고 호흡 2분만 해도 완료/);
+  assert.equal(root.querySelector('.rt-now .rt-acts .btn').textContent, '완료', '첫 버튼은 그대로 완료');
+  root.querySelector('[data-mini="wake"]').click();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(store.state.days[t].routine, ['wake']);
+  assert.deepEqual(store.state.days[t].routineMini, ['wake']);
+  assert.match(root.querySelector('.rt-cheer').textContent, /기상·명상 2분 버전으로 완료 · 3일째 이어 가요/);
+  assert.match(root.querySelector('.rt-item.done .rt-tag').textContent, /2분 버전 · 3일째/);
+  root.querySelector('.rt-row[data-check="wake"]').click();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal('routine' in store.state.days[t], false);
+  assert.equal('routineMini' in store.state.days[t], false, '풀면 2분 버전 표시도 지움');
+  assert.equal(root.querySelector('.rt-cheer'), null);
+});
+
+test('하루 탭: 어제 거른 일에는 ‘두 번 연속 거르지 않기’ 안내, 정체성 한 줄', async () => {
+  const t = todayStr();
+  const { root } = mount({ days: { [addDays(t, -1)]: { entries: {}, routine: ['lunch'] } } }, '06:25');
+  await tick();
+  assert.match(root.querySelector('.rt-twice').textContent, /두 번 연속 거르지 않게 오늘은 2분만이라도/);
+  assert.ok(root.querySelector('.rt-item:not(.done) .rt-tag.miss'), '목록에도 어제 걸렀다고 표시');
+  assert.match(root.querySelector('.rt-identity').textContent, /나는 매일 몸을 챙기는 사람/);
+});
+
+test('하루 탭: 루틴 편집에 신호·함께·2분 버전 칸, 저장하면 남음', async () => {
+  const { store, root } = mount();
+  await tick();
+  root.querySelector('#rtEdit').click();
+  const pair = root.querySelector('.rt-ed input[data-f="pair"]');
+  assert.ok(pair && root.querySelector('.rt-ed input[data-f="cue"]') && root.querySelector('.rt-ed input[data-f="mini"]'));
+  pair.value = '좋아하는 음악';
+  pair.dispatchEvent(new Event('input', { bubbles: true }));
+  root.querySelector('#rtSave').click();
+  await tick();
+  assert.equal(store.state.config.routine[setFor(todayStr())][0].pair, '좋아하는 음악');
 });

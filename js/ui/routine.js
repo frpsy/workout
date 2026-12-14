@@ -1,16 +1,19 @@
 // 하루 탭: 오늘 시간표를 시간 순으로 보여 주고, 지금 할 일과 다음 할 일을 맨 위에 크게 둡니다.
 // 항목을 누르면 완료로 표시하고(다시 누르면 풀림), ‘루틴 편집’으로 평일·토·일 시간표를 바로 고칩니다.
+// 아토믹 해빗 네 법칙: 지금 카드에 습관 쌓기 신호(분명하게)·함께 할 즐거움(매력적으로)·2분 버전 버튼(쉽게),
+// 완료하면 며칠째 이어 가는지(만족스럽게), 어제 거른 일에는 ‘두 번 연속 거르지 않기’ 안내를 붙입니다.
 
 import { addDays, DOW, dowName, labelMD, mondayOf } from '../dates.js';
 import { EV, emit } from '../events.js';
 import {
-  DEFAULT_ROUTINE, inLabel, newRoutineId, normalizeRoutineChecks, normalizeRoutineItem, nowNext,
-  ROUTINE_KINDS, ROUTINE_MAX, ROUTINE_NOTE_MAX, ROUTINE_SETS, ROUTINE_TITLE_MAX, routineFor, setFor, toMin,
+  DEFAULT_ROUTINE, inLabel, missedYesterday, newRoutineId, normalizeRoutineChecks, normalizeRoutineItem, normalizeRoutineMini, nowNext,
+  ROUTINE_EXTRA_MAX, ROUTINE_EXTRAS, ROUTINE_KINDS, ROUTINE_MAX, ROUTINE_NOTE_MAX, ROUTINE_SETS, ROUTINE_TITLE_MAX, routineFor, routineStreak, setFor, toMin,
 } from '../routine.js';
 import { $, esc, haptic } from './dom.js';
 import { icon } from './icon.js';
 
 const TICK_MS = 30_000; // 지금·다음 할 일을 다시 계산하는 간격
+const CHEER_MS = 60_000; // 완료한 뒤 ‘며칠째 이어 가요’를 보여 주는 시간
 const minutesNow = (d = new Date()) => d.getHours() * 60 + d.getMinutes();
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -18,6 +21,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   const { actions } = store;
   let editing = null; // 고치는 중인 시간표 { sets: {weekday,sat,sun}, set: 'weekday' }
   let lastKey = '';
+  let cheer = null; // 방금 완료한 항목 { id, until }
 
   root.innerHTML = `
     <header class="rt-head">
@@ -34,6 +38,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     <section class="rt-week" aria-labelledby="rtWeekH">
       <h2 class="rt-week-h" id="rtWeekH">이번 주 루틴</h2>
       <ol class="rt-days" id="rtWeek"></ol>
+      <p class="rt-identity">체크 하나하나가 ‘나는 매일 몸을 챙기는 사람’이라는 한 표예요.</p>
     </section>
     <button type="button" class="btn ghost sm rt-editbtn" id="rtEdit">${icon('edit', 18)}루틴 편집</button>
     <section class="rt-editor" id="rtEditor" hidden aria-labelledby="rtEdH">
@@ -62,8 +67,9 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     const { state } = store;
     const items = routineFor(state.config, date);
     const checks = new Set(normalizeRoutineChecks(state.days[date]?.routine));
+    const minis = new Set(normalizeRoutineMini(state.days[date]?.routineMini, [...checks]));
     const isDone = (v) => checks.has(v.id);
-    return { items, checks, isDone, done: items.filter(isDone).length };
+    return { items, checks, minis, isDone, done: items.filter(isDone).length };
   }
 
   /** 이번 주(월~일) 날마다 루틴을 얼마나 했는지 작은 고리로. 오늘은 테두리, 앞날은 흐리게 */
@@ -86,21 +92,29 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   function paint() {
     const { state } = store;
     const date = state.today;
-    const { items, checks, isDone } = dayStatus(date);
+    const { items, checks, minis, isDone } = dayStatus(date);
     const mins = minutesNow(now());
     const { now: cur } = nowNext(items, mins);
     const doneCount = items.filter(isDone).length;
-    const key = JSON.stringify([date, mins, state.configRev, [...checks], items.length, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
+    if (cheer && (Date.now() > cheer.until || !checks.has(cheer.id))) cheer = null;
+    const yday = addDays(date, -1);
+    const key = JSON.stringify([date, mins, state.configRev, [...checks], [...minis], cheer?.id, items.length, state.days[yday]?.routine ?? 0, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
     if (key === lastKey) return;
     lastKey = key;
     paintWeek(date);
 
     $('#rtDate', root).textContent = `${labelMD(date)} ${dowName(date)}요일 · ${ROUTINE_SETS.find((s) => s.id === setFor(date)).label} 루틴`;
+    const streakOf = (id) => routineStreak(state.config, state.days, id, date);
+
+    // 만족스럽게: 방금 완료한 항목이 며칠째 이어지는지 카드 맨 위에 잠깐
+    const cheerItem = cheer && items.find((v) => v.id === cheer.id);
+    const cheerN = cheerItem ? streakOf(cheerItem.id) : 0;
+    const cheerHtml = cheerItem ? `<p class="rt-cheer">${icon('check', 16)}<span>${esc(cheerItem.title)} ${minis.has(cheerItem.id) ? '2분 버전으로 ' : ''}완료${cheerN > 1 ? ` · <b>${cheerN}일째</b> 이어 가요` : ''}</span></p>` : '';
 
     // 지금 카드: 지금 할 일(아직 안 했으면) → 다음 할 일. 다 했으면 축하 띠
     if (items.length && doneCount === items.length) {
       nowEl.className = 'rt-now all';
-      nowEl.innerHTML = `<p class="rt-all">${icon('check', 20)}오늘 루틴을 모두 마쳤어요</p>`;
+      nowEl.innerHTML = `${cheerHtml}<p class="rt-all">${icon('check', 20)}오늘 루틴을 모두 마쳤어요</p>`;
     } else {
       // 이미 한 일은 건너뜀: 지금 할 일 → 아직 안 한 다음 할 일 → 시간이 지났지만 안 한 일
       const undone = items.filter((v) => !isDone(v));
@@ -113,15 +127,25 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       else if (undone.length) [focus, label] = [undone.at(-1), '아직 안 한 일'];
       const after = focus === cur && ahead ? `<p class="rt-after">다음 <b>${esc(ahead.t)}</b> ${esc(ahead.title)} · ${inLabel(toMin(ahead.t) - mins)}</p>` : '';
       nowEl.className = `rt-now k-${focus ? focus.kind : 'rest'}`;
+      // 분명하게(신호)·매력적으로(함께)는 한 줄씩, 쉽게(2분 버전)는 버튼으로
+      const laws = focus ? [['cue', '신호'], ['pair', '함께']].filter(([f]) => focus[f])
+        .map(([f, l]) => `<li><span class="rt-law-k">${l}</span>${esc(focus[f])}</li>`).join('') : '';
+      const twice = focus && !isDone(focus) && missedYesterday(state.config, state.days, focus.id, date)
+        ? `<p class="rt-twice">어제는 걸렀어요. 두 번 연속 거르지 않게 오늘은 ${focus.mini ? '2분만이라도' : '짧게라도'} 해요.</p>` : '';
       nowEl.innerHTML = focus ? `
+        ${cheerHtml}
         <p class="rt-label">${label} <span class="rt-when">${esc(focus.t)}${when}</span></p>
         <p class="rt-title">${esc(focus.title)}</p>
         ${focus.note ? `<p class="rt-note">${esc(focus.note)}</p>` : ''}
+        ${laws ? `<ul class="rt-laws">${laws}</ul>` : ''}
+        ${twice}
         <div class="rt-acts">
           <button type="button" class="btn" data-check="${esc(focus.id)}" aria-label="${esc(focus.title)} 완료">${icon('check', 18)}완료</button>
+          ${focus.mini ? `<button type="button" class="btn ghost" data-mini="${esc(focus.id)}" aria-label="${esc(focus.mini)}만 하고 완료">2분만 하기</button>` : ''}
           ${focus.kind === 'move' ? '<button type="button" class="btn ghost" data-goto="today">운동하러 가기</button>' : ''}
         </div>
-        ${after}` : '<p class="rt-note">오늘 할 일이 없어요. 아래 ‘루틴 편집’에서 추가해 보세요.</p>';
+        ${focus.mini ? `<p class="rt-mini">바쁜 날엔 ${esc(focus.mini)}만 해도 완료로 쳐요.</p>` : ''}
+        ${after}` : `${cheerHtml}<p class="rt-note">오늘 할 일이 없어요. 아래 ‘루틴 편집’에서 추가해 보세요.</p>`;
     }
 
     const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
@@ -133,11 +157,15 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       const done = isDone(v);
       const past = !done && v !== cur && toMin(v.t) < mins; // 지나간 채 안 한 항목은 흐리게
       const cls = ['rt-item', `k-${v.kind}`, done ? 'done' : '', v === cur ? 'now' : '', past ? 'past' : ''].filter(Boolean).join(' ');
+      // 한 일에는 며칠째인지·2분 버전 표시, 어제 거른 일에는 짧은 안내
+      const n = done ? streakOf(v.id) : 0;
+      const tags = [done && minis.has(v.id) ? '2분 버전' : '', n > 1 ? `${n}일째` : ''].filter(Boolean).join(' · ');
+      const miss = !done && missedYesterday(state.config, state.days, v.id, date);
       return `<li class="${cls}">
         <button type="button" class="rt-row" data-check="${esc(v.id)}" aria-pressed="${done}">
           <span class="rt-time">${esc(v.t)}</span>
           <span class="rt-dot" aria-hidden="true"></span>
-          <span class="rt-body"><b>${esc(v.title)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ''}</span>
+          <span class="rt-body"><b>${esc(v.title)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ''}${tags ? `<small class="rt-tag">${tags}</small>` : ''}${miss ? '<small class="rt-tag miss">어제 걸렀어요</small>' : ''}</span>
           <span class="rt-mark" aria-hidden="true">${done ? icon('check', 18) : ''}</span>
           <span class="sr">${ROUTINE_KINDS[v.kind]}${done ? ', 완료' : ''}</span>
         </button>
@@ -148,10 +176,21 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   root.addEventListener('click', (ev) => {
     const go = ev.target.closest('[data-goto]');
     if (go) return emit(EV.gotoTab, go.dataset.goto);
+    const mini = ev.target.closest('[data-mini]');
+    if (mini) {
+      haptic();
+      // 다시 그리기 전에 정해 둠(저장하면 바로 다시 그림)
+      cheer = { id: mini.dataset.mini, until: Date.now() + CHEER_MS };
+      if (!actions.checkRoutineMini(mini.dataset.mini)) cheer = null;
+      return;
+    }
     const b = ev.target.closest('[data-check]');
     if (!b || !root.contains(b)) return;
     haptic();
-    actions.toggleRoutine(b.dataset.check);
+    const id = b.dataset.check;
+    const on = !normalizeRoutineChecks(store.state.days[store.state.today]?.routine).includes(id);
+    cheer = on ? { id, until: Date.now() + CHEER_MS } : null;
+    actions.toggleRoutine(id);
   });
 
   /* ---------- 고치기 ---------- */
@@ -171,6 +210,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
         <button type="button" class="icon danger" data-del="${i}" aria-label="${esc(v.title || '항목')} 삭제">삭제</button>
         <input type="text" data-f="title" value="${esc(v.title)}" maxlength="${ROUTINE_TITLE_MAX}" placeholder="할 일" aria-label="할 일">
         <input type="text" data-f="note" value="${esc(v.note || '')}" maxlength="${ROUTINE_NOTE_MAX}" placeholder="메모(선택)" aria-label="메모">
+        ${ROUTINE_EXTRAS.map(({ f, hint }) => `<input type="text" data-f="${f}" value="${esc(v[f] || '')}" maxlength="${ROUTINE_EXTRA_MAX}" placeholder="${hint}" aria-label="${hint.replace('(선택)', '')}">`).join('')}
       </li>`).join('');
     $('#rtAdd', root).disabled = list.length >= ROUTINE_MAX;
   }
