@@ -1543,6 +1543,13 @@ tr.cur td { background: var(--accent-soft); }
 .rt-acts .btn.ghost { background: var(--surface); color: var(--k); }
 .rt-after { margin: var(--gap-xs) 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .rt-after b { font-family: var(--font-num); color: var(--fg); }
+.rt-laws { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap-xs); }
+.rt-laws li { display: flex; align-items: baseline; gap: var(--gap-sm); font-size: var(--fs-sm); line-height: 1.45; }
+.rt-law-k { flex: none; padding: 1px var(--gap-sm); border-radius: var(--r-pill); background: var(--surface); font-size: var(--fs-xs); font-weight: 700; color: var(--k); }
+.rt-twice { margin: 0; padding: var(--gap-sm) var(--gap-md); border-radius: calc(var(--r-card) / 2); background: var(--warn-soft); font-size: var(--fs-sm); line-height: 1.45; color: var(--warn); }
+.rt-mini { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+.rt-cheer { margin: 0; display: flex; align-items: center; gap: var(--gap-xs); font-size: var(--fs-sm); font-weight: 600; color: var(--k); }
+.rt-now.all .rt-cheer { color: inherit; }
 .rt-now.all { background: var(--accent-fill) var(--celebrate); color: var(--on-accent); }
 .rt-all { margin: 0; display: flex; align-items: center; gap: var(--gap-sm); font-weight: 700; }
 .rt-progress { display: flex; align-items: center; gap: var(--gap-md); }
@@ -1563,6 +1570,8 @@ tr.cur td { background: var(--accent-soft); }
 .rt-body { display: grid; gap: 1px; min-width: 0; }
 .rt-body b { font-size: var(--fs-base); font-weight: 700; }
 .rt-body small { font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
+.rt-body .rt-tag { font-weight: 600; color: var(--k); }
+.rt-body .rt-tag.miss { color: var(--warn); }
 .rt-mark { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ctrl-line); border-radius: 50%; color: var(--on-accent); }
 .rt-item.done .rt-mark { border-color: transparent; background: var(--k); }
 .rt-item.done .rt-body b, .rt-item.past .rt-body b { color: var(--muted); font-weight: 500; }
@@ -1581,13 +1590,14 @@ tr.cur td { background: var(--accent-soft); }
 .rt-day.today .rt-dow { color: var(--accent); font-weight: 700; }
 .rt-day.today .rt-ring { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-soft); }
 .rt-day.future { opacity: 0.55; }
+.rt-identity { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
 .rt-editbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--gap-xs); }
 .rt-editor { display: flex; flex-direction: column; gap: var(--gap-md); }
 .rt-editor .sgh { margin-top: 0; }
 .rt-editor .link.armed { color: var(--err); } /* 한 번 누른 뒤: 한 번 더 누르면 기본 루틴으로 */
 .rt-edlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
 .rt-ed { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: var(--gap-sm); padding: var(--gap-md); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
-.rt-ed input[data-f="title"], .rt-ed input[data-f="note"] { grid-column: 1 / -1; width: 100%; }
+.rt-ed input[type="text"] { grid-column: 1 / -1; width: 100%; } /* 할 일·메모·신호·함께·2분 버전 */
 .rt-ed .icon.danger { margin-left: 0; height: 44px; }
 
 /* ── 아래 탭 막대 (하루 / 운동 / 기록 / 설정): M3 navigation bar. 화면 아래 끝에 붙고, 고른 탭은 아이콘 뒤 64×32 알약(active indicator) ── */
