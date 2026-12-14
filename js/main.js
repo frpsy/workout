@@ -8,6 +8,7 @@ import { createStore } from './store.js';
 import { mountHistory } from './ui/history.js';
 import { mountJournal } from './ui/journal.js';
 import { mountPlan } from './ui/plan.js';
+import { mountRoutine } from './ui/routine.js';
 import { mountSettings } from './ui/settings.js';
 import { mountTimer } from './ui/timer.js';
 import { mountTabs } from './ui/tabs.js';
@@ -36,6 +37,7 @@ async function boot() {
   mountTimer(document.getElementById('timer')); // 기록과 무관해 상태 구독 없이 스스로 갱신
 
   const renders = [
+    mountRoutine(document.getElementById('routine'), store),
     mountToday(document.getElementById('today'), store),
     mountJournal(document.getElementById('journal'), store),
     mountHistory(document.getElementById('history'), store),

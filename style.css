@@ -309,7 +309,7 @@ button:not(:disabled):active, .btn:active, .seg span:active {
 .chip::after { content: ''; position: absolute; inset: -5px 0; } /* 누르는 영역 44px */
 
 /* 입력칸·선택칸·날짜칸 */
-input[type="date"], input[type="number"], input:not([type]), select {
+input[type="date"], input[type="number"], input[type="time"], input[type="text"], input:not([type]), select {
   min-width: 0;
   height: 44px; /* 입력칸 자체가 누르는 영역이라 44px */
   border: 1px solid var(--ctrl-line);
@@ -326,7 +326,7 @@ select {
   padding-right: 32px;
   background: var(--surface) var(--chev) no-repeat right 12px center / 12px 8px;
 }
-input[type="date"] { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; }
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; }
 input[type="date"]::-webkit-date-and-time-value { text-align: right; margin: 0; }
 input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
 
@@ -1562,7 +1562,60 @@ tr.cur td { background: var(--accent-soft); }
 .savebar .btn { flex: 1; }
 .dirty-note { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted); }
 
-/* ── 아래 탭 막대 (오늘 / 기록 / 설정): M3 navigation bar. 화면 아래 끝에 붙고, 고른 탭은 아이콘 뒤 64×32 알약(active indicator) ── */
+/* ── 하루 탭: 지금 할 일 카드 + 오늘 시간표. 항목 종류(k-*)마다 진한 색(--k)·옅은 칸(--k-soft)·카드 틴트(--k-tint) ── */
+.k-mind { --k: var(--rec); --k-soft: var(--rec-soft); --k-tint: var(--rec-tint); } /* 명상: 보라 */
+.k-light { --k: var(--warn); --k-soft: var(--hero-warn); --k-tint: var(--warn-soft); } /* 햇빛: 주황 */
+.k-food { --k: var(--wt); --k-soft: var(--wt-soft); --k-tint: var(--wt-tint); } /* 식사: 분홍 */
+.k-focus { --k: var(--accent); --k-soft: var(--accent-soft); --k-tint: var(--str-tint); } /* 커피·집중: 파랑 */
+.k-move { --k: var(--run); --k-soft: var(--run-soft); --k-tint: var(--run-tint); } /* 운동: 초록 */
+.k-rest { --k: var(--muted); --k-soft: var(--fill); --k-tint: var(--nav); } /* 저녁 마무리·잠: 차분한 회색 */
+.rt-head { display: grid; gap: 2px; }
+.rt-head .page-title { margin: 0; }
+.rt-now { display: grid; gap: var(--gap-sm); padding: var(--gap-lg) 16px 16px; border-radius: var(--r-card); background: var(--k-tint); }
+.rt-label { margin: 0; display: flex; align-items: baseline; gap: var(--gap-sm); font-size: var(--fs-sm); font-weight: 700; color: var(--k); }
+.rt-when { font-family: var(--font-num); font-weight: 500; color: var(--muted); }
+.rt-title { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.25; letter-spacing: var(--track-tight); }
+.rt-note { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted); }
+.rt-acts { display: flex; flex-wrap: wrap; gap: var(--gap); margin-top: var(--gap-xs); }
+.rt-acts .btn { background: var(--k); color: var(--on-accent); }
+.rt-acts .btn[aria-pressed="true"] { background: var(--k-soft); color: var(--k); }
+.rt-acts .btn.ghost { background: var(--surface); color: var(--k); }
+.rt-after { margin: var(--gap-xs) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.rt-after b { font-family: var(--font-num); color: var(--fg); }
+.rt-now.all { background: var(--accent-fill) var(--celebrate); color: var(--on-accent); }
+.rt-all { margin: 0; display: flex; align-items: center; gap: var(--gap-sm); font-weight: 700; }
+.rt-progress { display: flex; align-items: center; gap: var(--gap-md); }
+.rt-count { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.rt-count b { font-family: var(--font-num); font-size: var(--fs-lg); color: var(--fg); }
+.rt-bar { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
+.rt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s ease; }
+.rt-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.rt-item + .rt-item { border-top: 1px solid var(--line); }
+.rt-row {
+  display: grid; grid-template-columns: 44px 10px minmax(0, 1fr) 24px; align-items: center; gap: var(--gap-md);
+  width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rt-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rt-time { font-family: var(--font-num); font-size: var(--fs-md); font-variant-numeric: tabular-nums; color: var(--muted); }
+.rt-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--k); }
+.rt-body { display: grid; gap: 1px; min-width: 0; }
+.rt-body b { font-size: var(--fs-base); font-weight: 700; }
+.rt-body small { font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
+.rt-mark { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ctrl-line); border-radius: 50%; color: var(--on-accent); }
+.rt-item.done .rt-mark { border-color: transparent; background: var(--k); }
+.rt-item.done .rt-body b, .rt-item.past .rt-body b { color: var(--muted); font-weight: 500; }
+.rt-item.now .rt-row { background: var(--k-tint); }
+.rt-item.now .rt-time { color: var(--k); font-weight: 700; }
+.rt-editbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--gap-xs); }
+.rt-editor { display: flex; flex-direction: column; gap: var(--gap-md); }
+.rt-editor .sgh { margin-top: 0; }
+.rt-edlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
+.rt-ed { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: var(--gap-sm); padding: var(--gap-md); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.rt-ed input[data-f="title"], .rt-ed input[data-f="note"] { grid-column: 1 / -1; width: 100%; }
+.rt-ed .icon.danger { margin-left: 0; height: 44px; }
+
+/* ── 아래 탭 막대 (하루 / 운동 / 기록 / 설정): M3 navigation bar. 화면 아래 끝에 붙고, 고른 탭은 아이콘 뒤 64×32 알약(active indicator) ── */
 .tabbar {
   position: fixed;
   left: 0;
@@ -1625,8 +1678,9 @@ tr.cur td { background: var(--accent-soft); }
 }
 @keyframes tab-ind {
   from { transform: translate3d(var(--ind-0, 0px), 0, 0); }
-  50% { transform: translate3d(var(--ind-1, 0px), 0, 0); }
-  to { transform: translate3d(var(--ind-2, 0px), 0, 0); }
+  33.333% { transform: translate3d(var(--ind-1, 0px), 0, 0); }
+  66.667% { transform: translate3d(var(--ind-2, 0px), 0, 0); }
+  to { transform: translate3d(var(--ind-3, 0px), 0, 0); }
 }
 
 /* ── 시작 화면: 아이콘과 이름(글꼴 없이 그린 SVG라 바뀌어 보이지 않음)이 가운데 떠오르고, 준비되면 투명해지며 앱이 드러남 ── */

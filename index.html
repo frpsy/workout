@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Repday · 매일 운동 기록</title>
-<meta name="description" content="한 세트부터 여러 운동 세션까지. 휴식 타이머와 운동시간, 하루의 꾸준함을 간편하게 기록하세요.">
+<title>Repday · 나의 하루 루틴</title>
+<meta name="description" content="기상부터 취침까지 나의 하루 루틴과 운동·몸무게를 한곳에서 챙기는 앱">
 <meta name="theme-color" content="#F9F9FF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Repday">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="Repday">
-<meta property="og:title" content="Repday · 매일 운동 기록">
-<meta property="og:description" content="운동을 한 세트씩, 세션별로 기록하는 나만의 운동 기록장">
+<meta property="og:title" content="Repday · 나의 하루 루틴">
+<meta property="og:description" content="지금 할 일 하나만 보여 주는 나만의 하루 루틴 앱">
 <script>
 (function () {
   /* 홈 화면 앱의 시작 화면 위치: 아이폰은 첫 실행 때 화면 크기(레이아웃 뷰포트)가 처음엔 화면 전체였다가 아래가 줄어드는 식으로 바뀌어,
@@ -50,6 +50,9 @@
   </div>
 </div>
 <main class="pager" id="pager">
+  <div class="page" data-tab="routine">
+    <div class="wrap" id="routine"></div>
+  </div>
   <div class="page" data-tab="today">
     <div class="today-scroll">
       <div class="wrap">
@@ -76,9 +79,13 @@
 </main>
 <nav class="tabbar" id="tabbar" aria-label="화면 선택">
   <i class="tab-ind" aria-hidden="true"></i>
-  <button type="button" data-tab="today" aria-current="page">
-    <svg class="tab-ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.6 12.2 2.4 2.4 4.6-4.8"/></svg>
-    <span>오늘</span>
+  <button type="button" data-tab="routine" aria-current="page">
+    <svg class="tab-ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+    <span>하루</span>
+  </button>
+  <button type="button" data-tab="today">
+    <svg class="tab-ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h2M18.5 12h2M6.5 8.5v7M17.5 8.5v7M9 10.5v3M15 10.5v3M9 12h6"/></svg>
+    <span>운동</span>
   </button>
   <button type="button" data-tab="record">
     <svg class="tab-ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19.5v-6M12 19.5v-15M18 19.5v-10"/></svg>
