@@ -141,7 +141,7 @@ test('하루 탭: 맨 위에 앱 이름, 아래에 이번 주 날마다 루틴�
   const t = todayStr();
   const mon = mondayOf(t);
   const days = mon < t ? { [mon]: { entries: {}, routine: ['wake', 'lunch'] } } : {};
-  const { store, root } = mount({ days });
+  const { root } = mount({ days });
   await tick();
   assert.ok(root.querySelector('.rt-head .brand-symbol'), '첫 화면에도 앱 아이콘과 이름');
   const cells = [...root.querySelectorAll('#rtWeek .rt-day')];
