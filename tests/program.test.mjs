@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyProgram, habitWeekStreak, vsLastWeek, normalizeRecover, normalizeRunPlan, planOn, PROGRAMS, recoveredOn, weekHabit, weeklyRunMin } from '../js/program.js';
+import { applyProgram, habitWeekStreak, reviewWeekOf, vsLastWeek, normalizeRecover, normalizeRunPlan, planOn, PROGRAMS, recoveredOn, weekHabit, weeklyRunMin } from '../js/program.js';
 import { normalizeConfig, serializeConfig } from '../js/model.js';
 
 const exs = [{ id: 'push' }];
@@ -117,4 +117,13 @@ test('회복 기록: 걷기·스트레칭 둘 다 해야 회복 완료, 이번 �
   // 일요일 당일엔 한 것만 셈: 아직 안 했으면 회복은 계획에 넣지 않음
   const today = weekHabit({}, '2026-12-20', c, exs);
   assert.equal(today.planned, 12);
+});
+
+test('지난주 돌아보기: 지난주가 통째로 시작일 뒤일 때 월~수요일에만', () => {
+  const c = (startDate, program = 'mine') => ({ startDate, program });
+  assert.equal(reviewWeekOf(c('2026-12-13'), '2026-12-14'), null, '일요일에 시작했으면 지난주는 하루뿐이라 돌아보지 않음');
+  assert.equal(reviewWeekOf(c('2026-12-07'), '2026-12-14'), '2026-12-13', '지난주 월요일부터 했으면 돌아봄');
+  assert.equal(reviewWeekOf(c('2026-12-01'), '2026-12-16'), '2026-12-13', '수요일까지');
+  assert.equal(reviewWeekOf(c('2026-12-01'), '2026-12-17'), null, '목요일부터는 숨김');
+  assert.equal(reviewWeekOf(c('2026-12-01', null), '2026-12-14'), null, '프로그램을 안 쓰면 없음');
 });

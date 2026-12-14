@@ -16,7 +16,7 @@ import { enableRowDrag } from './row-drag.js';
 import { EV, emit } from '../events.js';
 import { readJson, writeJson } from '../local-store.js';
 import { fmtRunTime, isTreadPlace, kmFrom, lastPlace, RUN_PLACES, RUN_DEFAULT_MIN, RUN_MIN_PRESETS, RUN_MORE_MAX, RUN_MORE_PRESETS, RUN_SPEED_PRESETS, runLine, runTotal, zone2 } from '../run.js';
-import { applyProgram, MINI_RUN_MIN, planFor, planOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, recoveredOn, weekHabit } from '../program.js';
+import { applyProgram, MINI_RUN_MIN, planFor, planOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, recoveredOn, reviewWeekOf, weekHabit } from '../program.js';
 import { ONBOARD_KEY, onboardOpen, openOnboard } from './onboard.js';
 
 
@@ -402,8 +402,8 @@ export function mountToday(root, store) {
     const { config, today, days } = state;
     const box = $('#homeReview', root);
     const mon = mondayOf(today);
-    const lastSun = addDays(mon, -1);
-    const show = !!config.program && diffDays(today, mon) <= 2 && lastSun >= config.startDate && readJson(REVIEW_KEY).seen !== mon;
+    const lastSun = reviewWeekOf(config, today);
+    const show = !!lastSun && readJson(REVIEW_KEY).seen !== mon;
     box.hidden = !show;
     if (!show) return;
     const h = weekHabit(days, lastSun, config, exs, { wholeWeek: true });

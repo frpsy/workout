@@ -4,7 +4,7 @@
 // 같은 종류를 이틀 연속 세게 하지 않고, 한 주에 하루 이상은 온전히 쉽니다.
 // 내 루틴은 매일 맨몸 근력(푸시업·풀업·스쿼트)과 Zone 2를 하고 일요일은 회복(걷기·스트레칭)으로 둡니다.
 
-import { addDays, mondayOf, parse } from './dates.js';
+import { addDays, diffDays, mondayOf, parse } from './dates.js';
 import { isComplete } from './stats.js';
 import { ranOn, RUN_DEFAULT_MIN, runTotal } from './run.js';
 
@@ -161,6 +161,18 @@ export function weekHabit(days, today, config, exs, { wholeWeek = false } = {}) 
     strengthSoFar,
     runPlanMin: weeklyRunMin(config.runPlan),
   };
+}
+
+/**
+ * 월~수요일 홈 맨 위 ‘지난주 돌아보기’에 쓸 지난주 일요일. 없으면 null.
+ * 지난주가 통째로 시작일 이후일 때만 돌아봄: 시작일이 지난주 중간이면 계획이 며칠뿐이라
+ * ‘근력 0/0회 · 계획의 100% 잘 지켰어요’처럼 앞뒤가 안 맞는 줄이 나옴
+ */
+export function reviewWeekOf(config, today) {
+  if (!config.program) return null;
+  const mon = mondayOf(today);
+  if (diffDays(today, mon) > 2) return null;
+  return addDays(mon, -7) >= config.startDate ? addDays(mon, -1) : null;
 }
 
 /** 계획을 80% 이상 지킨 주가 이어진 수(지난주부터 거슬러). 이번 주가 이미 80%를 넘었으면 포함 */
