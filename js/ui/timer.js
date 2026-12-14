@@ -42,7 +42,7 @@ export function mountTimer(root) {
         /* 지원하지 않는 기기 */
       }
       playSound('rest');
-      $('#tDone', root).textContent = '휴식이 끝났습니다';
+      $('#tDone', root).textContent = '휴식이 끝났어요';
       startTicking(); // 지난 시간을 이어서 보여 줌
       render();
     },
@@ -126,7 +126,7 @@ export function mountTimer(root) {
     auto.setAttribute('aria-label', timer.auto ? '세트를 체크하면 휴식이 자동으로 시작됨 (누르면 끄기)' : '세트를 체크해도 휴식이 자동으로 시작되지 않음 (누르면 켜기)');
     $('#tAutoText', root).textContent = timer.auto ? '자동' : '수동';
     const go = $('#tGo', root);
-    go.textContent = running ? '휴식 중지' : done ? '다시 시작' : '휴식 시작';
+    go.textContent = running ? '휴식 건너뛰기' : done ? '다시 시작' : '휴식 시작';
     go.classList.toggle('stop', running);
     go.setAttribute('aria-label', done ? '휴식 다시 시작' : go.textContent);
   }

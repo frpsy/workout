@@ -84,6 +84,7 @@ test('하루 탭: 지금 할 일 카드와 오늘 시간표, 누르면 체크하
   assert.equal(root.querySelectorAll('.rt-item').length, items.length);
   const { now: cur } = nowNext(items, toMin('11:40'));
   assert.equal(root.querySelector('.rt-now .rt-title').textContent, cur.title);
+  assert.equal(root.querySelector('.rt-now .rt-acts .btn').textContent, '완료', '카드 버튼 이름은 완료');
   assert.ok(root.querySelector(`.rt-item.now [data-check="${cur.id}"]`), '지금 항목을 목록에서도 표시');
   root.querySelector(`.rt-row[data-check="${items[0].id}"]`).click();
   assert.deepEqual(store.state.days[todayStr()].routine, [items[0].id]);
@@ -101,12 +102,20 @@ test('하루 탭: 지금 항목을 했으면 카드는 다음 할 일, 모두 �
   const { root } = mount({ days: { [t]: { entries: {}, routine: [cur.id] } } });
   await tick();
   if (next) assert.equal(root.querySelector('.rt-now .rt-title').textContent, next.title);
+  // 다음 할 일도 이미 했으면 건너뛰고 그다음 안 한 일을 보여 줌
+  const later = items.filter((v) => toMin(v.t) > toMin('11:40'));
+  if (later.length >= 2) {
+    const skip = mount({ days: { [t]: { entries: {}, routine: [cur.id, later[0].id] } } });
+    await tick();
+    assert.equal(skip.root.querySelector('.rt-now .rt-title').textContent, later[1].title);
+    assert.match(skip.root.querySelector('.rt-now .rt-label').textContent, /^다음/);
+  }
   const all = mount({ days: { [t]: { entries: {}, routine: items.map((v) => v.id) } } });
   await tick();
   assert.match(all.root.querySelector('.rt-now').textContent, /모두 마쳤어요/);
 });
 
-test('하루 탭: 루틴 고치기 → 항목을 바꿔 저장하면 설정에 남고, 처음 루틴으로 되돌릴 수 있음', async () => {
+test('하루 탭: 루틴 편집 → 항목을 바꿔 저장하면 설정에 남고, 기본 루틴으로 되돌리기는 한 번 더 눌러야 실행', async () => {
   const { store, root } = mount();
   await tick();
   root.querySelector('#rtEdit').click();
@@ -124,6 +133,12 @@ test('하루 탭: 루틴 고치기 → 항목을 바꿔 저장하면 설정에 �
   root.querySelector('#rtAdd').click();
   root.querySelector('#rtSave').click();
   assert.equal(root.querySelector('#rtErr').hidden, false);
+  assert.match(root.querySelector('#rtErr').textContent, /번째 항목에 시간과 할 일을 입력해 주세요/);
+  root.querySelector('#rtReset').click();
+  await tick();
+  assert.equal(root.querySelector('#rtEditor').hidden, false, '한 번 눌러서는 되돌리지 않음');
+  assert.ok('routine' in store.state.config);
+  assert.match(root.querySelector('#rtReset').textContent, /한 번 더/);
   root.querySelector('#rtReset').click();
   await tick();
   assert.equal('routine' in store.state.config, false);

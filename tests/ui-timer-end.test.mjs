@@ -24,7 +24,7 @@ test('휴식을 다시 시작해도 운동 회차는 유지되고, 운동 종료
   go().click();
   assert.equal(wBtn.textContent, '종료', '운동 스톱워치가 계속 작동');
   assert.equal(store.isSessionClosed(), false);
-  assert.equal(go().textContent, '휴식 중지');
+  assert.equal(go().textContent, '휴식 건너뛰기');
 
   wBtn.click();
   assert.ok(store.state.days[todayStr()].workSec >= 31, '잰 시간이 기록됨');

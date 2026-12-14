@@ -98,7 +98,7 @@ test('저장 차단은 기록 유실 경고로 표시', async (t) => {
   const store = createStore(fakeAdapter({ saveDay: async () => { throw Object.assign(new Error('blocked'), {code:'storage_unavailable'}); } }));
   store.actions.toggle('push'); store.actions.flushAll(); await tick();
   assert.equal(store.state.status.error, true);
-  assert.match(store.state.status.text, /새로고침하면 기록이 사라집니다/);
+  assert.match(store.state.status.text, /새로고침하면 기록이 사라져요/);
 });
 
 function fakeAdapter(extra = {}) {

@@ -231,19 +231,19 @@ export function newExerciseId(existingIds) {
 export function validateConfig(cfg) {
   const errors = [];
   if (!isDateStr(cfg.startDate)) errors.push('시작일을 입력해 주세요.');
-  if (!cfg.exercises.length) errors.push('운동을 하나 이상 넣어 주세요.');
-  if (Array.isArray(cfg.restDays) && new Set(cfg.restDays).size >= 7) errors.push('쉬는 요일은 6일까지만 고를 수 있습니다.');
+  if (!cfg.exercises.length) errors.push('운동을 하나 이상 추가해 주세요.');
+  if (Array.isArray(cfg.restDays) && new Set(cfg.restDays).size >= 7) errors.push('쉬는 요일은 6일까지만 고를 수 있어요.');
   if (!cfg.exercises.some((e) => e.active)) errors.push('사용하는 운동을 하나 이상 남겨 주세요.');
   if (cfg.exercises.filter((e) => e.active).length > LIMITS.maxActive) errors.push(`하루에 ${LIMITS.maxActive}종목까지 쓸 수 있어요. 다른 운동의 사용을 꺼 주세요.`);
-  if (cfg.exercises.length > LIMITS.maxExercises) errors.push(`운동은 ${LIMITS.maxExercises}개까지 넣을 수 있습니다.`);
+  if (cfg.exercises.length > LIMITS.maxExercises) errors.push(`운동은 ${LIMITS.maxExercises}개까지 추가할 수 있어요.`);
   cfg.exercises.forEach((e, i) => {
     const label = e.name || `${i + 1}번째 운동`;
     if (!e.name.trim()) errors.push(`${i + 1}번째 운동 이름을 입력해 주세요.`);
-    if (!inRange(e.base, LIMITS.base)) errors.push(`${label}: 시작 목표는 1 이상이어야 합니다.`);
-    if (e.kg !== undefined && !inRange(e.kg, LIMITS.kg)) errors.push(`${label}: 무게는 ${LIMITS.kg[0]}~${LIMITS.kg[1]}kg 사이여야 합니다(비우면 맨몸).`);
-    if (!inRange(e.sets, LIMITS.sets)) errors.push(`${label}: 세트는 ${LIMITS.sets[0]}~${LIMITS.sets[1]} 사이여야 합니다.`);
-    if (!inRange(e.step, LIMITS.step)) errors.push(`${label}: 주당 증가는 0 이상이어야 합니다.`);
-    if (e.max !== undefined && (!inRange(e.max, LIMITS.max) || (e.max > 0 && e.max < e.base))) errors.push(`${label}: 최대는 시작 목표 이상이어야 합니다(비우면 제한 없음).`);
+    if (!inRange(e.base, LIMITS.base)) errors.push(`${label}: 시작 목표는 1 이상으로 입력해 주세요.`);
+    if (e.kg !== undefined && !inRange(e.kg, LIMITS.kg)) errors.push(`${label}: 무게는 ${LIMITS.kg[0]}~${LIMITS.kg[1]}kg 사이로 입력해 주세요(비우면 맨몸).`);
+    if (!inRange(e.sets, LIMITS.sets)) errors.push(`${label}: 세트는 ${LIMITS.sets[0]}~${LIMITS.sets[1]} 사이로 입력해 주세요.`);
+    if (!inRange(e.step, LIMITS.step)) errors.push(`${label}: 주당 증가는 0 이상으로 입력해 주세요.`);
+    if (e.max !== undefined && (!inRange(e.max, LIMITS.max) || (e.max > 0 && e.max < e.base))) errors.push(`${label}: 최대는 시작 목표 이상으로 입력해 주세요(비우면 제한 없음).`);
   });
   return errors;
 }

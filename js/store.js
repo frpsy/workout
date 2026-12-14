@@ -65,9 +65,9 @@ export function createStore(adapter) {
 
   function saveFailed(err) {
     const code = err && err.code;
-    if (code === 'quota_exceeded') setStatus('저장 공간이 가득 찼습니다. 오래된 기록을 정리해야 합니다.', true);
-    else if (code === 'storage_unavailable') setStatus('이 브라우저는 저장을 막고 있습니다. 새로고침하면 기록이 사라집니다.', true);
-    else setStatus('저장하지 못했습니다. 연결과 기록 권한을 확인해 주세요. 화면을 다시 열면 재시도합니다.', true);
+    if (code === 'quota_exceeded') setStatus('저장 공간이 가득 찼어요. 오래된 기록을 정리해 주세요.', true);
+    else if (code === 'storage_unavailable') setStatus('이 브라우저는 저장을 막고 있어요. 새로고침하면 기록이 사라져요.', true);
+    else setStatus('저장하지 못했어요. 연결과 저장 권한을 확인해 주세요. 화면을 다시 열면 다시 시도해요.', true);
   }
 
   /* ---------- 저장소에서 들어오는 값 ---------- */
@@ -102,8 +102,8 @@ export function createStore(adapter) {
     },
     onError(err) {
       setStatus(err && err.code === 'migration_failed'
-        ? '계정으로 기록을 옮기지 못했습니다. 이 브라우저의 원본은 남아 있습니다. 연결을 확인하고 새로고침해 주세요.'
-        : '기록을 불러오지 못했습니다. 새로고침해 주세요.', true);
+        ? '계정으로 기록을 옮기지 못했어요. 이 브라우저의 원본은 그대로 남아 있어요. 연결을 확인하고 새로고침해 주세요.'
+        : '기록을 불러오지 못했어요. 새로고침해 주세요.', true);
     },
   });
 
@@ -147,7 +147,7 @@ export function createStore(adapter) {
     // 첫 설정의 서버 응답을 기다리지 않고 날짜 기록도 오프라인 큐에 보냄.
     const pending = adapter.synced ? setTimeout(() => {
       if (dirtyDays.has(date) && !state.status.error) {
-        state.status = { text: '서버 동기화를 기다리고 있습니다. 연결되면 자동으로 저장됩니다.', error: false };
+        state.status = { text: '서버 동기화를 기다리는 중이에요. 연결되면 자동으로 저장돼요.', error: false };
         emit();
       }
     }, 4000) : null;
@@ -584,7 +584,7 @@ export function createStore(adapter) {
       emit();
       const pending = adapter.synced ? setTimeout(() => {
         if (!state.status.error && revision === configRevision) {
-          state.status = { text: '서버 동기화를 기다리고 있습니다. 연결되면 자동으로 저장됩니다.', error: false };
+          state.status = { text: '서버 동기화를 기다리는 중이에요. 연결되면 자동으로 저장돼요.', error: false };
           emit();
         }
       }, 4000) : null;

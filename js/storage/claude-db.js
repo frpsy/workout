@@ -3,7 +3,7 @@
 // 문서 구조: config/main, days/<YYYY-MM-DD>
 
 export function createClaudeDbAdapter(db) {
-  return createDbAdapter(db, { kind: 'claude-db', label: '계정에 저장되어 폰과 PC에서 같은 기록이 보입니다.' });
+  return createDbAdapter(db, { kind: 'claude-db', label: '계정에 저장되어 폰과 PC에서 같은 기록이 보여요.' });
 }
 
 export function createDbAdapter(db, { kind, label, account }) {

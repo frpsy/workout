@@ -41,13 +41,13 @@ export function createProgress(root, { setInterval: si = setInterval, clearInter
     if (!finished) root.classList.add('slow');
   }, BAR_AFTER_MS);
   const slow = st(() => {
-    if (!finished) text.textContent += ' 연결이 느립니다. 오프라인이면 기기에 저장된 기록으로 열립니다.';
+    if (!finished) text.textContent += ' 연결이 느려요. 오프라인이면 기기에 저장된 기록으로 열려요.';
   }, SLOW_MS);
   const stall = st(() => {
     if (finished) return;
     stalled = true;
     root.classList.add('slow', 'stalled'); // 막대·문구와 함께 '다시 시도' 버튼을 보임
-    text.textContent = '연결이 오래 걸립니다. 잠시 더 기다리거나 다시 시도해 주세요.';
+    text.textContent = '연결이 오래 걸리고 있어요. 조금 더 기다리거나 다시 시도해 주세요.';
   }, STALL_MS);
 
   paint();

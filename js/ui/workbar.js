@@ -50,7 +50,7 @@ export function mountWorkbar(root, store) {
     const total = (state.days[state.selected] && state.days[state.selected].workSec) || 0;
     const round = (state.days[state.today]?.rounds?.length || 0) + 1;
     const brandState = $('#brandState', root);
-    const stage = running ? (paused ? '일시중지' : '진행 중') : state.ready && state.selected === state.today && store.allDone() ? '완료' : state.ready && state.selected === state.today && store.isSessionClosed() ? '종료' : '준비';
+    const stage = running ? (paused ? '일시정지' : '진행 중') : state.ready && state.selected === state.today && store.allDone() ? '완료' : state.ready && state.selected === state.today && store.isSessionClosed() ? '종료' : '준비';
     brandState.textContent = `${round}회차 ${stage}`;
     brandState.hidden = stage === '준비' && round === 1; // 첫 회차를 시작하기 전에는 알릴 상태가 없어 숨김
     brandState.classList.toggle('active', running && !paused);
@@ -80,11 +80,11 @@ export function mountWorkbar(root, store) {
     // 오늘 운동을 모두 마쳤는데 시간을 재는 중이면 종료 버튼을 강조해 기록하도록 안내
     const finished = running && state.selected === state.today && store.allDone();
     btn.classList.toggle('ready', finished);
-    btn.setAttribute('aria-label', finished ? '운동을 모두 마쳤습니다. 눌러서 운동을 종료하고 총 운동시간 기록' : running ? '운동 종료하고 총 운동시간 기록' : '운동 시작 (시간이 흐릅니다)');
+    btn.setAttribute('aria-label', finished ? '운동을 모두 마쳤어요. 눌러서 운동을 끝내고 총 운동시간 기록' : running ? '운동 종료하고 총 운동시간 기록' : '운동 시작 (시간이 흐릅니다)');
     // 재는 동안에만 중지·초기화가 보임. 재는 중에는 날짜 대신 시간을 크게 보여 줌
     pauseBtn.hidden = !running;
     cancelBtn.hidden = !running;
-    pauseBtn.textContent = paused ? '재개' : '중지';
+    pauseBtn.textContent = paused ? '계속' : '일시정지';
     pauseBtn.classList.toggle('resume', paused); // 멈춰 있으면 '재개'를 눈에 띄게
     pauseBtn.setAttribute('aria-label', paused ? '운동 시간 이어서 재기' : '운동 시간 잠시 멈추기');
     root.querySelector('.headline').classList.toggle('working', running);

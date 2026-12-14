@@ -1,5 +1,5 @@
 // 하루 탭: 오늘 시간표를 시간 순으로 보여 주고, 지금 할 일과 다음 할 일을 맨 위에 크게 둡니다.
-// 항목을 누르면 했다고 체크하고(다시 누르면 풀림), ‘루틴 고치기’로 평일·토·일 시간표를 바로 고칩니다.
+// 항목을 누르면 완료로 표시하고(다시 누르면 풀림), ‘루틴 편집’으로 평일·토·일 시간표를 바로 고칩니다.
 
 import { addDays, DOW, dowName, labelMD, mondayOf } from '../dates.js';
 import { EV, emit } from '../events.js';
@@ -35,10 +35,10 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <h2 class="rt-week-h" id="rtWeekH">이번 주 루틴</h2>
       <ol class="rt-days" id="rtWeek"></ol>
     </section>
-    <button type="button" class="btn ghost sm rt-editbtn" id="rtEdit">${icon('edit', 18)}루틴 고치기</button>
+    <button type="button" class="btn ghost sm rt-editbtn" id="rtEdit">${icon('edit', 18)}루틴 편집</button>
     <section class="rt-editor" id="rtEditor" hidden aria-labelledby="rtEdH">
-      <h2 class="sgh" id="rtEdH">루틴 고치기</h2>
-      <div class="modes three" role="radiogroup" aria-label="고칠 시간표" id="rtSets">
+      <h2 class="sgh" id="rtEdH">루틴 편집</h2>
+      <div class="modes three" role="radiogroup" aria-label="편집할 시간표" id="rtSets">
         ${ROUTINE_SETS.map((s) => `<label class="seg"><input type="radio" name="rtSet" value="${s.id}"><span>${s.label}</span></label>`).join('')}
       </div>
       <ol class="rt-edlist" id="rtEdList"></ol>
@@ -47,7 +47,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <div class="btnrow">
         <button type="button" class="btn" id="rtSave">저장</button>
         <button type="button" class="btn ghost" id="rtCancel">취소</button>
-        <button type="button" class="link" id="rtReset">처음 루틴으로</button>
+        <button type="button" class="link" id="rtReset">기본 루틴으로 되돌리기</button>
       </div>
     </section>
   `;
@@ -88,7 +88,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     const date = state.today;
     const { items, checks, isDone } = dayStatus(date);
     const mins = minutesNow(now());
-    const { now: cur, next, nextIn } = nowNext(items, mins);
+    const { now: cur } = nowNext(items, mins);
     const doneCount = items.filter(isDone).length;
     const key = JSON.stringify([date, mins, state.configRev, [...checks], items.length, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
     if (key === lastKey) return;
@@ -102,20 +102,26 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       nowEl.className = 'rt-now all';
       nowEl.innerHTML = `<p class="rt-all">${icon('check', 20)}오늘 루틴을 모두 마쳤어요</p>`;
     } else {
-      const focus = cur && !isDone(cur) ? cur : next || cur;
-      const label = focus === cur ? '지금' : '다음';
-      const when = focus === next && nextIn !== null ? ` · ${inLabel(nextIn)}` : '';
-      const after = focus === cur && next ? `<p class="rt-after">다음 <b>${esc(next.t)}</b> ${esc(next.title)} · ${inLabel(nextIn)}</p>` : '';
+      // 이미 한 일은 건너뜀: 지금 할 일 → 아직 안 한 다음 할 일 → 시간이 지났지만 안 한 일
+      const undone = items.filter((v) => !isDone(v));
+      const ahead = undone.find((v) => toMin(v.t) > mins);
+      let focus = null;
+      let label = '';
+      let when = '';
+      if (cur && !isDone(cur)) [focus, label] = [cur, '지금'];
+      else if (ahead) [focus, label, when] = [ahead, '다음', ` · ${inLabel(toMin(ahead.t) - mins)}`];
+      else if (undone.length) [focus, label] = [undone.at(-1), '아직 안 한 일'];
+      const after = focus === cur && ahead ? `<p class="rt-after">다음 <b>${esc(ahead.t)}</b> ${esc(ahead.title)} · ${inLabel(toMin(ahead.t) - mins)}</p>` : '';
       nowEl.className = `rt-now k-${focus ? focus.kind : 'rest'}`;
       nowEl.innerHTML = focus ? `
         <p class="rt-label">${label} <span class="rt-when">${esc(focus.t)}${when}</span></p>
         <p class="rt-title">${esc(focus.title)}</p>
         ${focus.note ? `<p class="rt-note">${esc(focus.note)}</p>` : ''}
         <div class="rt-acts">
-          <button type="button" class="btn" data-check="${esc(focus.id)}" aria-pressed="${isDone(focus)}">${isDone(focus) ? '했어요' : '했다고 체크'}</button>
-          ${focus.kind === 'move' ? '<button type="button" class="btn ghost" data-goto="today">운동 화면</button>' : ''}
+          <button type="button" class="btn" data-check="${esc(focus.id)}" aria-label="${esc(focus.title)} 완료">${icon('check', 18)}완료</button>
+          ${focus.kind === 'move' ? '<button type="button" class="btn ghost" data-goto="today">운동하러 가기</button>' : ''}
         </div>
-        ${after}` : '<p class="rt-note">아직 할 일이 없어요. 아래 ‘루틴 고치기’로 넣어 주세요.</p>';
+        ${after}` : '<p class="rt-note">오늘 할 일이 없어요. 아래 ‘루틴 편집’에서 추가해 보세요.</p>';
     }
 
     const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
@@ -133,7 +139,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
           <span class="rt-dot" aria-hidden="true"></span>
           <span class="rt-body"><b>${esc(v.title)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ''}</span>
           <span class="rt-mark" aria-hidden="true">${done ? icon('check', 18) : ''}</span>
-          <span class="sr">${ROUTINE_KINDS[v.kind]}${done ? ', 했음' : ''}</span>
+          <span class="sr">${ROUTINE_KINDS[v.kind]}${done ? ', 완료' : ''}</span>
         </button>
       </li>`;
     }).join('');
@@ -160,9 +166,9 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     root.querySelectorAll('input[name="rtSet"]').forEach((r) => (r.checked = r.value === editing.set));
     edList.innerHTML = list.map((v, i) => `
       <li class="rt-ed" data-i="${i}">
-        <input type="time" data-f="t" value="${esc(v.t)}" aria-label="시각" required>
+        <input type="time" data-f="t" value="${esc(v.t)}" aria-label="시간" required>
         <select data-f="kind" aria-label="종류">${kindOptions(v.kind)}</select>
-        <button type="button" class="icon danger" data-del="${i}" aria-label="${esc(v.title || '항목')} 지우기">지우기</button>
+        <button type="button" class="icon danger" data-del="${i}" aria-label="${esc(v.title || '항목')} 삭제">삭제</button>
         <input type="text" data-f="title" value="${esc(v.title)}" maxlength="${ROUTINE_TITLE_MAX}" placeholder="할 일" aria-label="할 일">
         <input type="text" data-f="note" value="${esc(v.note || '')}" maxlength="${ROUTINE_NOTE_MAX}" placeholder="메모(선택)" aria-label="메모">
       </li>`).join('');
@@ -179,6 +185,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     edEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   function closeEditor() {
+    disarmReset();
     editing = null;
     edEl.hidden = true;
     $('#rtEdit', root).hidden = false;
@@ -215,7 +222,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     const errors = [];
     for (const { id, label } of ROUTINE_SETS) {
       editing.sets[id].forEach((v, i) => {
-        if (!normalizeRoutineItem(v)) errors.push(`${label} ${i + 1}번째: 시각과 할 일을 넣어 주세요.`);
+        if (!normalizeRoutineItem(v)) errors.push(`${label} ${i + 1}번째 항목에 시간과 할 일을 입력해 주세요.`);
       });
     }
     if (errors.length) {
@@ -226,7 +233,23 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     actions.saveRoutine(editing.sets).catch(() => {}); // 실패는 저장 상태 문구로 알림
     closeEditor();
   });
-  $('#rtReset', root).addEventListener('click', () => {
+  // 기본 루틴으로 되돌리기: 고친 시간표가 모두 사라지므로 3초 안에 한 번 더 눌러야 실행
+  const resetBtn = $('#rtReset', root);
+  const RESET_LABEL = resetBtn.textContent;
+  let resetTimer;
+  const disarmReset = () => {
+    clearTimeout(resetTimer);
+    resetBtn.classList.remove('armed');
+    resetBtn.textContent = RESET_LABEL;
+  };
+  resetBtn.addEventListener('click', () => {
+    if (!resetBtn.classList.contains('armed')) {
+      resetBtn.classList.add('armed');
+      resetBtn.textContent = '한 번 더 누르면 되돌려요';
+      resetTimer = setTimeout(disarmReset, 3000);
+      return;
+    }
+    disarmReset();
     actions.saveRoutine(null).catch(() => {});
     closeEditor();
   });
