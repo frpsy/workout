@@ -64,7 +64,7 @@ test('시작 화면: 금방 끝나면 기다리지 않고 바로 사라지고, �
   reveal[0](); // 이미 끝났으면 늦게 불린 예약은 아무것도 하지 않음
   slow[0]();
   assert.equal(root.classList.contains('slow'), false);
-  assert.doesNotMatch(root.querySelector('#splashText').textContent, /연결이 느립니다/);
+  assert.doesNotMatch(root.querySelector('#splashText').textContent, /연결이 느려요/);
 });
 
 test('시작 화면: 1.2초를 넘기면 막대를 보여 주고, 8초를 넘기면 느리다는 안내를 덧붙임', () => {
@@ -72,7 +72,7 @@ test('시작 화면: 1.2초를 넘기면 막대를 보여 주고, 8초를 넘기
   timeouts.find(([, ms]) => ms === 1200)[0]();
   assert.ok(root.classList.contains('slow'));
   timeouts.find(([, ms]) => ms === 8000)[0]();
-  assert.match(root.querySelector('#splashText').textContent, /연결이 느립니다/);
+  assert.match(root.querySelector('#splashText').textContent, /연결이 느려요/);
   p.done();
   assert.ok(root.classList.contains('leaving'));
 });

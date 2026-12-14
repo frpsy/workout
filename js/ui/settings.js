@@ -67,13 +67,13 @@ export function mountSettings(root, store) {
       <div class="programs" id="programs" role="radiogroup" aria-label="운동 프로그램">
         ${PROGRAMS.map(programCard).join('')}
       </div>
-      <p class="shint">프로그램을 고르면 근력하는 요일이 바로 바뀝니다. 내 루틴은 평일 점심과 토요일 아침에 근력을 하고 일요일에 회복합니다. 다른 프로그램은 근력을 이틀 연속 하지 않습니다. 몸이 아픈 날은 계획보다 쉬는 것을 먼저 챙겨 주세요.</p>
-      <button type="button" class="btn ghost sm ob-open" id="obOpen">두 가지 질문으로 맞춤 구성 받기</button>
+      <p class="shint">프로그램을 고르면 근력하는 요일이 바로 바뀌어요. 내 루틴은 평일 점심과 토요일 아침에 근력, 일요일에 회복이에요. 다른 프로그램은 근력을 이틀 연달아 하지 않아요. 몸이 아픈 날은 계획보다 쉬는 게 먼저예요.</p>
+      <button type="button" class="btn ghost sm ob-open" id="obOpen">질문 두 개로 추천받기</button>
       <div class="ics-box" id="icsBox" hidden>
         <div class="ics-row">
           <label for="icsTime" id="icsLabel">캘린더 알림</label>
           <input id="icsTime" type="time" value="07:00">
-          <button type="button" class="btn ghost sm" id="icsBtn">일정 파일 받기</button>
+          <button type="button" class="btn ghost sm" id="icsBtn">캘린더에 추가</button>
         </div>
         <p class="shint">운동하는 요일마다 반복 일정과 10분 전 알림이 휴대폰 캘린더에 들어가요. 프로그램을 바꾸면 다시 받아 주세요.</p>
       </div>
@@ -116,17 +116,17 @@ export function mountSettings(root, store) {
           <div class="inline" id="passRow">
             <label for="passDays">한 주에</label>
             <select id="passDays">${[3, 4, 5, 6, 7].map((n) => `<option value="${n}">${n}일</option>`).join('')}</select>
-            <span>이상 하면 늘립니다</span>
+            <span>이상 하면 늘려요</span>
           </div>
         </div>
         <div class="srow">
-          <label for="recEvery">회복주</label>
+          <label for="recEvery">회복 주간</label>
           <span class="pair">
             <select id="recEvery">
               <option value="0">없음</option>
               ${[3, 4, 5, 6].map((n) => `<option value="${n}">${n}주마다</option>`).join('')}
             </select>
-            <select id="recRatio" aria-label="회복주 목표 비율">
+            <select id="recRatio" aria-label="회복 주간 목표 비율">
               ${[0.6, 0.7, 0.8, 0.9].map((r) => `<option value="${r}">${Math.round(r * 100)}%로</option>`).join('')}
             </select>
           </span>
@@ -136,7 +136,7 @@ export function mountSettings(root, store) {
           <div class="restdays" id="restDays">
             ${[1, 2, 3, 4, 5, 6, 0].map((d) => `<label class="daychip"><input type="checkbox" value="${d}"><span>${DOW[d]}</span></label>`).join('')}
           </div>
-          <span class="shint">쉬는 날은 기록이 없어도 연속이 이어집니다</span>
+          <span class="shint">쉬는 날은 기록이 없어도 연속이 이어져요</span>
         </div>
       </div>
     </section>
@@ -150,7 +150,7 @@ export function mountSettings(root, store) {
         <div class="restdays equip" id="equip">
           ${EQUIPMENT.map((q) => `<label class="daychip"><input type="checkbox" value="${q.id}"><span>${q.name}</span></label>`).join('')}
         </div>
-        <span class="shint">맨몸 동작은 늘 보이고, 고른 기구로 할 수 있는 동작이 아래에 더해집니다</span>
+        <span class="shint">맨몸 동작은 늘 보이고, 고른 기구로 할 수 있는 동작이 아래에 더해져요</span>
       </div>
       <details class="libbox" id="libBox">
         <summary>운동 도감에서 추가</summary>
@@ -164,13 +164,13 @@ export function mountSettings(root, store) {
     <div class="btnrow savebar" id="saveBar">
       <button type="button" class="btn" id="saveCfg">저장</button>
       <button type="button" class="btn ghost" id="resetCfg">되돌리기</button>
-      <span class="dirty-note" id="dirtyNote" hidden>저장하지 않은 변경이 있습니다</span>
+      <span class="dirty-note" id="dirtyNote" hidden>저장하지 않은 변경이 있어요</span>
     </div>
     <p class="status" id="configStatus" role="status" aria-live="polite"></p>
 
     <section class="sgroup" id="timeBox">
       <h2 class="sgh">운동 시간 기록</h2>
-      <p class="sub">잘못 기록된 날의 운동 시간을 분 단위로 고치거나 지우고, 빠뜨린 날은 아래에서 직접 넣습니다(이미 시간이 있는 날은 더해집니다). 세트 체크는 그대로입니다.</p>
+      <p class="sub">잘못 기록된 운동 시간은 분 단위로 수정하거나 삭제할 수 있어요. 빠뜨린 날은 아래에서 추가하세요. 이미 시간이 있는 날에 추가하면 더해지고, 세트 체크는 그대로예요.</p>
       <ul class="timelist" id="timeList"></ul>
       <button type="button" class="btn ghost sm timemore" id="timeMore" hidden></button>
       <form class="timeadd" id="timeAdd">
@@ -178,7 +178,7 @@ export function mountSettings(root, store) {
         <input id="addDate" type="date" required>
         <label class="sr" for="addMin">운동 시간(분)</label>
         <input id="addMin" type="number" aria-label="운동 시간(분)" inputmode="numeric" min="1" max="1440" step="1" placeholder="분" required>
-        <button type="submit" class="btn ghost" id="addTime" aria-label="운동 시간 넣기">넣기</button>
+        <button type="submit" class="btn ghost" id="addTime" aria-label="운동 시간 추가">추가</button>
       </form>
     </section>
 
@@ -322,7 +322,7 @@ export function mountSettings(root, store) {
       // 하루 세 종목까지: 이미 세 개를 쓰고 있으면 켜지 않고 알림
       if (ev.target.checked && draft.exercises.filter((e) => e.active && e !== ex).length >= LIMITS.maxActive) {
         ev.target.checked = false;
-        el('setErr').textContent = `하루에 ${LIMITS.maxActive}종목까지 쓸 수 있어요. 다른 운동의 사용을 끄고 켜 주세요.`;
+        el('setErr').textContent = `하루에 ${LIMITS.maxActive}종목까지 쓸 수 있어요. 다른 운동을 먼저 꺼 주세요.`;
         el('setErr').hidden = false;
         return;
       }
@@ -380,7 +380,7 @@ export function mountSettings(root, store) {
     markDirty();
     renderList();
     if (fullActive) {
-      el('setErr').textContent = `하루 ${LIMITS.maxActive}종목을 이미 쓰고 있어 ‘사용 안 함’으로 넣었어요. 바꿀 운동의 사용을 끄고 켜 주세요.`;
+      el('setErr').textContent = `하루 ${LIMITS.maxActive}종목을 이미 쓰고 있어서 꺼 둔 채로 추가했어요. 쓰려면 다른 운동을 먼저 꺼 주세요.`;
       el('setErr').hidden = false;
     }
     const input = el('exList').querySelector(`[data-id="${id}"] .exname`);
@@ -490,7 +490,7 @@ export function mountSettings(root, store) {
       else await account.signIn();
     } catch {
       // 로그아웃이 실패했을 때 로그인 안내(팝업 차단)가 뜨지 않게 문구를 나눔
-      acctStatus(out ? '로그아웃하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.' : '로그인하지 못했습니다. 팝업 차단을 풀고 다시 시도해 주세요.', true);
+      acctStatus(out ? '로그아웃하지 못했어요. 연결을 확인하고 다시 시도해 주세요.' : '로그인하지 못했어요. 팝업 차단을 풀고 다시 시도해 주세요.', true);
     }
     el('acctBtn').disabled = false;
   });
@@ -522,12 +522,12 @@ export function mountSettings(root, store) {
             const sure = confirmTime === d;
             const label = `${labelMD(d)} (${dowName(d)})`;
             if (editTime === d) {
-              return `<li class="timeitem editing"><span class="tdate">${label}</span><input class="tmin" type="number" inputmode="numeric" min="1" max="1440" step="1" value="${minutesOf(day.workSec)}" aria-label="${label} 운동 시간(분)"><span class="tunit">분</span><button type="button" class="icon" data-act="save" data-date="${d}" aria-label="${label} 시간 저장">저장</button><button type="button" class="icon" data-act="cancel" data-date="${d}" aria-label="고치기 취소">취소</button></li>`;
+              return `<li class="timeitem editing"><span class="tdate">${label}</span><input class="tmin" type="number" inputmode="numeric" min="1" max="1440" step="1" value="${minutesOf(day.workSec)}" aria-label="${label} 운동 시간(분)"><span class="tunit">분</span><button type="button" class="icon" data-act="save" data-date="${d}" aria-label="${label} 시간 저장">저장</button><button type="button" class="icon" data-act="cancel" data-date="${d}" aria-label="수정 취소">취소</button></li>`;
             }
-            return `<li class="timeitem"><span class="tdate">${label}</span><span class="tval">${fmtKo(day.workSec)}${n > 1 ? ` · ${n}회` : ''}</span><button type="button" class="icon" data-act="edit" data-date="${d}" aria-label="${label} 운동 시간 고치기">고치기</button><button type="button" class="icon danger${sure ? ' armed' : ''}" data-act="del" data-date="${d}" aria-label="${label} 운동 시간 지우기${sure ? ' (한 번 더 누르면 지움)' : ''}">${sure ? '한 번 더' : '지우기'}</button></li>`;
+            return `<li class="timeitem"><span class="tdate">${label}</span><span class="tval">${fmtKo(day.workSec)}${n > 1 ? ` · ${n}회` : ''}</span><button type="button" class="icon" data-act="edit" data-date="${d}" aria-label="${label} 운동 시간 수정">수정</button><button type="button" class="icon danger${sure ? ' armed' : ''}" data-act="del" data-date="${d}" aria-label="${label} 운동 시간 삭제${sure ? ' (한 번 더 누르면 삭제)' : ''}">${sure ? '삭제 확인' : '삭제'}</button></li>`;
           })
           .join('')
-      : '<li class="empty">기록된 운동 시간이 없습니다.</li>';
+      : '<li class="empty">기록된 운동 시간이 없어요.</li>';
   }
   function saveEdit(d) {
     const input = el('timeList').querySelector('.tmin');

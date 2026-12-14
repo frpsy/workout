@@ -61,7 +61,7 @@ export async function createFirebaseStorage({ config, createLocal, readLocal, lo
   const open = () => {
     const adapter = createDbAdapter(db, {
       kind: 'firebase',
-      label: `${user.email || '계정'}에 저장되어 폰과 PC에서 같은 기록이 보입니다.`,
+      label: `${user.email || '계정'}에 저장되어 폰과 PC에서 같은 기록이 보여요.`,
       account,
     });
     // 나중에 읽기가 막히면 다음 실행부터는 다시 확인하고 열도록 표시를 지움
@@ -86,7 +86,7 @@ export async function createFirebaseStorage({ config, createLocal, readLocal, lo
       markGood(user.uid, false);
       return {
         ...createLocal(),
-        label: 'Firebase 보안 규칙이 기록 읽기를 막고 있어 이 브라우저에만 저장합니다. firestore.rules를 다시 게시한 뒤 새로고침하세요.',
+        label: 'Firebase 보안 규칙이 기록 읽기를 막고 있어서 이 브라우저에만 저장해요. firestore.rules를 다시 게시한 뒤 새로고침해 주세요.',
         account,
       };
     }
@@ -116,7 +116,7 @@ export async function createFirebaseStorage({ config, createLocal, readLocal, lo
       markGood(user.uid, false);
       return {
         ...createLocal(),
-        label: '계정으로 기록을 옮기지 못해 이 브라우저에 저장합니다. 연결을 확인하고 새로고침하면 다시 시도합니다.',
+        label: '계정으로 기록을 옮기지 못해서 이 브라우저에 저장해요. 연결을 확인하고 새로고침하면 다시 시도해요.',
         account,
       };
     }

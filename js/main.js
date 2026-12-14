@@ -90,7 +90,7 @@ async function boot() {
 }
 
 boot().catch((err) => {
-  if (progress) progress.fail('화면을 띄우지 못했습니다. 새로고침해 주세요.');
+  if (progress) progress.fail('화면을 열지 못했어요. 새로고침해 주세요.');
   console.error(err);
 });
 

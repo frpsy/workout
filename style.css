@@ -1538,7 +1538,7 @@ tr.cur td { background: var(--accent-soft); }
 .rt-title { margin: 0; font-size: var(--fs-3xl); font-weight: 800; line-height: 1.25; letter-spacing: var(--track-tight); }
 .rt-note { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted); }
 .rt-acts { display: flex; flex-wrap: wrap; gap: var(--gap); margin-top: var(--gap-xs); }
-.rt-acts .btn { background: var(--k); color: var(--on-accent); }
+.rt-acts .btn { background: var(--k); color: var(--on-accent); display: inline-flex; align-items: center; gap: var(--gap-xs); }
 .rt-acts .btn[aria-pressed="true"] { background: var(--k-soft); color: var(--k); }
 .rt-acts .btn.ghost { background: var(--surface); color: var(--k); }
 .rt-after { margin: var(--gap-xs) 0 0; font-size: var(--fs-sm); color: var(--muted); }
@@ -1584,6 +1584,7 @@ tr.cur td { background: var(--accent-soft); }
 .rt-editbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--gap-xs); }
 .rt-editor { display: flex; flex-direction: column; gap: var(--gap-md); }
 .rt-editor .sgh { margin-top: 0; }
+.rt-editor .link.armed { color: var(--err); } /* 한 번 누른 뒤: 한 번 더 누르면 기본 루틴으로 */
 .rt-edlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
 .rt-ed { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: var(--gap-sm); padding: var(--gap-md); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
 .rt-ed input[data-f="title"], .rt-ed input[data-f="note"] { grid-column: 1 / -1; width: 100%; }

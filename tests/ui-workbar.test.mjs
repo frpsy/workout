@@ -58,17 +58,17 @@ test('오늘: 운동 중지·재개 버튼은 시간을 멈췄다 이어서 잼'
   $$('#wBtn').click();
   assert.equal($$('#wPause').hidden, false);
   assert.equal($$('#wCancel').hidden, false);
-  assert.equal($$('#wPause').textContent, '중지');
+  assert.equal($$('#wPause').textContent, '일시정지');
   assert.equal(root.querySelector('.headline').classList.contains('working'), true);
   mock.timers.tick(10_000);
   assert.equal($$('#wTime').textContent, '0:10');
   $$('#wPause').click();
-  assert.equal($$('#wPause').textContent, '재개');
+  assert.equal($$('#wPause').textContent, '계속');
   assert.equal($$('#wTime').classList.contains('paused'), true);
   mock.timers.tick(60_000);
   assert.equal($$('#wTime').textContent, '0:10', '중지 중에는 흐르지 않음');
   $$('#wPause').click();
-  assert.equal($$('#wPause').textContent, '중지');
+  assert.equal($$('#wPause').textContent, '일시정지');
   mock.timers.tick(5_000);
   assert.equal($$('#wTime').textContent, '0:15', '재개하면 이어서 흐름');
   $$('#wBtn').click(); // 종료
@@ -153,7 +153,7 @@ test('오늘: 중지해 둔 운동은 앱을 다시 열어도 멈춘 채로 보�
   localStorage.setItem('workout-check:session', JSON.stringify({ startAt: now - 120_000, date: todayStr(), pausedAt: now - 60_000, pausedMs: 0 }));
   const { store, root } = setup(today);
   assert.equal(root.querySelector('#wTime').textContent, '1:00', '중지한 시점까지의 시간');
-  assert.equal(root.querySelector('#wPause').textContent, '재개');
+  assert.equal(root.querySelector('#wPause').textContent, '계속');
   mock.timers.tick(30_000);
   assert.equal(root.querySelector('#wTime').textContent, '1:00', '멈춘 채로 있음');
   root.querySelector('#wPause').click();
@@ -263,7 +263,7 @@ test('오늘: 지난 날을 고치는 중에는 운동 시작 버튼을 숨기�
   assert.equal(btn.hidden, false);
   btn.click();
   root.querySelector('#wPause').click();
-  assert.equal(root.querySelector('#wPause').textContent, '재개');
+  assert.equal(root.querySelector('#wPause').textContent, '계속');
   assert.ok(root.querySelector('#wPause').classList.contains('resume'));
   root.querySelector('#wPause').click();
   assert.equal(root.querySelector('#wPause').classList.contains('resume'), false);

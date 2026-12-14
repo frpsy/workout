@@ -48,8 +48,8 @@ export function mountPlan(root, store) {
     $('#plan', root).innerHTML = h + '</tbody>';
     $('#planSub', root).textContent =
       config.plan.mode === 'adaptive'
-        ? `주 ${config.plan.passDays}일 이상 한 종목만 다음 주에 늘어납니다. 표는 앞으로 모두 해낸다고 가정한 값입니다.`
-        : '매주 정해진 만큼 늘어납니다.';
+        ? `주 ${config.plan.passDays}일 이상 한 종목만 다음 주에 늘어나요. 표는 앞으로 모두 해낸다고 가정한 값이에요.`
+        : '매주 정해진 만큼 늘어나요.';
   }
   return render;
 }

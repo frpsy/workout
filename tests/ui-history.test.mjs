@@ -48,7 +48,7 @@ test('기록: 기본은 이번 주 한 줄만 보이고, 달성·연속·종목�
   root.querySelector('#calInfo').click();
   assert.equal(sub.hidden, false);
   assert.equal(root.querySelector('#calInfo').getAttribute('aria-expanded'), 'true');
-  assert.match(sub.textContent, /날짜를 누르면 그날 기록이 아래에 보입니다/);
+  assert.match(sub.textContent, /날짜를 누르면 그날 기록이 아래에 보여요/);
   root.querySelector('#calInfo').click();
   assert.equal(sub.hidden, true);
   assert.equal(root.querySelector('#tallyText'), null, '모두 마친 날 수는 연속·달성률과 겹쳐 없앰');
@@ -131,7 +131,7 @@ test('기록: 기록이 없는 날은 안내, 시각이 없는 예전 날은 시
   days[t0] = { ...days[t0], note: { feel: '<b>굵게</b>', thanks: '' } };
   const { root } = setup(history, { days });
   pickDate(root, empty);
-  assert.match(root.querySelector('#dayCard .sub').textContent, /기록이 없습니다/);
+  assert.match(root.querySelector('#dayCard .sub').textContent, /기록이 없어요/);
   pickDate(root, addDays(t0, -1));
   assert.equal(root.querySelector('#dayCard .log-total').textContent, '시간 기록 없음');
   assert.equal(root.querySelector('#dayCard .log-time'), null);
@@ -164,7 +164,7 @@ test('기록: 오늘·최근 7일 운동시간과 하루 평균을 보여 줌', 
   assert.match(text, /최근 7일 1시간 35분/, '7일 밖(10일 전)은 빠짐');
   assert.match(text, /하루 평균 47분/);
   const none = setup(history, { days: fullDays(2) });
-  assert.match(none.root.querySelector('#workText').textContent, /▶ 운동 시작/, '기록이 없으면 사용법 안내');
+  assert.match(none.root.querySelector('#workText').textContent, /‘운동 시작’을 누르면/, '기록이 없으면 사용법 안내');
 });
 
 test('기록: 하루에 여러 번 운동한 날은 시작–종료 구간이 모두 보임', () => {

@@ -58,7 +58,7 @@ export function mountHistory(root, store) {
       <form class="wt-form" id="wtForm" novalidate>
         <label class="sr" for="wtIn">오늘 몸무게(kg)</label>
         <input id="wtIn" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="오늘 kg" enterkeyhint="done">
-        <button type="submit" class="btn sm">기록</button>
+        <button type="submit" class="btn sm">저장</button>
       </form>
       <div class="wt-chart" id="wtChart"></div>
       <div class="wt-bar" id="wtBar" hidden><i></i></div>
@@ -80,12 +80,12 @@ export function mountHistory(root, store) {
     <section class="hflat" id="historyVolume" hidden>
       <h2 class="sec">최근 7일 총 개수</h2>
       <ul class="vol" id="vol"></ul>
-      <p class="sub">막대는 하루 총 개수, 괄호는 그 전 7일과의 차이입니다.</p>
+      <p class="sub">막대는 하루 총 개수, 괄호는 그 전 7일과의 차이예요.</p>
     </section>
     <section class="hflat" id="historyPerExercise">
       <h2 class="sec">종목별 꾸준함</h2>
       <ul class="perex" id="perEx"></ul>
-      <p class="sub">달성률은 최근 30일 중 해야 했던 날(쉬는 요일·시작 전 제외) 대비 마친 날입니다.</p>
+      <p class="sub">달성률은 최근 30일 동안 해야 했던 날(쉬는 요일·시작 전 제외) 가운데 마친 날의 비율이에요.</p>
     </section>`;
 
   let picked = null; // 달력에서 누른 날(없으면 오늘). 오늘 탭에서 고치는 날(store.state.selected)과는 별개
@@ -144,7 +144,7 @@ export function mountHistory(root, store) {
     const input = $('#wtIn', root);
     const kg = normalizeBodyKg(input.value);
     if (kg === null) {
-      $('#wtText', root).textContent = '20~300kg 사이 숫자로 넣어 주세요.';
+      $('#wtText', root).textContent = '20~300kg 사이 숫자로 입력해 주세요.';
       input.focus();
       return;
     }
@@ -210,10 +210,10 @@ export function mountHistory(root, store) {
     const { exs, rest } = ctx;
     const offGrid = parse(config.startDate).getDay() !== 1; // 목표 주차는 시작일 기준 7일 단위
     $('#calSub', root).textContent = [
-      '날짜를 누르면 그날 기록이 아래에 보입니다.',
-      ctx.ids.length <= MAX_PIPS ? `점은 ${exs.map((e) => e.name).join(', ')} 순서입니다.` : '',
-      offGrid ? '왼쪽에 초록 선이 있는 날은 새 목표 주차가 시작되는 날입니다.' : '',
-      rest.size ? '흐린 날은 쉬는 요일입니다.' : '',
+      '날짜를 누르면 그날 기록이 아래에 보여요.',
+      ctx.ids.length <= MAX_PIPS ? `점은 ${exs.map((e) => e.name).join(', ')} 순서예요.` : '',
+      offGrid ? '왼쪽에 초록 선이 있는 날은 새 목표 주차가 시작되는 날이에요.' : '',
+      rest.size ? '흐린 날은 쉬는 요일이에요.' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -238,7 +238,7 @@ export function mountHistory(root, store) {
     }
     $('#workText', root).innerHTML = week
       ? `운동시간 오늘 <b>${secOf(today) ? fmtKo(secOf(today)) : '없음'}</b> · 최근 7일 <b>${fmtKo(week)}</b> <span class="nowrap">(하루 평균 ${fmtKo(Math.round(week / active))})</span>`
-      : '운동시간은 운동 탭의 ▶ 운동 시작·■ 종료로 잴 수 있습니다.';
+      : '운동 탭에서 ‘운동 시작’을 누르면 운동시간이 기록돼요.';
 
     /* 총 개수(볼륨): 종목마다 최근 7일 하루 총 개수 막대와 합계, 그 전 7일과의 차이. 세트 기록이 없는 예전 날은 세트당 개수 × 세트로 계산 */
     const volFrom = addDays(today, -6);
@@ -383,7 +383,7 @@ export function mountHistory(root, store) {
             const number = v.done ? (v.sets || ex.sets) : v.setsDone;
             return `<li><span>${esc(ex.name)}</span><b>${v.count ?? v.target ?? ex.base}${(UNITS[ex.unit] || UNITS.reps).label} × ${number}세트${v.done ? ' 완료' : ''}</b></li>`;
           }).join('');
-        return `<details class="round-details"><summary>${index + 1}회차 ${index < rounds.length - 1 || day?.sessionClosed ? '종료' : '진행 중'} · ${checked ? '운동 기록' : '체크 없음'}</summary>${checked ? `<ul class="dayex">${checked}</ul>` : '<p class="sub">체크한 운동이 없습니다.</p>'}</details>`;
+        return `<details class="round-details"><summary>${index + 1}회차 ${index < rounds.length - 1 || day?.sessionClosed ? '종료' : '진행 중'} · ${checked ? '운동 기록' : '체크 없음'}</summary>${checked ? `<ul class="dayex">${checked}</ul>` : '<p class="sub">체크한 운동이 없어요.</p>'}</details>`;
       }).join('') + '</div>' : '';
     const note = (day && day.note) || {};
     const st = (day && day.stretch) || {};
@@ -394,13 +394,13 @@ export function mountHistory(root, store) {
       `<div class="day-head"><h2 class="sec">${labelMD(date)} <small>(${dowName(date)})${date === state.today ? ' · 오늘' : ''}</small></h2>` +
       `<span class="log-total${total || live ? '' : ' none'}">${timeText}</span></div>` +
       (times ? `<p class="log-time">${times}</p>` : '') +
-      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없습니다.' : rest ? (day?.recover ? '회복하는 날입니다.' : '쉬는 날입니다.') : '기록이 없습니다.'}</p>`) +
+      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없어요.' : rest ? (day?.recover ? '회복하는 날이에요.' : '쉬는 날이에요.') : '기록이 없어요.'}</p>`) +
       roundHtml +
       (stretchText ? `<p class="note-line"><b>스트레칭</b> ${stretchText}</p>` : '') +
       (day?.recover ? `<p class="note-line rec"><b>회복</b> ${[day.recover.walk && `경사 걷기 ${RECOVER_WALK_MIN}분`, day.recover.stretch && `스트레칭 ${RECOVER_STRETCH_MIN}분`].filter(Boolean).join(' · ')}</p>` : '') +
       (note.feel ? `<p class="note-line"><b>소감</b> ${esc(note.feel)}</p>` : '') +
       (note.thanks ? `<p class="note-line"><b>감사</b> ${esc(note.thanks)}</p>` : '') +
-      `<button type="button" class="btn ghost sm" data-edit="${date}">${date === state.today ? '운동 탭에서 체크하기' : '이 날 기록 고치기'}</button>`
+      `<button type="button" class="btn ghost sm" data-edit="${date}">${date === state.today ? '운동 탭에서 체크하기' : '이 날 기록 수정'}</button>`
     );
   }
 
@@ -436,7 +436,7 @@ export function mountHistory(root, store) {
     const input = $('#wtIn', root);
     if (document.activeElement !== input) input.value = todayKg !== null ? todayKg.toFixed(1) : '';
     input.placeholder = sum ? `${sum.last.kg.toFixed(1)}` : '오늘 kg';
-    $('#wtForm button', root).textContent = todayKg !== null ? '고치기' : '기록';
+    $('#wtForm button', root).textContent = todayKg !== null ? '수정' : '저장';
     const goalIn = $('#wtGoal', root);
     if (document.activeElement !== goalIn) goalIn.value = goal !== null ? goal.toFixed(1) : '';
     $('#wtNow', root).innerHTML = sum ? `<b>${sum.last.kg.toFixed(1)}</b>kg` : '';

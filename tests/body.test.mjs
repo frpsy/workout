@@ -94,7 +94,7 @@ test('기록 탭: 운동 기록이 없어도 몸무게 칸이 보이고, 넣으�
   assert.match(text, /목표 68\.0kg까지 3\.8kg/);
   assert.ok(root.querySelector('#wtChart svg'), '두 번째 기록부터 그래프');
   assert.equal(root.querySelector('#wtBar').hidden, false);
-  assert.equal(root.querySelector('#wtForm button').textContent, '고치기');
+  assert.equal(root.querySelector('#wtForm button').textContent, '수정');
   input.value = '7';
   root.querySelector('#wtForm').dispatchEvent(new globalThis.window.Event('submit', { cancelable: true }));
   assert.equal(store.state.days[today].bodyKg, 64.2, '잘못된 값은 저장하지 않음');

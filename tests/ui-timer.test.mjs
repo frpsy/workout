@@ -34,7 +34,7 @@ test('타이머: 한 줄 UI에서 시간 조절·시작·중지·끝남 알림',
   assert.equal(time(), '0:45', '이어서 ±15 조절도 가능');
 
   root.querySelector('#tGo').click();
-  assert.equal(root.querySelector('#tGo').textContent, '휴식 중지');
+  assert.equal(root.querySelector('#tGo').textContent, '휴식 건너뛰기');
   assert.equal(preset.disabled, true, '실행 중에는 프리셋 버튼이 잠김');
   mock.timers.tick(10_000);
   assert.equal(time(), '0:35');
@@ -45,7 +45,7 @@ test('타이머: 한 줄 UI에서 시간 조절·시작·중지·끝남 알림',
   root.querySelector('#tGo').click();
   mock.timers.tick(45_500);
   assert.equal(root.querySelector('#timerBar').classList.contains('done'), true, '끝나면 알림 표시');
-  assert.equal(root.querySelector('#tDone').textContent, '휴식이 끝났습니다');
+  assert.equal(root.querySelector('#tDone').textContent, '휴식이 끝났어요');
   assert.equal(root.querySelector('#tGo').textContent, '다시 시작', '휴식이 끝난 뒤 다시 시작할 수 있음');
   assert.equal(time(), '휴식 끝+0:00', '끝난 뒤 지난 시간을 보여 줌');
   assert.equal(root.querySelector('#tMinus').disabled, false);
@@ -139,7 +139,7 @@ test('타이머: 쉬는 중에 새로고침·재실행해도 이어지고, 그�
 
   root = remount(); // 새로고침
   assert.equal(root.querySelector('#tTime').textContent, '0:20', '남은 시간이 이어짐');
-  assert.equal(root.querySelector('#tGo').textContent, '휴식 중지');
+  assert.equal(root.querySelector('#tGo').textContent, '휴식 건너뛰기');
   mock.timers.tick(5_000);
   assert.equal(root.querySelector('#tTime').textContent, '0:15', '다시 흐름');
 
@@ -175,7 +175,7 @@ test('오늘+타이머: 세트를 체크하면 휴식이 자동으로 시작되�
   assert.equal(go().textContent, '휴식 시작');
 
   setTo(row, 1);
-  assert.equal(go().textContent, '휴식 중지', '세트를 체크하면 휴식이 시작됨');
+  assert.equal(go().textContent, '휴식 건너뛰기', '세트를 체크하면 휴식이 시작됨');
   go().click(); // 중지
   setTo(row, 1); // 되돌리기
   assert.equal(go().textContent, '휴식 시작', '되돌릴 때는 시작하지 않음');
@@ -211,7 +211,7 @@ test('오늘+타이머: 큰 완료 버튼으로 종목을 마치면 휴식이 �
   assert.equal(go().textContent, '휴식 시작');
 
   complete(checks[0]); // 세트 번호 대신 큰 초록색 완료 버튼
-  assert.equal(go().textContent, '휴식 중지', '큰 완료 버튼에서도 휴식을 자동 시작');
+  assert.equal(go().textContent, '휴식 건너뛰기', '큰 완료 버튼에서도 휴식을 자동 시작');
   mock.timers.tick(10_000);
   assert.equal(time(), '0:50');
   complete(checks[1]);
@@ -236,7 +236,7 @@ test('오늘+타이머: 큰 완료 버튼의 해제·수동 모드·과거 날�
   const checks = [...root.querySelectorAll('.row [data-f="check"]')];
 
   complete(checks[0]);
-  assert.equal(go().textContent, '휴식 중지');
+  assert.equal(go().textContent, '휴식 건너뛰기');
   go().click(); // 수동 중지
   complete(checks[0]); // 완료 해제
   assert.equal(go().textContent, '휴식 시작', '완료 해제 시에는 자동 시작하지 않음');
@@ -272,7 +272,7 @@ test('오늘+타이머: 오늘 체크를 모두 되돌리면 쉬는 중이던 �
   setTo(row, 2);
   mock.timers.tick(10_000);
   setTo(row, 1); // 한 칸만 되돌림: 1세트는 남음
-  assert.equal(go().textContent, '휴식 중지', '일부만 되돌리면 휴식은 계속');
+  assert.equal(go().textContent, '휴식 건너뛰기', '일부만 되돌리면 휴식은 계속');
   setTo(row, 0); // 체크가 하나도 없음
   assert.equal(go().textContent, '휴식 시작', '모두 되돌리면 휴식이 멈춤');
   assert.equal(time(), '0:30', '멈추면 정한 시간으로 돌아감');
@@ -295,7 +295,7 @@ test('오늘+타이머: 모든 운동을 마치면 쉬는 중이던 휴식도 �
   const last = rows.at(-1);
   for (const r of rows.slice(0, -1)) complete(r); // 앞 종목은 끝까지 완료
   setTo(last, 2); // 마지막 종목은 마지막 세트 전까지
-  assert.equal(go().textContent, '휴식 중지', '세트 사이에는 쉬는 중');
+  assert.equal(go().textContent, '휴식 건너뛰기', '세트 사이에는 쉬는 중');
   setTo(last, 3); // 마지막 세트로 모두 완료
   assert.equal(go().textContent, '휴식 시작', '더 쉴 세트가 없으니 휴식이 멈춤');
   mock.timers.tick(70_000);
@@ -359,10 +359,10 @@ test('오늘+타이머: 한 종목을 다 마치면 다음 종목이 펼쳐지�
   go().click();
   for (let i = 0; i < 20 && !rows[0].classList.contains('done'); i++) {
     check.click();
-    if (go().textContent === '휴식 중지' && !rows[0].classList.contains('done')) go().click();
+    if (go().textContent === '휴식 건너뛰기' && !rows[0].classList.contains('done')) go().click();
   }
   assert.equal(rows[0].classList.contains('done'), true);
-  assert.equal(go().textContent, '휴식 중지', '종목을 마치면 휴식 시작');
+  assert.equal(go().textContent, '휴식 건너뛰기', '종목을 마치면 휴식 시작');
   assert.equal(time(), '1:00', '종목 사이는 1분');
   assert.equal(timerRoot.querySelector('#timerBar').classList.contains('between'), true);
   assert.equal(rows[1].classList.contains('current'), true, '다음 종목이 지금 할 종목으로 펼쳐짐');

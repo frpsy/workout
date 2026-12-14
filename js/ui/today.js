@@ -22,6 +22,13 @@ import { ONBOARD_KEY, onboardOpen, openOnboard } from './onboard.js';
 const PROGRAM_NOTE_KEY = 'workout-check:program-note';
 const ROUTINE_NOTE_KEY = 'workout-check:routine-note'; // ‘내 루틴’ 안내를 닫았는지
 const REVIEW_KEY = 'workout-check:review'; // 월요일 ‘지난주 돌아보기’를 확인한 주(월요일 날짜)
+/** 이름 뒤 조사 ‘로/으로’: 받침이 없거나 ㄹ 받침이면 ‘로’ */
+const ro = (name) => {
+  const c = name.trim().slice(-1).charCodeAt(0) - 0xac00;
+  if (c < 0 || c > 11171) return '(으)로';
+  const jong = c % 28;
+  return jong === 0 || jong === 8 ? '로' : '으로';
+};
 const STRETCH_ICON = `<span class="stretch-mark material-stack">${icon('circle', 22)}${icon('check', 15, 'tick')}</span>`;
 
 export function mountToday(root, store) {
@@ -39,7 +46,7 @@ export function mountToday(root, store) {
         <h1 class="brand-date" id="dateLabel" tabindex="-1"></h1>
       </div>
       <div class="subhead" id="subhead">
-        <button type="button" class="sub-back" id="subBack">${icon('back', 22)}<span>오늘</span></button>
+        <button type="button" class="sub-back" id="subBack">${icon('back', 22)}<span>운동</span></button>
         <h2 class="sub-title" id="subTitle" tabindex="-1"></h2>
         <span class="sub-stat" id="subStat"></span>
       </div>
@@ -53,7 +60,7 @@ export function mountToday(root, store) {
           <span class="wtime" id="wTime" aria-live="off"></span>
         </div>
         <div class="work">
-          <button type="button" class="wsec" id="wPause" hidden>중지</button>
+          <button type="button" class="wsec" id="wPause" hidden>일시정지</button>
           <button type="button" class="wbtn" id="wBtn">${icon('play', 18)}운동 시작</button>
 
           <button type="button" class="wsec wcancel" id="wCancel" hidden aria-label="지금 재는 시간만 기록하지 않고 초기화">초기화</button>
@@ -88,7 +95,7 @@ export function mountToday(root, store) {
       <div class="back program-note" id="routineNote" hidden>
         <span>내 루틴: 월~토 근력, 일요일은 회복</span>
         <span>
-          <button type="button" class="link" id="routineGo">맞추기</button>
+          <button type="button" class="link" id="routineGo">적용</button>
           <button type="button" class="link" id="routineLater">닫기</button>
         </span>
       </div>
@@ -115,7 +122,7 @@ export function mountToday(root, store) {
     <button type="button" class="stretch" id="stretchPre" data-kind="pre" aria-pressed="false">${STRETCH_ICON}<span>운동 전 스트레칭</span></button>
     <section aria-label="운동 체크" class="rows" id="rows"></section>
     <button type="button" class="stretch" id="stretchPost" data-kind="post" aria-pressed="false">${STRETCH_ICON}<span>운동 후 스트레칭</span></button>
-    <button type="button" class="finish" id="strFinish" hidden>${icon('check', 20)}<span>근력 끝 · 오늘 화면으로</span></button>
+    <button type="button" class="finish" id="strFinish" hidden>${icon('check', 20)}<span>근력 마치기</span></button>
     <span class="sr" id="nextNote" role="status"></span>`;
 
   mountSoundButton($('#sndQuick', root)); // 효과음 켜기/끄기: 운동 중에 설정 탭에 가지 않고 바로
@@ -128,7 +135,7 @@ export function mountToday(root, store) {
     render(store.state);
   });
 
-  // 내 루틴 안내: ‘맞추기’는 쉬는 요일을 내 루틴으로 바꿔 저장(운동 목록은 그대로), ‘닫기’는 다시 띄우지 않음
+  // 내 루틴 안내: ‘적용’은 쉬는 요일을 내 루틴으로 바꿔 저장(운동 목록은 그대로), ‘닫기’는 다시 띄우지 않음
   $('#routineGo', root).addEventListener('click', () => {
     if (!store.state.ready) return;
     writeJson(ROUTINE_NOTE_KEY, { done: true });
@@ -210,9 +217,9 @@ export function mountToday(root, store) {
     const round = days[selected]?.rounds?.length || 0;
     const roundOpen = selected === today && round > 0 && !store.isSessionClosed();
     const names = exs.map((e) => e.name).join(' · ');
-    const strStat = strDone ? `${icon('check', 18)}완료` : !strPlanned && !started ? (recPlanned ? '회복 날' : '쉬는 날') : `<b>${done}</b>/${total}`;
+    const strStat = strDone ? `${icon('check', 18)}완료` : !strPlanned && !started ? (recPlanned ? '회복하는 날' : '쉬는 날') : `<b>${done}</b>/${total}`;
     // 내 루틴처럼 요일마다 시각을 정해 둔 프로그램이면 그 시각을 앞에(‘11:30 · 푸시업 · 풀업 · 스쿼트’)
-    const strSub = roundOpen ? `${round + 1}회차 하는 중 · ${done}/${total}` : strPlanned || started ? `${plan.time && strPlanned && !strDone ? `${plan.time} · ` : ''}${names || '운동을 설정에서 넣어 주세요'}` : recPlanned ? '오늘은 회복하는 날이에요' : '오늘은 쉬어도 좋아요';
+    const strSub = roundOpen ? `${round + 1}회차 하는 중 · ${done}/${total}` : strPlanned || started ? `${plan.time && strPlanned && !strDone ? `${plan.time} · ` : ''}${names || '설정 탭에서 운동을 추가해 주세요'}` : recPlanned ? '오늘은 회복하는 날이에요' : '오늘은 쉬어도 좋아요';
     const pct = total ? Math.round(((strDone ? total : done) / total) * 100) : 0;
     const again = selected === today && strDone ? '<span class="hc-again">＋ 한 번 더</span>' : ''; // 끝난 카드: 누르면 그 화면에서 이어서
     const off = !strPlanned && !started && !strDone;
@@ -244,7 +251,7 @@ export function mountToday(root, store) {
     const yMissed = program && y >= config.startDate && planOn(config, y).strength && !isComplete(days[y], exs, y);
     const nudge = $('#todoNudge', root);
     nudge.hidden = !(selected === today && strPlanned && yMissed && !started);
-    nudge.textContent = '어제는 쉬었어요. 두 번 연속 쉬지 않도록 오늘은 짧게라도 해 봐요.';
+    nudge.textContent = '어제는 쉬었으니 오늘은 짧게라도 해 봐요.';
     // 바쁜 날(2분 규칙): 근력은 종목마다 1세트면 그날 할 일을 한 것으로. 다 했으면 숨김
     const mini = !!days[selected]?.mini;
     const miniBox = $('#todoMini', root);
@@ -281,7 +288,7 @@ export function mountToday(root, store) {
     if (!show) return;
     const h = weekHabit(days, lastSun, config, exs, { wholeWeek: true });
     const good = h.rate !== null && h.rate >= 80;
-    $('#reviewText', root).innerHTML = `<b>지난주</b> 근력 ${h.strengthDone}/${h.strengthPlanned}회${h.rate !== null ? ` · 계획의 ${h.rate}%` : ''}<br><span>${good ? '잘 지켰어요. 이번 주도 이 흐름으로 가요.' : '괜찮아요. 이번 주는 바쁜 날 버튼으로라도 이어 가요.'}</span>`;
+    $('#reviewText', root).innerHTML = `<b>지난주</b> 근력 ${h.strengthDone}/${h.strengthPlanned}회${h.rate !== null ? ` · 계획의 ${h.rate}%` : ''}<br><span>${good ? '잘 지켰어요. 이번 주도 이 흐름으로 가요.' : '괜찮아요. 이번 주는 ‘1세트만 하기’로라도 이어 가요.'}</span>`;
   }
 
   /* ---------- 초 단위 운동 스톱워치 (한 번에 한 종목) ---------- */
@@ -352,7 +359,7 @@ export function mountToday(root, store) {
             haptic();
             render(store.state);
             const next = rows.get(id);
-            $('#nextNote', root).textContent = `${next.ex.name}(으)로 바꿨어요`;
+            $('#nextNote', root).textContent = `${next.ex.name}${ro(next.ex.name)} 바꿨어요`;
             next.check.focus({ preventScroll: true });
           });
         },
@@ -384,7 +391,7 @@ export function mountToday(root, store) {
       box.appendChild(r.el);
       rows.set(ex.id, r);
     }
-    if (!exs.length) box.innerHTML = '<p class="empty">사용 중인 운동이 없습니다. 아래 운동 설정에서 추가해 주세요.</p>';
+    if (!exs.length) box.innerHTML = '<p class="empty">운동이 없어요. 설정 탭에서 추가해 주세요.</p>';
   }
 
   function reorderRows(exs) {
@@ -461,7 +468,7 @@ export function mountToday(root, store) {
 
     $('#weekLabel', root).innerHTML =
       w >= 0
-        ? `<span>${w + 1}주차 · ${dayNo}일째</span>${rec ? '<span class="tag">회복주</span>' : ''}`
+        ? `<span>${w + 1}주차 · ${dayNo}일째</span>${rec ? '<span class="tag">회복 주간</span>' : ''}`
         : `<span>시작 ${-dayNo + 1}일 전</span>`;
     $('#dateLabel', root).textContent = `${labelMD(selected)} ${dowName(selected)}요일`;
 
@@ -526,11 +533,11 @@ export function mountToday(root, store) {
     const routineOff = !state.ready || config.program === 'mine' || selected !== today || !!readJson(ROUTINE_NOTE_KEY).done || !$('#loginNote', root).hidden || onboardOpen();
     $('#routineNote', root).hidden = routineOff;
     $('#programNote', root).hidden = !routineOff || !state.ready || !!config.program || selected !== today || (snooze && today < snooze) || !$('#loginNote', root).hidden;
-    recNote.textContent = `이번 주는 목표를 ${Math.round(config.plan.recoveryRatio * 100)}%로 줄인 회복주입니다.`;
+    recNote.textContent = `이번 주는 목표를 ${Math.round(config.plan.recoveryRatio * 100)}%로 줄인 회복 주간이에요.`;
 
     const off = selected !== today;
     $('#back', root).hidden = !off;
-    if (off) $('#backText', root).textContent = `${labelMD(selected)} 기록을 고치는 중입니다`;
+    if (off) $('#backText', root).textContent = `${labelMD(selected)} 기록을 수정하는 중이에요`;
 
     // 오늘 난이도 3단계
     const level = (state.days[selected] && state.days[selected].level) || 'normal';

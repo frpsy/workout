@@ -191,7 +191,7 @@ export function mountJournal(root, store) {
     feel.placeholder = `${day} 운동은 어땠나요?`;
     thanks.placeholder = `${day} 감사했던 일 하나`;
     $('#jView span', root).textContent = date === state.today ? '오늘의 마무리를 썼어요' : '그날의 마무리를 썼어요';
-    $('#jView', root).setAttribute('aria-label', `${date === state.today ? '오늘' : '그날'}의 마무리 고치기`);
+    $('#jView', root).setAttribute('aria-label', `${date === state.today ? '오늘' : '그날'}의 마무리 수정`);
     const has = filled(note);
     const mode = editing ? 'form' : has ? 'view' : 'closed'; // 아직 안 썼으면 접힌 한 줄로 시작
     box.dataset.mode = mode;

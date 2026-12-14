@@ -580,7 +580,7 @@ test('오늘: 어제 계획을 모두 놓쳤으면 ‘두 번 연속 쉬지 않�
   const { store, root } = setup(today, { config: { startDate: addDays(todayStr(), -10), restDays: [], program: 'balance' } });
   const nudge = root.querySelector('#todoNudge');
   assert.equal(nudge.hidden, false);
-  assert.match(nudge.textContent, /두 번 연속 쉬지 않도록 오늘은 짧게라도/);
+  assert.match(nudge.textContent, /어제는 쉬었으니 오늘은 짧게라도/);
   assert.match(root.querySelector('.hcard.str .hc-stat').textContent, /0\/3/);
   root.querySelector('.row [data-f="check"]').click();
   assert.equal(nudge.hidden, true);

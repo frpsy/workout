@@ -57,8 +57,8 @@ export function createLocalAdapter() {
     kind: 'local',
     synced: false,
     label: available
-      ? '이 브라우저에만 저장됩니다. Google로 로그인하면 계정에 저장되어 다른 기기에서도 볼 수 있습니다.'
-      : '이 브라우저는 저장을 막고 있어 새로고침하면 기록이 사라집니다.',
+      ? '이 브라우저에만 저장돼요. Google로 로그인하면 계정에 저장되어 다른 기기에서도 볼 수 있어요.'
+      : '이 브라우저는 저장을 막고 있어서 새로고침하면 기록이 사라져요.',
 
     subscribe({ onConfig, onDays }) {
       onConfig(data.config);

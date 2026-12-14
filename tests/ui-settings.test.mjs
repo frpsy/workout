@@ -132,7 +132,7 @@ test('설정 맨 아래에 앱 판 표시: 배포판은 커밋 번호와 배포 
 
 test('설정: 로그인·로그아웃 실패 문구가 서로 다름(로그아웃 실패에 팝업 차단 안내가 뜨지 않음)', async () => {
   const boom = async () => { throw new Error('x'); };
-  for (const [account, want, notWant] of [[{ signIn: boom }, /로그인하지 못했습니다/, /로그아웃/], [{ email: 'a@b.c', signOut: boom }, /로그아웃하지 못했습니다/, /팝업/]]) {
+  for (const [account, want, notWant] of [[{ signIn: boom }, /로그인하지 못했어요/, /로그아웃/], [{ email: 'a@b.c', signOut: boom }, /로그아웃하지 못했어요/, /팝업/]]) {
     document.body.innerHTML = '<div id="settings"></div>';
     const store = createStore({ ...adapter(), account });
     const root = document.getElementById('settings');
@@ -175,7 +175,7 @@ test('설정: 운동 시간 기록을 날짜별로 보여 주고, 지우기는 �
   const store = createStore(ad);
   const root = document.getElementById('settings');
   store.subscribe(mountSettings(root, store));
-  assert.match(root.querySelector('#timeList').textContent, /기록된 운동 시간이 없습니다/);
+  assert.match(root.querySelector('#timeList').textContent, /기록된 운동 시간이 없어요/);
 
   store.actions.toggle('push');
   store.actions.addWorkSec(todayStr(), 90, { s: 1, e: 91_000 });
@@ -185,17 +185,17 @@ test('설정: 운동 시간 기록을 날짜별로 보여 주고, 지우기는 �
 
   const btn = () => root.querySelector('.timeitem [data-act="del"]');
   btn().click();
-  assert.equal(btn().textContent, '한 번 더');
+  assert.equal(btn().textContent, '삭제 확인');
   assert.equal(store.state.days[todayStr()].workSec, 120, '한 번 눌러서는 지우지 않음');
   mock.timers.tick(3_100);
-  assert.equal(btn().textContent, '지우기', '3초 안에 다시 누르지 않으면 원래대로');
+  assert.equal(btn().textContent, '삭제', '3초 안에 다시 누르지 않으면 원래대로');
 
   btn().click();
   btn().click();
   assert.equal(store.state.days[todayStr()].workSec, undefined, '두 번 누르면 그날 운동 시간이 지워짐');
   assert.equal(store.state.days[todayStr()].sessions, undefined);
   assert.ok(store.state.days[todayStr()].entries.push, '세트 체크 기록은 남음');
-  assert.match(root.querySelector('#timeList').textContent, /기록된 운동 시간이 없습니다/);
+  assert.match(root.querySelector('#timeList').textContent, /기록된 운동 시간이 없어요/);
   store.actions.flushAll();
 });
 
