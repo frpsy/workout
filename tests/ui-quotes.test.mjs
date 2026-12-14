@@ -1,16 +1,17 @@
-// 명언: 100개 명언 데이터, 하루 탭의 오늘의 문장, 출처별로 보는 명언 탭
+// 명언: 200개 명언 데이터, 하루 탭의 오늘의 문장(한 줄 → 겹쳐 펼침), 찾기·저장·넘겨 보기가 있는 명언 탭
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { tick } from './helpers/ui-env.mjs';
-import { citeOf, pickQuote, QUOTES, SOURCES } from '../js/quotes.js';
+import { citeOf, favIds, matchQuote, pickQuote, QUOTES, shareText, SOURCES, toggleFav } from '../js/quotes.js';
 import { mountDailyQuote, mountQuotes } from '../js/ui/quotes.js';
 
-test('명언 100개: 여섯 출처에 고르게(노자·장자·불교·세네카 17, 마르쿠스·에크하르트 16)', () => {
-  assert.equal(QUOTES.length, 100);
+test('명언 200개: 여섯 출처에 고르게(노자·장자·불교·세네카 34, 마르쿠스 33, 에크하르트 31)', () => {
+  assert.equal(QUOTES.length, 200);
   const count = Object.fromEntries(SOURCES.map((s) => [s.id, QUOTES.filter((v) => v.src === s.id).length]));
-  assert.deepEqual(count, { laozi: 17, zhuangzi: 17, buddha: 17, seneca: 17, marcus: 16, eckhart: 16 });
-  assert.deepEqual(QUOTES.map((v) => v.id), Array.from({ length: 100 }, (_, i) => i + 1), '번호는 1부터 차례로');
+  assert.deepEqual(count, { laozi: 34, zhuangzi: 34, buddha: 34, seneca: 34, marcus: 33, eckhart: 31 });
+  assert.deepEqual(QUOTES.map((v) => v.id), Array.from({ length: 200 }, (_, i) => i + 1), '번호는 1부터 차례로');
+  for (const s of SOURCES) assert.ok(s.who && s.about, `${s.id}: 인물 소개`);
 });
 
 test('명언마다 원전 위치가 있고, 같은 문장이 두 번 나오지 않음', () => {
@@ -29,41 +30,158 @@ test('무작위로 고르되 바로 전에 본 명언은 피함', () => {
   assert.equal(first.id, 1);
   const again = pickQuote({ random: () => 0 });
   assert.equal(again.id, 2, '방금 본 1번은 건너뜀');
-  assert.equal(pickQuote({ random: () => 0.9999 }).id, 100);
+  assert.equal(pickQuote({ random: () => 0.9999 }).id, 200);
 });
 
-test('하루 탭 오늘의 문장: 한 문장과 출처를 보여 주고, 다른 문장·명언 모두 보기', async () => {
+test('저장·찾기·복사 글: 저장은 이 브라우저에, 찾기는 띄어쓰기 무시', () => {
+  assert.equal(favIds().size, 0);
+  assert.equal(toggleFav(3), true);
+  assert.equal(toggleFav(5), true);
+  assert.deepEqual([...favIds()], [3, 5]);
+  assert.equal(toggleFav(3), false);
+  assert.deepEqual([...favIds()], [5]);
+  const q33 = QUOTES[2];
+  assert.ok(matchQuote(q33, '자기를 아는'));
+  assert.ok(matchQuote(q33, '자기를아는'), '띄어쓰기 무시');
+  assert.ok(matchQuote(q33, '도덕경'), '책 이름');
+  assert.ok(matchQuote(q33, '33장'), '원전 위치');
+  assert.ok(!matchQuote(q33, '세네카'));
+  assert.equal(shareText(q33), `${q33.text}\n— 노자 『도덕경』 33장`);
+});
+
+test('하루 탭 오늘의 문장: 평소 한 줄, 누르면 위에 겹쳐 펼치고 바깥·Esc·다시 누르면 접힘', async () => {
   const el = document.createElement('section');
   document.body.append(el);
   const seq = [0.5, 0.1];
   const card = mountDailyQuote(el, { random: () => seq.shift() ?? 0 });
   const first = card.current;
+  const peek = el.querySelector('#qtPeek');
+  const pop = el.querySelector('#qtPop');
+  assert.equal(el.querySelector('#qtLine').textContent, first.text, '접힌 줄에도 같은 문장(넘치면 CSS가 말줄임)');
+  assert.equal(pop.hidden, true);
+  assert.equal(peek.getAttribute('aria-expanded'), 'false');
+  assert.equal(peek.getAttribute('aria-controls'), 'qtPop');
+
+  peek.click();
+  assert.equal(pop.hidden, false);
+  assert.equal(peek.getAttribute('aria-expanded'), 'true');
+  assert.ok(el.classList.contains('open'));
+  assert.equal(document.activeElement, pop, '펼치면 펼친 카드로 초점');
   assert.equal(el.querySelector('#qtText').textContent, first.text);
   assert.equal(el.querySelector('#qtCite').textContent, citeOf(first));
+
   el.querySelector('#qtNext').click();
   assert.notEqual(card.current.id, first.id);
+  assert.equal(pop.hidden, false, '다른 문장을 봐도 펼친 채');
+  assert.equal(el.querySelector('#qtLine').textContent, card.current.text);
+
+  const fav = el.querySelector('#qtFav');
+  let told = null;
+  document.addEventListener('workout:quote-fav', (ev) => { told = ev.detail; }, { once: true });
+  fav.click();
+  assert.equal(fav.getAttribute('aria-pressed'), 'true');
+  assert.equal(fav.textContent.trim(), '저장됨');
+  assert.ok(favIds().has(card.current.id));
+  assert.deepEqual(told, { id: card.current.id, on: true });
+
+  el.querySelector('#qtText').click();
+  assert.equal(pop.hidden, true, '펼친 문장을 다시 누르면 접힘');
+  assert.equal(document.activeElement, peek, '접으면 초점이 제자리로');
+
+  peek.click();
+  el.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(pop.hidden, true, 'Esc로 접힘');
+
+  peek.click();
+  const outside = document.createElement('div');
+  document.body.append(outside);
+  outside.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+  assert.equal(pop.hidden, true, '바깥을 누르면 접힘');
+
+  peek.click();
+  peek.click();
+  assert.equal(pop.hidden, true, '한 줄을 다시 눌러도 접힘');
+
+  peek.click();
   let asked = null;
   document.addEventListener('workout:goto-tab', (ev) => { asked = ev.detail; }, { once: true });
   el.querySelector('#qtAll').click();
   await tick();
   assert.equal(asked, 'quotes');
+  assert.equal(pop.hidden, true, '명언 탭으로 가면서 접힘');
   el.remove();
+  outside.remove();
 });
 
-test('명언 탭: 출처마다 묶어 100개 전부, 출처를 고르면 그 출처만', () => {
+test('명언 탭: 출처마다 묶어 200개, 출처·저장 고르기와 찾기', () => {
   const root = document.createElement('div');
-  mountQuotes(root);
-  assert.equal(root.querySelectorAll('.qt-item').length, 100);
+  document.body.append(root);
+  mountQuotes(root, { random: () => 0 });
+  const visible = () => [...root.querySelectorAll('.qt-item')].filter((li) => !li.hidden);
+  assert.equal(root.querySelectorAll('.qt-item').length, 200);
+  assert.equal(visible().length, 200);
   assert.equal(root.querySelectorAll('.qt-src').length, 6);
+  assert.equal(root.querySelector('#qtCount').textContent, '모두 200개');
   const chip = (id) => root.querySelector(`.qt-filter button[data-src="${id}"]`);
   assert.equal(chip('all').getAttribute('aria-pressed'), 'true');
-  assert.match(chip('eckhart').textContent, /마이스터 에크하르트\s*16/);
+  assert.match(chip('eckhart').textContent, /마이스터 에크하르트\s*31/);
+  assert.match(chip('fav').textContent, /저장\s*0/);
+  assert.ok(root.querySelector('.qt-who'), '출처마다 인물 소개 한 줄');
+
   chip('seneca').click();
   const shown = [...root.querySelectorAll('.qt-src')].filter((s) => !s.hidden);
   assert.deepEqual(shown.map((s) => s.dataset.src), ['seneca']);
+  assert.equal(visible().length, 34);
   assert.equal(chip('seneca').getAttribute('aria-pressed'), 'true');
+  assert.equal(QUOTES.find((v) => v.id === Number(root.dataset.deck)).src, 'seneca', '넘겨 보기도 고른 출처에서');
+
   chip('all').click();
-  assert.equal([...root.querySelectorAll('.qt-src')].filter((s) => !s.hidden).length, 6);
+  const search = root.querySelector('#qtQ');
+  search.value = '물';
+  search.dispatchEvent(new window.Event('input'));
+  assert.ok(visible().length > 0 && visible().length < 200);
+  for (const li of visible()) assert.match(li.textContent, /물/);
+  search.value = '없는낱말없는낱말';
+  search.dispatchEvent(new window.Event('input'));
+  assert.equal(visible().length, 0);
+  assert.equal(root.querySelector('#qtEmpty').hidden, false);
+  search.value = '';
+  search.dispatchEvent(new window.Event('input'));
+
+  const li = root.querySelector('.qt-item[data-id="7"]');
+  li.querySelector('[data-act="fav"]').click();
+  assert.equal(li.querySelector('[data-act="fav"]').getAttribute('aria-pressed'), 'true');
+  assert.match(chip('fav').textContent, /저장\s*1/);
+  chip('fav').click();
+  assert.deepEqual(visible().map((x) => x.dataset.id), ['7']);
+  assert.equal(root.dataset.deck, '7');
+  li.querySelector('[data-act="fav"]').click();
+  assert.equal(visible().length, 0);
+  assert.match(root.querySelector('#qtEmpty').textContent, /하트/);
+  root.remove();
+});
+
+test('명언 탭 넘겨 보기: 다음은 새 문장, 이전은 지나온 문장, 하루 탭에서 저장하면 맞춰짐', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const seq = [0, 0.5, 0.9];
+  mountQuotes(root, { random: () => seq.shift() ?? 0.3 });
+  const prev = root.querySelector('#qdPrev');
+  const a = root.dataset.deck;
+  assert.equal(prev.disabled, true);
+  root.querySelector('#qdNext').click();
+  const b = root.dataset.deck;
+  assert.notEqual(a, b);
+  assert.equal(prev.disabled, false);
+  prev.click();
+  assert.equal(root.dataset.deck, a);
+  root.querySelector('#qdNext').click();
+  assert.equal(root.dataset.deck, b, '되돌아간 뒤 다음은 지나온 문장으로');
+  toggleFav(Number(b));
+  document.dispatchEvent(new window.CustomEvent('workout:quote-fav', { detail: { id: Number(b), on: true } }));
+  assert.equal(root.querySelector('#qdFav').getAttribute('aria-pressed'), 'true');
+  assert.equal(root.querySelector(`.qt-item[data-id="${b}"] [data-act="fav"]`).getAttribute('aria-pressed'), 'true');
+  root.remove();
 });
 
 test('화면 구성: 명언 탭은 기록과 설정 사이, 하루 탭 머리 아래에 오늘의 문장 자리', () => {
