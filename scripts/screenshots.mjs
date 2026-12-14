@@ -34,6 +34,7 @@ const SCENES = [
   { name: 'today-noted', hash: '', view: 'normal', allDone: true, noted: true }, // 마무리를 다 쓴 뒤(한 줄)
   { name: 'today-writing', hash: '', view: 'normal', allDone: true, noted: true, clicks: ['#jView'] }, // 마무리를 쓰는 중(펼친 칸)
   { name: 'record', hash: '#record', view: 'normal' },
+  { name: 'quotes', hash: '#quotes', view: 'normal' },
   { name: 'settings', hash: '#settings', view: 'normal' },
   { name: 'today-running', hash: '', view: 'normal', clicks: ['#wBtn', '#tGo'] }, // 운동 중·휴식 타이머 실행
   { name: 'today-paused', hash: '', view: 'normal', clicks: ['#wBtn', '#wPause'] },

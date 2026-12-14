@@ -32,6 +32,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <h1 class="page-title" id="routineTitle">오늘 하루</h1>
       <p class="rt-date" id="rtDate"></p>
     </header>
+    <section class="qt-card" id="rtQuote" aria-label="오늘의 문장"></section>
     <section class="rt-now" id="rtNow" aria-live="polite"></section>
     <div class="rt-progress" id="rtProgress"></div>
     <ol class="rt-list" id="rtList" aria-label="오늘 시간표"></ol>

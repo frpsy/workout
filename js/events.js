@@ -3,7 +3,7 @@
 //   allDone         오늘 운동을 모두 마침 (today → 운동시간 종료·휴식 정지)
 //   ended           ■ 운동 종료를 누름 (workbar → 휴식 정지)
 //   progressCleared 오늘 체크를 모두 되돌림 (workbar → 휴식 정지)
-//   gotoTab         탭 이동 요청, detail: 'routine' | 'today' | 'record' | 'settings'
+//   gotoTab         탭 이동 요청, detail: 'routine' | 'today' | 'record' | 'quotes' | 'settings'
 
 export const EV = {
   setChecked: 'workout:set-checked',

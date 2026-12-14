@@ -1591,6 +1591,28 @@ tr.cur td { background: var(--accent-soft); }
 .rt-day.today .rt-ring { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-soft); }
 .rt-day.future { opacity: 0.55; }
 .rt-identity { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
+/* 오늘의 문장(하루 탭 위쪽): 조용한 카드에 한 문장. 출처는 작게, 버튼은 글자 링크 */
+.qt-card { display: grid; gap: var(--gap-xs); padding: var(--gap-md) 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.qt-k { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--accent); }
+.qt-text { margin: 0; font-size: var(--fs-base); line-height: 1.6; color: var(--fg); word-break: keep-all; overflow-wrap: anywhere; }
+.qt-cite { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+.qt-acts { display: flex; flex-wrap: wrap; gap: 16px; }
+.qt-acts .link { padding: 8px 0; } /* 글자 왼쪽을 카드 글과 맞춤 */
+/* 명언 탭: 출처 고르기와 출처마다 묶은 목록 */
+.qt-intro { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
+.qt-filter { display: flex; flex-wrap: wrap; gap: var(--gap-sm); }
+.qt-filter .chip { font-family: var(--font-body); }
+.qt-n { font-family: var(--font-num); opacity: 0.75; }
+.qt-src { display: grid; gap: var(--gap-sm); }
+.qt-src[hidden] { display: none; }
+.qt-src-h { margin: 0; font-size: var(--fs-lg); font-weight: 700; }
+.qt-book { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+.qt-about { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
+.qt-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.qt-item { display: grid; gap: 2px; padding: 12px 16px; }
+.qt-item + .qt-item { border-top: 1px solid var(--line); }
+.qt-item p { margin: 0; font-size: var(--fs-base); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.qt-item small { font-size: var(--fs-xs); color: var(--muted); }
 .rt-editbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--gap-xs); }
 .rt-editor { display: flex; flex-direction: column; gap: var(--gap-md); }
 .rt-editor .sgh { margin-top: 0; }
@@ -1600,7 +1622,7 @@ tr.cur td { background: var(--accent-soft); }
 .rt-ed input[type="text"] { grid-column: 1 / -1; width: 100%; } /* 할 일·메모·신호·함께·2분 버전 */
 .rt-ed .icon.danger { margin-left: 0; height: 44px; }
 
-/* ── 아래 탭 막대 (하루 / 운동 / 기록 / 설정): M3 navigation bar. 화면 아래 끝에 붙고, 고른 탭은 아이콘 뒤 64×32 알약(active indicator) ── */
+/* ── 아래 탭 막대 (하루 / 운동 / 기록 / 명언 / 설정): M3 navigation bar. 화면 아래 끝에 붙고, 고른 탭은 아이콘 뒤 64×32 알약(active indicator) ── */
 .tabbar {
   position: fixed;
   left: 0;
@@ -1655,7 +1677,7 @@ tr.cur td { background: var(--accent-soft); }
   will-change: transform;
 }
 /* 스크롤 연동 애니메이션을 지원하면 막대를 브라우저가 스크롤과 같은 단계에서 직접 움직임(손가락과 어긋남·끊김 없음).
-   세 버튼 가운데 위치(--ind-0~2)는 tabs.js가 재서 넣고, 지원하지 않으면 tabs.js가 scroll 이벤트로 옮김 */
+   다섯 버튼 가운데 위치(--ind-0~4)는 tabs.js가 재서 넣고, 지원하지 않으면 tabs.js가 scroll 이벤트로 옮김 */
 @supports (animation-timeline: --a) and (timeline-scope: --a) {
   body { timeline-scope: --pager; }
   .pager { scroll-timeline: --pager x; }
@@ -1663,9 +1685,10 @@ tr.cur td { background: var(--accent-soft); }
 }
 @keyframes tab-ind {
   from { transform: translate3d(var(--ind-0, 0px), 0, 0); }
-  33.333% { transform: translate3d(var(--ind-1, 0px), 0, 0); }
-  66.667% { transform: translate3d(var(--ind-2, 0px), 0, 0); }
-  to { transform: translate3d(var(--ind-3, 0px), 0, 0); }
+  25% { transform: translate3d(var(--ind-1, 0px), 0, 0); }
+  50% { transform: translate3d(var(--ind-2, 0px), 0, 0); }
+  75% { transform: translate3d(var(--ind-3, 0px), 0, 0); }
+  to { transform: translate3d(var(--ind-4, 0px), 0, 0); }
 }
 
 /* ── 시작 화면: 아이콘과 이름(글꼴 없이 그린 SVG라 바뀌어 보이지 않음)이 가운데 떠오르고, 준비되면 투명해지며 앱이 드러남 ── */
