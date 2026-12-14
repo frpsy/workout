@@ -1570,7 +1570,9 @@ tr.cur td { background: var(--accent-soft); }
 .k-move { --k: var(--run); --k-soft: var(--run-soft); --k-tint: var(--run-tint); } /* 운동: 초록 */
 .k-rest { --k: var(--muted); --k-soft: var(--fill); --k-tint: var(--nav); } /* 저녁 마무리·잠: 차분한 회색 */
 .rt-head { display: grid; gap: 2px; }
+.rt-head .brandline { margin-bottom: var(--gap); }
 .rt-head .page-title { margin: 0; }
+.rt-date { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .rt-now { display: grid; gap: var(--gap-sm); padding: var(--gap-lg) 16px 16px; border-radius: var(--r-card); background: var(--k-tint); }
 .rt-label { margin: 0; display: flex; align-items: baseline; gap: var(--gap-sm); font-size: var(--fs-sm); font-weight: 700; color: var(--k); }
 .rt-when { font-family: var(--font-num); font-weight: 500; color: var(--muted); }
@@ -1607,6 +1609,19 @@ tr.cur td { background: var(--accent-soft); }
 .rt-item.done .rt-body b, .rt-item.past .rt-body b { color: var(--muted); font-weight: 500; }
 .rt-item.now .rt-row { background: var(--k-tint); }
 .rt-item.now .rt-time { color: var(--k); font-weight: 700; }
+.rt-week { display: grid; gap: var(--gap); padding: var(--gap-md) 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.rt-week-h { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.rt-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--gap-xs); text-align: center; }
+.rt-day { display: grid; justify-items: center; gap: 4px; }
+/* 고리: 한 만큼 파랑으로 채우고 가운데에 한 개수 */
+.rt-ring { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--fill) 0); }
+.rt-ring::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); }
+.rt-ring b { position: relative; font-family: var(--font-num); font-size: var(--fs-xs); font-weight: 700; color: var(--fg); }
+.rt-day.full .rt-ring::before { background: var(--accent-soft); }
+.rt-dow { font-size: var(--fs-xs); color: var(--muted); }
+.rt-day.today .rt-dow { color: var(--accent); font-weight: 700; }
+.rt-day.today .rt-ring { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-soft); }
+.rt-day.future { opacity: 0.55; }
 .rt-editbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--gap-xs); }
 .rt-editor { display: flex; flex-direction: column; gap: var(--gap-md); }
 .rt-editor .sgh { margin-top: 0; }

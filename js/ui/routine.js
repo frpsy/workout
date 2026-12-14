@@ -1,7 +1,7 @@
 // 하루 탭: 오늘 시간표를 시간 순으로 보여 주고, 지금 할 일과 다음 할 일을 맨 위에 크게 둡니다.
 // 항목을 누르면 했다고 체크하고(다시 누르면 풀림), ‘루틴 고치기’로 평일·토·일 시간표를 바로 고칩니다.
 
-import { dowName, labelMD } from '../dates.js';
+import { addDays, DOW, dowName, labelMD, mondayOf } from '../dates.js';
 import { EV, emit } from '../events.js';
 import {
   DEFAULT_ROUTINE, inLabel, newRoutineId, normalizeRoutineChecks, normalizeRoutineItem, nowNext,
@@ -21,12 +21,20 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
 
   root.innerHTML = `
     <header class="rt-head">
-      <p class="eyebrow" id="rtDate"></p>
+      <div class="brandline">
+        <img class="brand-symbol" src="icons/icon-192.png" width="32" height="32" alt="">
+        <svg class="brand-name" role="img" aria-label="Repday"><use href="#wordmark"/></svg>
+      </div>
       <h1 class="page-title" id="routineTitle">오늘 하루</h1>
+      <p class="rt-date" id="rtDate"></p>
     </header>
     <section class="rt-now" id="rtNow" aria-live="polite"></section>
     <div class="rt-progress" id="rtProgress"></div>
     <ol class="rt-list" id="rtList" aria-label="오늘 시간표"></ol>
+    <section class="rt-week" aria-labelledby="rtWeekH">
+      <h2 class="rt-week-h" id="rtWeekH">이번 주 루틴</h2>
+      <ol class="rt-days" id="rtWeek"></ol>
+    </section>
     <button type="button" class="btn ghost sm rt-editbtn" id="rtEdit">${icon('edit', 18)}루틴 고치기</button>
     <section class="rt-editor" id="rtEditor" hidden aria-labelledby="rtEdH">
       <h2 class="sgh" id="rtEdH">루틴 고치기</h2>
@@ -49,21 +57,45 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
 
   /* ---------- 보기 ---------- */
 
-  function paint() {
+  /** 그날 시간표와 ‘했음’ 판정. 운동 항목은 그날 달리기를 기록했거나 근력을 다 마쳤으면 저절로 체크 */
+  function dayStatus(date) {
     const { state } = store;
-    const date = state.today;
     const items = routineFor(state.config, date);
     const day = state.days[date];
     const checks = new Set(normalizeRoutineChecks(day?.routine));
-    // 운동 항목은 그날 달리기를 기록했거나 근력을 다 마쳤으면 저절로 체크
     const workedOut = !!day?.run || (store.hasProgress(date) && store.allDone(date));
     const isDone = (v) => checks.has(v.id) || (v.kind === 'move' && workedOut);
+    return { items, checks, workedOut, isDone, done: items.filter(isDone).length };
+  }
+
+  /** 이번 주(월~일) 날마다 루틴을 얼마나 했는지 작은 고리로. 오늘은 테두리, 앞날은 흐리게 */
+  function paintWeek(today) {
+    const mon = mondayOf(today);
+    $('#rtWeek', root).innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(mon, i);
+      const future = date > today;
+      const { items, done } = dayStatus(date);
+      const pct = items.length && !future ? Math.round((done / items.length) * 100) : 0;
+      const say = future ? '아직' : `${done}/${items.length} 완료`;
+      const cls = ['rt-day', date === today ? 'today' : '', future ? 'future' : '', !future && items.length && done === items.length ? 'full' : ''].filter(Boolean).join(' ');
+      return `<li class="${cls}" aria-label="${DOW[(i + 1) % 7]}요일 ${say}">
+        <span class="rt-ring" style="--p:${pct}" aria-hidden="true"><b>${future ? '' : done}</b></span>
+        <span class="rt-dow" aria-hidden="true">${DOW[(i + 1) % 7]}</span>
+      </li>`;
+    }).join('');
+  }
+
+  function paint() {
+    const { state } = store;
+    const date = state.today;
+    const { items, checks, workedOut, isDone } = dayStatus(date);
     const mins = minutesNow(now());
     const { now: cur, next, nextIn } = nowNext(items, mins);
     const doneCount = items.filter(isDone).length;
-    const key = JSON.stringify([date, mins, state.configRev, [...checks], workedOut, items.length]);
+    const key = JSON.stringify([date, mins, state.configRev, [...checks], workedOut, items.length, Array.from({ length: 7 }, (_, i) => state.days[addDays(mondayOf(date), i)] ?? 0)]);
     if (key === lastKey) return;
     lastKey = key;
+    paintWeek(date);
 
     $('#rtDate', root).textContent = `${labelMD(date)} ${dowName(date)}요일 · ${ROUTINE_SETS.find((s) => s.id === setFor(date)).label} 루틴`;
 

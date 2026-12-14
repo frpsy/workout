@@ -1,7 +1,7 @@
 // 하루 루틴: 시간표 정규화, 지금·다음 할 일, 그날 체크 저장, 하루 탭 화면
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, todayStr } from '../js/dates.js';
+import { addDays, mondayOf, todayStr } from '../js/dates.js';
 import { normalizeConfig, normalizeDay, serializeConfig, serializeDay } from '../js/model.js';
 import { DEFAULT_ROUTINE, inLabel, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, setFor, toMin } from '../js/routine.js';
 import { adapter, createStore, tick } from './helpers/ui-env.mjs';
@@ -135,4 +135,22 @@ test('하루 탭: 그날 달리기를 기록하면 운동 항목은 저절로 �
   await tick();
   const move = root.querySelector('.rt-item.k-move .rt-row');
   if (move) assert.equal(move.getAttribute('aria-pressed'), 'true');
+});
+
+test('하루 탭: 맨 위에 앱 이름, 아래에 이번 주 날마다 루틴을 얼마나 했는지 고리', async () => {
+  const t = todayStr();
+  const mon = mondayOf(t);
+  const days = mon < t ? { [mon]: { entries: {}, routine: ['wake', 'lunch'] } } : {};
+  const { store, root } = mount({ days });
+  await tick();
+  assert.ok(root.querySelector('.rt-head .brand-symbol'), '첫 화면에도 앱 아이콘과 이름');
+  const cells = [...root.querySelectorAll('#rtWeek .rt-day')];
+  assert.equal(cells.length, 7);
+  assert.equal(cells.filter((c) => c.classList.contains('today')).length, 1);
+  const ti = cells.findIndex((c) => c.classList.contains('today'));
+  assert.ok(cells.slice(ti + 1).every((c) => c.classList.contains('future')), '앞날은 흐리게');
+  if (mon < t) assert.match(cells[0].getAttribute('aria-label'), /^월요일 2\/\d+ 완료$/, '지난날 체크 수');
+  root.querySelector('.rt-row').click();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.match(root.querySelectorAll('#rtWeek .rt-day')[ti].getAttribute('aria-label'), /1\/\d+ 완료$/, '오늘 체크가 바로 고리에');
 });
