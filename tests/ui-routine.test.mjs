@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, mondayOf, todayStr } from '../js/dates.js';
 import { normalizeConfig, normalizeDay, serializeConfig, serializeDay } from '../js/model.js';
-import { DEFAULT_ROUTINE, inLabel, missedYesterday, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, routineStreak, setFor, toMin } from '../js/routine.js';
+import { DEFAULT_ROUTINE, inLabel, ROUTINE_ADDED, ROUTINE_MAX, missedYesterday, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, routineStreak, setFor, toMin } from '../js/routine.js';
 import { adapter, createStore, tick } from './helpers/ui-env.mjs';
 import { mountRoutine } from '../js/ui/routine.js';
 
@@ -29,7 +29,7 @@ test('시간표 정규화: 잘못된 시각·빈 이름·겹친 id는 버리고 
     { id: 'c', t: '25:00', title: '잘못' },
     { id: 'd', t: '10:00', title: '   ' },
     { id: 'b', t: '11:00', title: '겹침' },
-  ] });
+  ], added: ROUTINE_ADDED });
   assert.deepEqual(r.weekday.map((v) => v.id), ['a', 'b']);
   assert.equal(r.weekday[0].kind, 'focus', '모르는 종류는 집중으로');
   assert.equal(r.weekday[1].title, '아침');
@@ -273,4 +273,44 @@ test('매달리기 1분: 기본 루틴 운동 항목 세 곳에 들어가고, �
   assert.match(saved.sun[0].note, /매달리기 1분/);
   const other = normalizeRoutine({ weekday: [{ id: 'x', t: '11:30', title: '운동', note: 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트' }] });
   assert.equal(other.weekday[0].note, 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트', '다른 id의 항목은 건드리지 않음');
+});
+
+test('밤 8시 30분 맨몸운동 10분: 세 시간표에 들어가고, 저장해 둔 시간표에도 한 번만 넣음', () => {
+  for (const id of ['weekday', 'sat', 'sun']) {
+    const v = DEFAULT_ROUTINE[id].find((d) => d.id === 'bodyweight');
+    assert.equal(v.t, '20:30', `${id}: 20:30`);
+    assert.equal(v.kind, 'move');
+    assert.match(v.note, /10분/);
+  }
+  // 맨몸운동이 생기기 전에 저장한 시간표: 시간 순 자리에 넣음
+  const old = { weekday: DEFAULT_ROUTINE.weekday.filter((v) => v.id !== 'bodyweight') };
+  const r = normalizeRoutine(old);
+  const ids = r.weekday.map((v) => v.id);
+  assert.equal(ids.indexOf('bodyweight'), ids.indexOf('dinner') + 1, '저녁 뒤, 조명 낮추기 앞');
+  assert.deepEqual(r.added, ROUTINE_ADDED, '넣었다고 적어 둠');
+  // 넣은 뒤 사용자가 지우고 저장하면 다시 살리지 않음
+  const del = normalizeRoutine({ ...r, weekday: r.weekday.filter((v) => v.id !== 'bodyweight') });
+  assert.equal(del.weekday.some((v) => v.id === 'bodyweight'), false);
+  // 시각·메모를 고친 항목은 그대로
+  const moved = normalizeRoutine({ weekday: [{ id: 'bodyweight', t: '19:30', kind: 'move', title: '홈트' }] });
+  assert.deepEqual(moved.weekday.map((v) => [v.t, v.title]), [['19:30', '홈트']]);
+  // 항목이 가득 찬 시간표에는 넣지 않음(다른 항목이 밀려나지 않게)
+  const full = Array.from({ length: ROUTINE_MAX }, (_, i) => ({ id: `x${i}`, t: '07:00', kind: 'focus', title: `할 일 ${i}` }));
+  assert.equal(normalizeRoutine({ weekday: full }).weekday.length, ROUTINE_MAX);
+  assert.equal(normalizeRoutine({ weekday: full }).weekday.some((v) => v.id === 'bodyweight'), false);
+});
+
+test('루틴 편집: 기본 루틴에서 맨몸운동을 지우고 저장하면 다시 나타나지 않음', async () => {
+  const { root, store } = mount();
+  await tick();
+  root.querySelector('#rtEdit').click();
+  const rows = [...root.querySelectorAll('.rt-ed')];
+  const set = setFor(store.state.today);
+  const i = DEFAULT_ROUTINE[set].findIndex((v) => v.id === 'bodyweight');
+  rows[i].querySelector('[data-del]').click();
+  root.querySelector('#rtSave').click();
+  await tick();
+  assert.equal(store.state.config.routine[set].some((v) => v.id === 'bodyweight'), false);
+  const again = normalizeConfig(serializeConfig(store.state.config), store.state.today);
+  assert.equal(again.routine[set].some((v) => v.id === 'bodyweight'), false, '다시 불러와도 없음');
 });

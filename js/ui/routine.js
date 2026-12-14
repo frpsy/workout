@@ -7,7 +7,7 @@ import { addDays, DOW, dowName, labelMD, mondayOf } from '../dates.js';
 import { EV, emit } from '../events.js';
 import {
   DEFAULT_ROUTINE, inLabel, missedYesterday, newRoutineId, normalizeRoutineChecks, normalizeRoutineItem, normalizeRoutineMini, nowNext,
-  ROUTINE_EXTRA_MAX, ROUTINE_EXTRAS, ROUTINE_KINDS, ROUTINE_MAX, ROUTINE_NOTE_MAX, ROUTINE_SETS, ROUTINE_TITLE_MAX, routineFor, routineStreak, setFor, toMin,
+  ROUTINE_ADDED, ROUTINE_EXTRA_MAX, ROUTINE_EXTRAS, ROUTINE_KINDS, ROUTINE_MAX, ROUTINE_NOTE_MAX, ROUTINE_SETS, ROUTINE_TITLE_MAX, routineFor, routineStreak, setFor, toMin,
 } from '../routine.js';
 import { $, esc, haptic } from './dom.js';
 import { icon } from './icon.js';
@@ -217,7 +217,8 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
 
   function openEditor() {
     const cfg = store.state.config.routine || DEFAULT_ROUTINE;
-    editing = { sets: clone(cfg), set: setFor(store.state.today) };
+    // 편집 화면에는 나중에 더한 기본 항목이 이미 들어 있으므로, 여기서 지우고 저장하면 다시 넣지 않음
+    editing = { sets: { ...clone(cfg), added: [...ROUTINE_ADDED] }, set: setFor(store.state.today) };
     errEl.hidden = true;
     edEl.hidden = false;
     $('#rtEdit', root).hidden = true;
@@ -253,7 +254,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   $('#rtAdd', root).addEventListener('click', () => {
     const list = editing.sets[editing.set];
     if (list.length >= ROUTINE_MAX) return;
-    const ids = new Set(Object.values(editing.sets).flat().map((v) => v.id));
+    const ids = new Set(ROUTINE_SETS.flatMap(({ id }) => editing.sets[id]).map((v) => v.id));
     list.push({ id: newRoutineId(ids), t: list.at(-1)?.t || '12:00', kind: 'focus', title: '', note: '' });
     paintEditor();
     edList.querySelector('.rt-ed:last-child input[data-f="title"]')?.focus();
