@@ -196,7 +196,7 @@ test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두
     ['muted', 'surface'], ['muted', 'bg'], ['muted', 'fill'],
     ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-soft'], ['accent', 'str-soft'], ['accent', 'seg-on'], ['accent', 'fill'], ['on-accent', 'accent-fill'],
     ['accent', 'str-tint'], ['fg', 'seg-on'], ['fg', 'accent-soft'],
-    ['run', 'surface'], ['run', 'run-soft'], ['run', 'run-tint'], ['on-run', 'run'], ['fg', 'run-soft'], ['muted', 'run-tint'],
+    ['run', 'surface'], ['run', 'run-soft'], ['run', 'run-tint'], ['on-accent', 'run'], ['fg', 'run-soft'], ['muted', 'run-tint'],
     ['rec', 'surface'], ['rec', 'rec-soft'], ['rec', 'rec-tint'], ['fg', 'rec-soft'], ['muted', 'rec-tint'],
     ['wt', 'surface'], ['wt', 'bg'], ['wt', 'wt-soft'], ['wt', 'wt-tint'],
     ['muted', 'str-tint'], ['muted', 'nav'], ['fg', 'nav'],
@@ -213,7 +213,7 @@ test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두
   for (const bg of ['surface', 'bg']) assert.ok(ratio(t('ctrl-line'), t(bg)) >= 3, `--ctrl-line / --${bg}`);
 });
 
-test('머티리얼 3 색 역할: 버튼 색은 primary 하나, 근력·달리기·회복·몸무게는 서로 다른 색', () => {
+test('머티리얼 3 색 역할: 버튼 색은 primary 하나, 근력·운동(루틴)·회복·몸무게는 서로 다른 색', () => {
   const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
   const t = (n) => new RegExp(`--${n}: (#[0-9A-Fa-f]{6})`).exec(root)?.[1];
   assert.equal(t('accent-fill'), t('accent'), '넓게 칠하는 버튼 색 = primary');

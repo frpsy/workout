@@ -1,7 +1,7 @@
 // 하루 루틴: 시간표 정규화, 지금·다음 할 일, 그날 체크 저장, 하루 탭 화면
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, mondayOf, todayStr } from '../js/dates.js';
+import { mondayOf, todayStr } from '../js/dates.js';
 import { normalizeConfig, normalizeDay, serializeConfig, serializeDay } from '../js/model.js';
 import { DEFAULT_ROUTINE, inLabel, normalizeRoutine, normalizeRoutineChecks, nowNext, routineFor, setFor, toMin } from '../js/routine.js';
 import { adapter, createStore, tick } from './helpers/ui-env.mjs';
@@ -129,12 +129,17 @@ test('하루 탭: 루틴 고치기 → 항목을 바꿔 저장하면 설정에 �
   assert.equal('routine' in store.state.config, false);
 });
 
-test('하루 탭: 그날 달리기를 기록하면 운동 항목은 저절로 체크', async () => {
+test('하루 탭: 운동·달리기 항목은 시간표에 남고, 예전 달리기·근력 기록이 있어도 저절로 체크하지 않고 손으로 체크', async () => {
   const t = todayStr();
-  const { root } = mount({ days: { [t]: { entries: {}, run: { done: true, sec: 1800 } }, [addDays(t, -1)]: { entries: {} } } });
+  const full = { push: { done: true }, pull: { done: true }, squat: { done: true } };
+  const { store, root } = mount({ days: { [t]: { entries: full, run: { done: true, sec: 1800 } } } });
   await tick();
   const move = root.querySelector('.rt-item.k-move .rt-row');
-  if (move) assert.equal(move.getAttribute('aria-pressed'), 'true');
+  assert.ok(move, '운동 항목은 시간표에 남음');
+  assert.equal(move.getAttribute('aria-pressed'), 'false');
+  move.click();
+  assert.deepEqual(store.state.days[t].routine, ['workout']);
+  assert.equal('run' in store.state.days[t], false, '달리기 기록은 읽지 않음');
 });
 
 test('하루 탭: 맨 위에 앱 이름, 아래에 이번 주 날마다 루틴을 얼마나 했는지 고리', async () => {

@@ -11,7 +11,7 @@ test('시작 설정: 처음 열면 시트가 뜨고, 고른 대로 계획·운�
   assert.ok(sheet, '처음 사용이면 자동으로 열림');
   assert.equal(sheet.querySelector('[role="dialog"]').getAttribute('aria-modal'), 'true');
   assert.equal(sheet.querySelector('#obReplace'), null, '처음이면 목록 바꾸기 선택 없이 바로 추천대로');
-  assert.match(sheet.querySelector('#obPlan').textContent, /입문 · 근력 주 2회 · 달리기 주 90분/);
+  assert.match(sheet.querySelector('#obPlan').textContent, /입문 · 근력 주 2회/);
   const db = sheet.querySelector('#obEquip input[value="db"]');
   db.checked = false;
   db.dispatchEvent(new Event('change', { bubbles: true }));
@@ -24,7 +24,7 @@ test('시작 설정: 처음 열면 시트가 뜨고, 고른 대로 계획·운�
   assert.equal(document.getElementById('onboard'), null, '닫힘');
   const c = store.state.config;
   assert.equal(c.program, 'balance');
-  assert.deepEqual(c.equipment, ['bar', 'tread']);
+  assert.deepEqual(c.equipment, ['bar']);
   assert.equal(c.startDate, todayStr());
   assert.equal(root.querySelectorAll('.row').length, c.exercises.filter((e) => e.active).length);
   store.render?.();

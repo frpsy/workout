@@ -9,8 +9,8 @@ const cfg = () => normalizeConfig({ startDate: '2026-10-01' }, '2026-10-01');
 test('추천: 처음이면 가장 쉬운 단계, 기구에 따라 당기기·무게를 더함', () => {
   assert.deepEqual(recommend([], 'new'), ['knee-pushup', 'plank', 'squat']);
   assert.deepEqual(recommend(['bar'], 'new'), ['knee-pushup', 'dead-hang', 'squat']);
-  assert.deepEqual(recommend(['bar', 'db', 'tread'], 'some'), ['pushup', 'negative-pullup', 'reverse-lunge']);
-  assert.deepEqual(recommend(['db'], 'run'), ['pushup', 'db-curl', 'reverse-lunge'], '철봉이 없으면 아령 컬');
+  assert.deepEqual(recommend(['bar', 'db'], 'some'), ['pushup', 'negative-pullup', 'reverse-lunge']);
+  assert.deepEqual(recommend(['db'], 'some'), ['pushup', 'db-curl', 'reverse-lunge'], '철봉이 없으면 아령 컬');
 });
 
 test('처음 사용: 프로그램·기구·시작일을 정하고 운동 목록을 추천대로 바꿈(처음이면 2세트, 아령은 5kg)', () => {
@@ -41,8 +41,8 @@ test('기록이 있으면: 시작일 그대로, 같은 동작은 그 종목을 �
 
 test('운동 목록을 바꾸지 않으면 프로그램·기구만 정함', () => {
   const before = cfg();
-  const next = applyOnboarding(before, { equipment: [], level: 'run', replace: false, today: T, hasHistory: true });
-  assert.equal(next.program, 'endurance');
+  const next = applyOnboarding(before, { equipment: [], level: 'some', replace: false, today: T, hasHistory: true });
+  assert.equal(next.program, 'balance');
   assert.deepEqual(next.equipment, []);
   assert.deepEqual(next.exercises, before.exercises);
 });

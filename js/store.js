@@ -4,7 +4,6 @@ import { LEVELS, LIMITS } from './config.js';
 import { libById } from './library.js';
 import { entryView, hasChecks, markDone, markProgress, markSets, markUndone, mergeRounds, plannedTarget } from './day.js';
 import { isDateStr, todayStr } from './dates.js';
-import { normalizeRun } from './run.js';
 import { normalizeBodyKg } from './body.js';
 import { normalizeRoutine, normalizeRoutineChecks } from './routine.js';
 import { MAX_SESSIONS, NOTE_MAX, newExerciseId, normalizeConfig, normalizeDay, serializeConfig, serializeDay } from './model.js';
@@ -42,6 +41,9 @@ export function createStore(adapter) {
   let configDirty = false;
   let configRevision = 0;
   let statusTimer;
+  // 예전 달리기 기록이 남은 저장본: 다 불러온 뒤 한 번 다시 저장해 저장소에서도 지움(달리기는 애플워치로 기록)
+  const legacyDays = new Set();
+  let legacyConfig = false;
 
   function emit() {
     state.rev++;
@@ -74,15 +76,21 @@ export function createStore(adapter) {
     onConfig(raw) {
       if (configWrite || configDirty) return;
       state.config = normalizeConfig(raw, state.config.startDate);
+      if (raw && (raw.runPlan !== undefined || raw.age !== undefined || raw.program === 'endurance' || raw.equipment?.includes?.('tread'))) legacyConfig = true;
       state.configRev++;
       state.configSaved = !!raw;
       state.loaded.config = true;
       if (state.loaded.days && state.status.text === '불러오는 중…') state.status = { text: '', error: false };
       emit();
+      dropLegacy();
     },
     onDays(rawMap) {
       const next = {};
-      for (const [date, raw] of Object.entries(rawMap)) if (isDateStr(date)) next[date] = normalizeDay(raw);
+      for (const [date, raw] of Object.entries(rawMap)) {
+        if (!isDateStr(date)) continue;
+        next[date] = normalizeDay(raw);
+        if (raw && raw.run !== undefined) legacyDays.add(date);
+      }
       // 저장 대기 중인 날은 화면의 값을 유지
       for (const date of dirtyDays.keys()) if (state.days[date]) next[date] = state.days[date];
       state.days = next;
@@ -90,6 +98,7 @@ export function createStore(adapter) {
       state.loaded.days = true;
       if (state.loaded.config && state.status.text === '불러오는 중…') state.status = { text: '', error: false };
       emit();
+      dropLegacy();
     },
     onError(err) {
       setStatus(err && err.code === 'migration_failed'
@@ -97,6 +106,20 @@ export function createStore(adapter) {
         : '기록을 불러오지 못했습니다. 새로고침해 주세요.', true);
     },
   });
+
+  /** 설정과 기록을 모두 불러온 뒤에만(빈 기본 설정으로 덮어쓰지 않게) 예전 달리기 필드가 있던 문서를 지금 형식으로 다시 저장 */
+  function dropLegacy() {
+    if (!state.loaded.config || !state.loaded.days) return;
+    if (legacyConfig && state.configSaved && !configWrite) {
+      legacyConfig = false;
+      configRevision++;
+      persistConfig().catch(saveFailed);
+    }
+    for (const date of legacyDays) {
+      legacyDays.delete(date);
+      if (!dirtyDays.has(date)) scheduleSave(date);
+    }
+  }
 
   /* ---------- 저장 ---------- */
 
@@ -366,7 +389,7 @@ export function createStore(adapter) {
     },
 
     /** 운동 전(pre)·후(post) 스트레칭을 했는지 켜고 끔. 운동 완료·연속 일수·진행률에는 영향 없음 */
-    /** 바쁜 날(최소 버전) 켜기·끄기: 근력은 1세트, 달리기는 10분이면 그날 할 일을 한 것으로 봄 */
+    /** 바쁜 날(최소 버전) 켜기·끄기: 근력은 종목마다 1세트면 그날 할 일을 한 것으로 봄 */
     setMini(date, on) {
       if (!state.ready || !isDateStr(date) || date > state.today) return false;
       const day = ensureDay(date);
@@ -442,16 +465,6 @@ export function createStore(adapter) {
       const rest = { ...state.config };
       delete rest.bodyGoal;
       actions.saveConfig(v === null ? rest : { ...rest, bodyGoal: v }).catch(() => {});
-      return true;
-    },
-
-    /** 달리기: done이 false면 지우고, 아니면 달렸다고 표시하며 시간(sec)·거리(km)를 고침(0이면 그 값만 지움). 운동 완료·연속에는 영향 없음 */
-    setRun(date, patch) {
-      if (!state.ready || !isDateStr(date) || date > state.today || !patch) return false;
-      const day = ensureDay(date);
-      if (patch.done === false) delete day.run;
-      else day.run = normalizeRun({ ...(day.run || {}), ...patch, done: true });
-      commitDay(date);
       return true;
     },
 

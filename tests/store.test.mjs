@@ -352,3 +352,28 @@ test('세트 수 조절과 체크: 줄여서 체크한 세트가 전부가 되�
   assert.equal(store.view(d, ex).sets, 4, '직접 고친 세트 수 유지');
   store.actions.flushAll();
 });
+
+test('예전 달리기 기록이 있는 날은 불러온 뒤 한 번 다시 저장해 달리기만 지우고 근력·몸무게는 남김', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const days = [];
+  const configs = [];
+  const store = createStore(fakeAdapter({
+    subscribe(h) {
+      h.onConfig({ v: 2, startDate: '2026-11-02', restDays: [0] });
+      h.onDays({
+        '2026-11-10': { v: 2, entries: { push: { done: true } }, run: { done: true, sec: 1800 }, bodyKg: 70.5 },
+        '2026-11-11': { v: 2, entries: { push: { done: true } } },
+      });
+    },
+    saveConfig(doc) { configs.push(doc); return Promise.resolve(); },
+    saveDay(date, doc) { days.push([date, doc]); return Promise.resolve(); },
+  }));
+  store.actions.flushAll(); await tick();
+  assert.equal(configs.length, 0, '예전 필드가 없는 설정은 다시 저장하지 않음');
+  assert.deepEqual(days.map(([d]) => d), ['2026-11-10'], '달리기가 남은 날만 다시 저장');
+  const doc = days[0][1];
+  assert.equal('run' in doc, false);
+  assert.equal(doc.entries.push.done, true);
+  assert.equal(doc.bodyKg, 70.5);
+});

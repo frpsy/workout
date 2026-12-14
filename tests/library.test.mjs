@@ -34,7 +34,7 @@ test('내 기구: 알려진 것만 남기고, 값이 없으면 모두 쓸 수 �
   assert.equal(usable(libById('db-curl'), null), true);
   assert.equal(usable(libById('db-curl'), ['bar']), false);
   assert.equal(usable(libById('plank'), []), true);
-  assert.deepEqual(EQUIPMENT_IDS, ['bar', 'db', 'tread']);
+  assert.deepEqual(EQUIPMENT_IDS, ['bar', 'db']);
 });
 
 test('libraryGroups: 기구가 없으면 맨몸 동작만, 이미 있는 동작은 빠짐', () => {

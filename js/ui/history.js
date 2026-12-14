@@ -10,7 +10,6 @@ import { milestones } from '../milestones.js';
 import { $, esc } from './dom.js';
 import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
-import { bestRunStreak, fmtKm, fmtPace, fmtRunTime, ranOn, runLine, runStreak, runSummary, runTotal } from '../run.js';
 import { bodySeries, bodySpark, bodySummary, fmtDelta, normalizeBodyKg } from '../body.js';
 import { habitWeekStreak, recoveredOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
 
@@ -77,13 +76,6 @@ export function mountHistory(root, store) {
       <h2 class="sec">달성·연속</h2>
       <dl class="totals" id="summary"></dl>
       <p class="tallytext" id="workText"></p>
-    </section>
-    <section class="hflat" id="historyRun" hidden>
-      <h2 class="sec">달리기</h2>
-      <ul class="vol" id="runVol"></ul>
-      <p class="tallytext" id="runStreak"></p>
-      <p class="tallytext" id="runMonth"></p>
-      <p class="tallytext" id="runAll"></p>
     </section>
     <section class="hflat" id="historyVolume" hidden>
       <h2 class="sec">최근 7일 총 개수</h2>
@@ -192,14 +184,13 @@ export function mountHistory(root, store) {
         const day = days[d];
         const n = doneCount(day, ids);
         const full = isComplete(day, exs, d);
-        const ran = ranOn(days, d);
         const rec = recoveredOn(day);
-        const cls = ['cell', full && 'full', ran && 'ran', rec && 'rec', d === today && 'today', d === selected && 'sel', d < config.startDate && 'pre', rest.has(parse(d).getDay()) && 'rest', offGrid && d >= config.startDate && diffDays(d, config.startDate) % 7 === 0 && 'wkstart'].filter(Boolean).join(' ');
+        const cls = ['cell', full && 'full', rec && 'rec', d === today && 'today', d === selected && 'sel', d < config.startDate && 'pre', rest.has(parse(d).getDay()) && 'rest', offGrid && d >= config.startDate && diffDays(d, config.startDate) % 7 === 0 && 'wkstart'].filter(Boolean).join(' ');
         const pips =
           ids.length <= MAX_PIPS
             ? '<span class="pips">' + ids.map((id) => `<i class="${isDone(day, id) ? 'on' : ''}"></i>`).join('') + '</span>'
             : `<span class="frac">${n}/${ids.length}</span>`;
-        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}, ${n}종목 완료${cls.includes('wkstart') ? `, ${weekIndex(d, config.startDate) + 1}주차 시작` : ''}${cls.includes('rest') ? ', 쉬는 날' : ''}${ran ? ', 달리기' : ''}${rec ? ', 회복' : ''}"><span class="dn">${parse(d).getDate()}</span>${pips}</button>`;
+        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}, ${n}종목 완료${cls.includes('wkstart') ? `, ${weekIndex(d, config.startDate) + 1}주차 시작` : ''}${cls.includes('rest') ? ', 쉬는 날' : ''}${rec ? ', 회복' : ''}"><span class="dn">${parse(d).getDate()}</span>${pips}</button>`;
       }
       h += '</div>';
     }
@@ -274,8 +265,6 @@ export function mountHistory(root, store) {
     $('#historyVolume', root).hidden = !vols.length;
     $('#vol', root).innerHTML = vols.join('');
 
-    renderRun(days, today);
-
     /* 연속·달성률 (모든 운동을 마친 날 기준) */
     const opts = { rest, startDate: config.startDate };
     const cur = currentStreak(days, today, exs, rest);
@@ -310,47 +299,40 @@ export function mountHistory(root, store) {
       .join('');
   }
 
-  /** 이번 주 습관: 요일마다 계획(테두리)과 한 것(채움), 계획 달성률, 근력·달리기·연속·누적 타일 */
+  /** 이번 주 습관: 요일마다 계획(테두리)과 한 것(채움), 계획 달성률, 근력·연속·운동한 날·이정표 타일 */
   function renderHabit(state, ctx) {
     const { days, today, config } = state;
     const h = weekHabit(days, today, config, ctx.exs);
     const streak = habitWeekStreak(days, today, config, ctx.exs);
-    const total = runSummary(days, '', today);
+    const ms = milestones(days, ctx.exs, today);
     const mark = (kind, planned, done, label) =>
       planned || done ? `<i class="hm ${kind}${done ? ' on' : ''}${planned ? '' : ' extra'}" aria-hidden="true"></i>` + `<span class="sr">${label} ${done ? '함' : '안 함'}</span>` : '';
     $('#habitWeek', root).innerHTML = h.days
       .map((d) => {
-        const empty = !d.plan.strength && !d.plan.runMin && !d.plan.recover && !d.strength && !d.run && !d.recover;
+        const empty = !d.plan.strength && !d.plan.recover && !d.strength && !d.recover;
         return (
           `<li class="${d.date === today ? 'today' : ''}${d.date === (picked || today) ? ' sel' : ''}${d.future ? ' future' : ''}${empty ? ' off' : ''}">${d.future ? '' : `<button type="button" class="hw-btn" data-pick="${d.date}" aria-label="${labelMD(d.date)} 기록 보기"></button>`}` +
           `<span class="hw-dow">${dowName(d.date)}</span>` +
-          `<span class="hw-marks">${mark('str', d.plan.strength, d.strength, '근력')}${mark('run', d.plan.runMin, d.run, '달리기')}${mark('rec', d.plan.recover, d.recover, '회복')}${empty ? '<span class="hw-rest">쉼</span>' : ''}</span></li>`
+          `<span class="hw-marks">${mark('str', d.plan.strength, d.strength, '근력')}${mark('rec', d.plan.recover, d.recover, '회복')}${empty ? '<span class="hw-rest">쉼</span>' : ''}</span></li>`
         );
       })
       .join('');
     $('#habitRate', root).innerHTML = h.rate === null ? '' : `계획 <b>${h.done}/${h.planned}</b> · ${h.rate}%`;
-    // 이번 주 링(Apple 피트니스처럼): 바깥은 근력 횟수, 안쪽은 달리기 분. 계획을 채우면 링이 닫힘
+    // 이번 주 링(Apple 피트니스처럼): 근력 횟수. 계획을 채우면 링이 닫힘
     const strPct = h.strengthPlanned ? Math.min(1, h.strengthDone / h.strengthPlanned) : 0;
-    const runPct = h.runPlanMin ? Math.min(1, h.runMin / h.runPlanMin) : h.runMin ? 1 : 0;
-    const ring = (r, pct, cls) => {
-      const c = 2 * Math.PI * r;
-      return `<circle class="rg-track ${cls}" cx="40" cy="40" r="${r}"/><circle class="rg ${cls}" cx="40" cy="40" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - pct)).toFixed(1)}"/>`;
-    };
-    const rings = `<svg class="rings" viewBox="0 0 80 80" width="88" height="88" role="img" aria-label="이번 주 근력 ${Math.round(strPct * 100)}%, 달리기 ${Math.round(runPct * 100)}%">${ring(34, strPct, 'str')}${ring(22, runPct, 'run')}</svg>`;
+    const c = 2 * Math.PI * 32;
+    const rings = `<svg class="rings" viewBox="0 0 80 80" width="88" height="88" role="img" aria-label="이번 주 근력 ${Math.round(strPct * 100)}%">` +
+      `<circle class="rg-track str" cx="40" cy="40" r="32"/><circle class="rg str" cx="40" cy="40" r="32" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - strPct)).toFixed(1)}"/></svg>`;
     // 지난주 같은 때와 비교: 늘었으면 칭찬, 줄었으면 지난주 값만 담담하게(Strava 주간 스냅샷의 ‘기분이 상한다’는 비판을 피함)
     const vs = vsLastWeek(days, today, config, ctx.exs);
-    const cmp = vs.runMin > 0 ? `지난주 이맘때보다 달리기 <b>+${vs.runMin}분</b>`
-      : vs.strength > 0 ? `지난주 이맘때보다 근력 <b>+${vs.strength}회</b>`
-      : vs.beforeRunMin || vs.beforeStrength ? `지난주 이맘때: 근력 ${vs.beforeStrength}회 · 달리기 ${vs.beforeRunMin}분` : '';
-    const totalTime = total.sec >= 3600 ? `${Math.floor(total.sec / 3600)}<small>시간</small> ${Math.round((total.sec % 3600) / 60)}<small>분</small>` : `${Math.round(total.sec / 60)}<small>분</small>`;
+    const cmp = vs.strength > 0 ? `지난주 이맘때보다 근력 <b>+${vs.strength}회</b>` : vs.beforeStrength ? `지난주 이맘때: 근력 ${vs.beforeStrength}회` : '';
     $('#habitBento', root).innerHTML =
       `<div class="tile wide week">${rings}<dl class="ring-legend">` +
       `<div class="str"><dt>근력</dt><dd>${h.strengthDone}<small> / ${h.strengthPlanned}회</small></dd></div>` +
-      `<div class="run"><dt>달리기 · Zone 2</dt><dd>${h.runMin}<small>${h.runPlanMin ? ` / ${h.runPlanMin}분` : '분'}</small></dd></div>` +
       `</dl>${cmp ? `<p class="tsub cmp">${cmp}</p>` : ''}</div>` +
       `<div class="tile"><span class="tl">습관 연속</span><span class="tv">${streak}<small>주</small></span></div>` +
-      `<div class="tile run"><span class="tl">달리기 누적</span><span class="tv">${totalTime}</span><span class="tsub">${total.count}회${total.km ? ` · ${fmtKm(total.km)}` : ''}</span></div>` +
-      milestoneTile(milestones(days, ctx.exs, today));
+      `<div class="tile"><span class="tl">운동한 날</span><span class="tv">${ms.nDays}<small>일</small></span></div>` +
+      milestoneTile(ms);
   }
 
   /** 이정표: 이룬 것(최근 세 개)과 가장 가까운 다음 이정표까지 남은 양 */
@@ -363,44 +345,13 @@ export function mountHistory(root, store) {
     return `<div class="tile wide ms"><span class="tl">이정표 <small>${ms.earned.length}개</small></span>${got ? `<ul class="ms-list">${got}</ul>` : ''}${next}</div>`;
   }
 
-  /** 달리기: 최근 7일 달린 시간 막대, 연속, 이번 달·누적 합계. 한 번도 안 달렸으면 숨김 */
-  function renderRun(days, today) {
-    const all = runSummary(days, '', today);
-    $('#historyRun', root).hidden = !all.count;
-    if (!all.count) return;
-    const month = runSummary(days, monthOf(today), today);
-    const from = addDays(today, -6);
-    const week7 = Array.from({ length: 7 }, (_, i) => addDays(from, i));
-    const per = week7.map((d) => (ranOn(days, d) ? runTotal(days[d].run).sec : -1));
-    const top = Math.max(1, ...per);
-    const sum7 = per.reduce((a, b) => a + Math.max(0, b), 0);
-    const n7 = per.filter((v) => v >= 0).length;
-    const bars = per
-      .map((v, i) => {
-        const h = v > 0 ? Math.max(8, Math.round((v / top) * 100)) : v === 0 ? 8 : 0; // 시간 없이 체크만 한 날도 낮은 막대로
-        return `<i class="${week7[i] === today ? 'today' : ''}${v < 0 ? ' zero' : ''}" style="height:${h}%" title="${labelMD(week7[i])} ${v < 0 ? '안 달림' : v ? fmtRunTime(v) : '달림'}"></i>`;
-      })
-      .join('');
-    $('#runVol', root).innerHTML =
-      `<li><span class="vol-name">최근 7일</span><span class="vol-sum"><b>${n7}</b>회${sum7 ? ` · ${fmtRunTime(sum7)}` : ''}</span>` +
-      `<span class="vol-bars" role="img" aria-label="최근 7일 달리기 ${n7}회">${bars}</span></li>`;
-    const line = (label, x) => {
-      const pace = fmtPace(x.paceSec, x.paceKm);
-      return `${label} <b>${x.count}</b>회` + (x.sec ? ` · ${fmtRunTime(x.sec)}` : '') + (x.km ? ` · ${fmtKm(x.km)}` : '') + (pace ? ` <span class="nowrap">(평균 페이스 ${pace}/km)</span>` : '');
-    };
-    $('#runStreak', root).innerHTML = `연속 <b>${runStreak(days, today)}</b>일 · 최고 <b>${bestRunStreak(days)}</b>일`;
-    $('#runMonth', root).innerHTML = line(`${parse(today).getMonth() + 1}월`, month);
-    $('#runAll', root).innerHTML = line('누적', all);
-  }
-
   /** 고른 날 기록 카드: 총 시간, 운동 시작–종료 시각, 종목별 한 것, 소감·감사 */
   function dayCardHtml(state, ctx, date) {
     const day = state.days[date];
     const sessions = (day && day.sessions) || [];
     const total = (day && day.workSec) || 0;
     const live = activeSessionDate() === date; // 재는 중인 운동은 종료해야 합산되므로 ‘운동 중’으로 알림
-    const runSec = runTotal(day?.run).sec;
-    const timeText = total ? `총 ${fmtKo(total)}${live ? ' · 운동 중' : ''}` : live ? '운동 중' : runSec ? `달리기 ${fmtKo(runSec)}` : day?.run?.done ? '달리기 완료' : '시간 기록 없음';
+    const timeText = total ? `총 ${fmtKo(total)}${live ? ' · 운동 중' : ''}` : live ? '운동 중' : '시간 기록 없음';
     const list = state.config.exercises
       .map((ex) => ({ ex, v: store.view(date, ex, undefined, { aggregate: true }) }))
       .filter(({ ex, v }) => ex.active !== false || v.done || v.setsDone);
@@ -441,13 +392,12 @@ export function mountHistory(root, store) {
     const times = sessions.map((x) => `${clock(x.s)} – ${clock(x.e)}`).join(', '); // 하루에 여러 번 했으면 구간이 모두 나열됨
     return (
       `<div class="day-head"><h2 class="sec">${labelMD(date)} <small>(${dowName(date)})${date === state.today ? ' · 오늘' : ''}</small></h2>` +
-      `<span class="log-total${total || live || day?.run?.done ? '' : ' none'}">${timeText}</span></div>` +
+      `<span class="log-total${total || live ? '' : ' none'}">${timeText}</span></div>` +
       (times ? `<p class="log-time">${times}</p>` : '') +
-      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없습니다.' : rest ? (day?.run?.done ? '근력은 쉬는 날입니다.' : day?.recover ? '회복하는 날입니다.' : '쉬는 날입니다.') : '기록이 없습니다.'}</p>`) +
+      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없습니다.' : rest ? (day?.recover ? '회복하는 날입니다.' : '쉬는 날입니다.') : '기록이 없습니다.'}</p>`) +
       roundHtml +
       (stretchText ? `<p class="note-line"><b>스트레칭</b> ${stretchText}</p>` : '') +
       (day?.recover ? `<p class="note-line rec"><b>회복</b> ${[day.recover.walk && `경사 걷기 ${RECOVER_WALK_MIN}분`, day.recover.stretch && `스트레칭 ${RECOVER_STRETCH_MIN}분`].filter(Boolean).join(' · ')}</p>` : '') +
-      (day?.run?.done ? `<p class="note-line run"><b>달리기</b> ${runLine(day.run) || '완료'}${day.run.more ? ` · 한 번 더 ${day.run.more.map((m) => fmtRunTime(m.sec)).join(', ')} (합계 ${fmtRunTime(runTotal(day.run).sec)})` : ''}</p>` : '') +
       (note.feel ? `<p class="note-line"><b>소감</b> ${esc(note.feel)}</p>` : '') +
       (note.thanks ? `<p class="note-line"><b>감사</b> ${esc(note.thanks)}</p>` : '') +
       `<button type="button" class="btn ghost sm" data-edit="${date}">${date === state.today ? '운동 탭에서 체크하기' : '이 날 기록 고치기'}</button>`
@@ -517,7 +467,7 @@ export function mountHistory(root, store) {
     const exs = store.activeExercises();
     const ctx = { exs, ids: exs.map((e) => e.id), rest: new Set(state.config.restDays || []) };
     const hasRecord = Object.entries(state.days).some(([date, day]) => date <= state.today && (
-      day.workSec > 0 || day.sessions?.length || day.run?.done || day.recover || day.note?.feel || day.note?.thanks ||
+      day.workSec > 0 || day.sessions?.length || day.recover || day.note?.feel || day.note?.thanks ||
       Object.values(day.entries || {}).some((entry) => entry.done || entry.setsDone > 0)
     ));
     $('#emptyHistory', root).hidden = hasRecord || !!activeSessionDate();

@@ -4,8 +4,7 @@
 import { DEFAULT_EXERCISES, DEFAULT_PLAN, DEFAULT_SETS, LEVELS, LIMITS, SCHEMA_VERSION, UNITS } from './config.js';
 import { isDateStr } from './dates.js';
 import { MAX_LOG } from './setlog.js';
-import { normalizeRun } from './run.js';
-import { normalizeRecover, normalizeRunPlan, programById } from './program.js';
+import { normalizeRecover, programById } from './program.js';
 import { libById, normalizeEquipment } from './library.js';
 import { normalizeBodyKg } from './body.js';
 import { normalizeRoutine, normalizeRoutineChecks } from './routine.js';
@@ -103,16 +102,12 @@ export function normalizeConfig(raw, fallbackStart) {
   };
 }
 
-/** 운동 프로그램 id, 요일별 달리기 계획(분), 내 기구. 없으면 필드도 두지 않음 */
+/** 운동 프로그램 id, 내 기구. 없으면 필드도 두지 않음. 예전 달리기 계획(runPlan)·나이(age)는 읽지 않아 다음 저장 때 지워짐 */
 function programFields(raw) {
-  const runPlan = normalizeRunPlan(raw.runPlan);
   const equipment = normalizeEquipment(raw.equipment);
   return {
     ...(programById(raw.program) ? { program: raw.program } : {}),
-    ...(Object.keys(runPlan).length ? { runPlan } : {}),
     ...(equipment ? { equipment } : {}),
-    // 나이: Zone 2 심박 범위 안내용(선택)
-    ...(Number.isInteger(raw.age) && raw.age >= 10 && raw.age <= 100 ? { age: raw.age } : {}),
     // 몸무게 목표(kg, 0.1 단위·선택)
     ...(normalizeBodyKg(raw.bodyGoal) !== null ? { bodyGoal: normalizeBodyKg(raw.bodyGoal) } : {}),
     // 하루 루틴 시간표(평일·토·일). 없으면 기본 루틴(js/routine.js)
@@ -199,7 +194,6 @@ export function normalizeDay(raw) {
   if (isObj(raw.pm)) mergePm(entries, normalizeEntries(raw.pm));
   const note = normalizeNote(raw.note);
   const stretch = normalizeStretch(raw.stretch);
-  const run = normalizeRun(raw.run);
   const recover = normalizeRecover(raw.recover);
   const sessions = normalizeSessions(raw.sessions);
   // 완료한 각 운동 회차의 체크 기록. 기존 day.entries는 하루 통계용 누적 기록으로 유지합니다.
@@ -208,19 +202,18 @@ export function normalizeDay(raw) {
   })) : [];
   const activeEntries = isObj(raw.activeEntries) && rounds.length ? normalizeEntries(raw.activeEntries) : null;
   const log = normalizeLog(raw.log);
-  return { entries, ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: activeEntries || {} } : {}), ...(raw.sessionClosed === true ? { sessionClosed: true } : {}), ...(workSec ? { workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(level ? { level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(run ? { run } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(raw.bodyKg) !== null ? { bodyKg: normalizeBodyKg(raw.bodyKg) } : {}), ...(normalizeRoutineChecks(raw.routine).length ? { routine: normalizeRoutineChecks(raw.routine) } : {}), ...(raw.mini === true ? { mini: true } : {}), ...(typeof raw.full === 'boolean' ? { full: raw.full } : {}) };
+  return { entries, ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: activeEntries || {} } : {}), ...(raw.sessionClosed === true ? { sessionClosed: true } : {}), ...(workSec ? { workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(level ? { level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(raw.bodyKg) !== null ? { bodyKg: normalizeBodyKg(raw.bodyKg) } : {}), ...(normalizeRoutineChecks(raw.routine).length ? { routine: normalizeRoutineChecks(raw.routine) } : {}), ...(raw.mini === true ? { mini: true } : {}), ...(typeof raw.full === 'boolean' ? { full: raw.full } : {}) };
 }
 
 export function serializeDay(date, day) {
   // workSec: 그날 총 운동시간(초), sessions: 운동 구간(시작·종료 시각), note: 운동 소감·감사한 일. 없으면 필드도 두지 않음
   const note = normalizeNote(day.note);
   const stretch = normalizeStretch(day.stretch);
-  const run = normalizeRun(day.run);
   const recover = normalizeRecover(day.recover);
   const sessions = normalizeSessions(day.sessions);
   const rounds = Array.isArray(day.rounds) ? day.rounds.slice(0, MAX_SESSIONS).map((v) => ({ entries: normalizeEntries(v.entries || {}) })) : [];
   const log = normalizeLog(day.log);
-  return { v: SCHEMA_VERSION, date, entries: clone(day.entries || {}), ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: normalizeEntries(day.activeEntries || {}) } : {}), ...(day.sessionClosed === true ? { sessionClosed: true } : {}), ...(day.workSec ? { workSec: day.workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(day.level && day.level !== 'normal' && LEVELS[day.level] ? { level: day.level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(run ? { run } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(day.bodyKg) !== null ? { bodyKg: normalizeBodyKg(day.bodyKg) } : {}), ...(normalizeRoutineChecks(day.routine).length ? { routine: normalizeRoutineChecks(day.routine) } : {}), ...(day.mini === true ? { mini: true } : {}), ...(typeof day.full === 'boolean' ? { full: day.full } : {}) };
+  return { v: SCHEMA_VERSION, date, entries: clone(day.entries || {}), ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: normalizeEntries(day.activeEntries || {}) } : {}), ...(day.sessionClosed === true ? { sessionClosed: true } : {}), ...(day.workSec ? { workSec: day.workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(day.level && day.level !== 'normal' && LEVELS[day.level] ? { level: day.level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(day.bodyKg) !== null ? { bodyKg: normalizeBodyKg(day.bodyKg) } : {}), ...(normalizeRoutineChecks(day.routine).length ? { routine: normalizeRoutineChecks(day.routine) } : {}), ...(day.mini === true ? { mini: true } : {}), ...(typeof day.full === 'boolean' ? { full: day.full } : {}) };
 }
 
 export function serializeConfig(config) {
