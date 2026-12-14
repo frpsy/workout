@@ -53,6 +53,7 @@ const MEALS_AND_NIGHT = [
 /**
  * 기본 루틴(2026-12-14 상열님과 정한 하루): 휴버먼 시간표 + 리치 롤의 아침 명상·저녁 마무리 + 브라이언 존슨의 일정한 취침.
  * 아토믹 해빗 법칙(같은 날 덧붙임): 기상·햇빛에 습관 쌓기 신호, 운동에 팟캐스트 짝짓기, 명상·운동에 2분 버전
+ * 같은 날 운동 항목 세 곳(평일·토·일)에 철봉 매달리기(데드 행) 1분을 덧붙임
  */
 export const DEFAULT_ROUTINE = {
   weekday: [
@@ -61,22 +62,38 @@ export const DEFAULT_ROUTINE = {
     item('coffee', '08:00', 'focus', '첫 커피', '기상 90분 뒤'),
     item('breakfast', '09:00', 'food', '아침', '바나나·두유·견과류'),
     item('deep', '09:00', 'focus', '집중 업무', '11시까지 90분 한 덩어리'),
-    item('workout', '11:30', 'move', '운동', 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '푸시업 2분' }),
+    item('workout', '11:30', 'move', '운동', 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트 + 매달리기 1분', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '푸시업 2분' }),
     ...MEALS_AND_NIGHT,
   ],
   sat: [
     ...DAY_START,
-    item('workout', '08:00', 'move', '달리기', '30분, 나가는 길에 햇빛', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '운동화 신고 2분 걷기' }),
+    item('workout', '08:00', 'move', '달리기', '30분, 나가는 길에 햇빛 + 매달리기 1분', { pair: '좋아하는 팟캐스트는 달릴 때만', mini: '운동화 신고 2분 걷기' }),
     item('breakfast', '09:00', 'food', '아침', '바나나·두유·견과류'),
     ...MEALS_AND_NIGHT,
   ],
   sun: [
     ...DAY_START,
-    item('workout', '08:00', 'move', '회복', '경사 걷기·스트레칭', { mini: '스트레칭 2분' }),
+    item('workout', '08:00', 'move', '회복', '경사 걷기·스트레칭·매달리기 1분', { mini: '스트레칭 2분' }),
     item('breakfast', '09:00', 'food', '아침', '바나나·두유·견과류'),
     ...MEALS_AND_NIGHT,
   ],
 };
+
+/**
+ * 기본 루틴의 예전 메모: 저장해 둔 시간표에 이 메모가 글자 그대로 남아 있으면(손대지 않은 항목) 지금 기본 메모로 바꿔 보여 줍니다.
+ * 사용자가 고친 메모는 그대로 둡니다
+ */
+const LEGACY_NOTES = {
+  weekday: { workout: ['Zone 2 달리기 30분 + 푸시업·풀업·스쿼트'] },
+  sat: { workout: ['30분, 나가는 길에 햇빛'] },
+  sun: { workout: ['경사 걷기·스트레칭'] },
+};
+
+function upgradeNote(set, v) {
+  if (!LEGACY_NOTES[set]?.[v.id]?.includes(v.note)) return v;
+  const note = DEFAULT_ROUTINE[set].find((d) => d.id === v.id)?.note;
+  return note ? { ...v, note } : v;
+}
 
 /** 그날 쓰는 시간표 이름(평일·토·일) */
 export function setFor(date) {
@@ -118,7 +135,7 @@ export function normalizeRoutine(raw) {
   const out = {};
   let any = false;
   for (const { id } of ROUTINE_SETS) {
-    const list = normalizeList(raw[id]);
+    const list = normalizeList(raw[id])?.map((v) => upgradeNote(id, v));
     if (list) any = true;
     out[id] = list ?? DEFAULT_ROUTINE[id].map((v) => ({ ...v }));
   }

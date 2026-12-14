@@ -256,3 +256,21 @@ test('하루 탭: 루틴 편집에 신호·함께·2분 버전 칸, 저장하면
   await tick();
   assert.equal(store.state.config.routine[setFor(todayStr())][0].pair, '좋아하는 음악');
 });
+
+test('매달리기 1분: 기본 루틴 운동 항목 세 곳에 들어가고, 저장해 둔 시간표의 손대지 않은 예전 메모도 바뀜', () => {
+  for (const id of ['weekday', 'sat', 'sun']) {
+    assert.match(DEFAULT_ROUTINE[id].find((v) => v.id === 'workout').note, /매달리기 1분/, `${id}: 기본 루틴`);
+  }
+  const saved = normalizeRoutine({
+    weekday: [{ id: 'workout', t: '11:30', kind: 'move', title: '운동', note: 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트', mini: '푸시업 2분' }],
+    sat: [{ id: 'workout', t: '07:30', kind: 'move', title: '달리기', note: '40분 천천히' }],
+    sun: [{ id: 'workout', t: '08:00', kind: 'move', title: '회복', note: '경사 걷기·스트레칭' }],
+  });
+  assert.match(saved.weekday[0].note, /매달리기 1분/, '예전 기본 메모는 새 메모로');
+  assert.equal(saved.weekday[0].mini, '푸시업 2분', '다른 칸은 그대로');
+  assert.equal(saved.sat[0].note, '40분 천천히', '사용자가 고친 메모는 그대로');
+  assert.equal(saved.sat[0].t, '07:30');
+  assert.match(saved.sun[0].note, /매달리기 1분/);
+  const other = normalizeRoutine({ weekday: [{ id: 'x', t: '11:30', title: '운동', note: 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트' }] });
+  assert.equal(other.weekday[0].note, 'Zone 2 달리기 30분 + 푸시업·풀업·스쿼트', '다른 id의 항목은 건드리지 않음');
+});
