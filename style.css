@@ -1632,8 +1632,8 @@ tr.cur td { background: var(--accent-soft); }
 }
 /* 바깥 블록이 폭을 잡고 안쪽 span이 줄 수만큼 높이를 자름 */
 .qt-linebox { display: block; flex: 1 1 0; min-width: 0; text-align: left; }
-.qt-line { display: block; max-height: 3em; overflow: hidden; font-size: var(--fs-sm); line-height: 1.5; color: var(--fg); word-break: keep-all; overflow-wrap: anywhere; } /* 두 줄 = 1.5 × 2. -webkit-box 자르기는 iOS에서 카드 높이를 잘못 재 아래 카드와 겹쳐서 높이로 자름 */
-.qt-card.more .qt-line { max-height: 4.5em; }
+.qt-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-height: 3em; overflow: hidden; font-size: var(--fs-sm); line-height: 1.5; color: var(--fg); word-break: keep-all; overflow-wrap: anywhere; } /* 두 줄 = 1.5 × 2. 넘치면 말줄임(…), max-height는 줄 자르기가 안 먹는 브라우저용 안전장치 */
+.qt-card.qt-more .qt-line { -webkit-line-clamp: 3; line-clamp: 3; max-height: 4.5em; }
 .qt-chev { flex: none; color: var(--muted); }
 .qt-peek:focus-visible, .qt-open:focus-visible, .qt-pop-head:focus-visible, .qt-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qt-pop {

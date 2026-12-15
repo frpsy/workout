@@ -82,7 +82,7 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
   };
   const isOpen = () => !pop.hidden;
   function more(on) {
-    el.classList.toggle('more', on);
+    el.classList.toggle('qt-more', on); // 전역 .more(종목 줄 ⌄ 버튼, 26px)와 겹치지 않게 qt- 이름
     peek.setAttribute('aria-expanded', String(on));
   }
   const outside = (ev) => { if (!el.contains(ev.target)) close(false); };
@@ -106,7 +106,7 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
     haptic();
     show(pickQuote({ random, avoid: current.id }));
   };
-  peek.addEventListener('click', () => more(!el.classList.contains('more'))); // 눌러서 두 줄 ↔ 세 줄
+  peek.addEventListener('click', () => more(!el.classList.contains('qt-more'))); // 눌러서 두 줄 ↔ 세 줄
   opener.addEventListener('click', () => (isOpen() ? close() : open())); // 오른쪽 끝 화살표로 펼침(오른손 엄지 자리)
   $('#qtFold', el).addEventListener('click', () => close());
   $('#qtText', el).addEventListener('click', next); // 펼친 문장을 눌러도 다른 문장
