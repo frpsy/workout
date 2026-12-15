@@ -53,9 +53,8 @@ export function mountHistory(root, store) {
       <div class="daycard" id="dayCard" aria-live="polite"></div>
     </section>
     <section class="history-empty" id="emptyHistory" hidden>
-      <span class="empty-symbol" aria-hidden="true">✓</span>
-      <h2 class="sec">첫 운동을 기록해 보세요</h2>
-      <p class="sub">운동 탭에서 마친 세트를 체크해 주세요.<br>기록이 쌓이면 달성률과 꾸준함을 보여드려요.</p>
+      <h2 class="sec">하루 기록</h2>
+      <p class="sub">하루 탭에서 체크한 루틴과 운동 기록을 날짜별로 볼 수 있어요.</p>
       <button type="button" class="btn" id="firstRecord" data-edit="">오늘 운동하러 가기</button>
     </section>
     <section class="hflat wt" id="historyWeight" aria-labelledby="wtTitle">
@@ -538,14 +537,15 @@ export function mountHistory(root, store) {
       day.workSec > 0 || day.sessions?.length || day.recover || day.note?.feel || day.note?.thanks ||
       Object.values(day.entries || {}).some((entry) => entry.done || entry.setsDone > 0)
     ));
-    $('#emptyHistory', root).hidden = hasRecord || !!activeSessionDate();
     root.closest('.page')?.classList.toggle('history-empty-state', !hasRecord);
     $('#firstRecord', root).dataset.edit = state.today;
     $('#historySummary', root).hidden = !hasRecord;
     $('#historyPerExercise', root).hidden = !hasRecord;
     const current = state.days[state.today];
     const hasDaily = current?.routine?.length || current?.wrap || current?.bodyKg || current?.stretch?.pre || current?.stretch?.post;
-    $('#dayCard', root).hidden = !hasRecord && !hasDaily && !picked && !activeSessionDate();
+    const showDay = hasRecord || hasDaily || picked || activeSessionDate();
+    $('#dayCard', root).hidden = !showDay;
+    $('#emptyHistory', root).hidden = !!showDay;
     renderCal(state, ctx);
     $('#dayCard', root).innerHTML = dayCardHtml(state, ctx, picked || state.today);
     renderStats(state, ctx);

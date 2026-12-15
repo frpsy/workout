@@ -29,17 +29,17 @@ const VIEWPORTS = [
 ];
 const SCHEMES = ['light']; // 다크 모드는 없음(2026-12-13)
 const SCENES = [
-  { name: 'today', hash: '', view: 'normal' },
-  { name: 'today-done', hash: '', view: 'normal', allDone: true }, // 마무리 칸
-  { name: 'today-noted', hash: '', view: 'normal', allDone: true, noted: true }, // 마무리를 다 쓴 뒤(한 줄)
-  { name: 'today-writing', hash: '', view: 'normal', allDone: true, noted: true, clicks: ['#jView'] }, // 마무리를 쓰는 중(펼친 칸)
+  { name: 'today', hash: '#today', view: 'normal' },
+  { name: 'today-done', hash: '#today', view: 'normal', allDone: true }, // 마무리 칸
+  { name: 'today-noted', hash: '#today', view: 'normal', allDone: true, noted: true }, // 마무리를 다 쓴 뒤(한 줄)
+  { name: 'today-writing', hash: '#today', view: 'normal', allDone: true, noted: true, clicks: ['#jView'] }, // 마무리를 쓰는 중(펼친 칸)
   { name: 'record', hash: '#record', view: 'normal' },
   { name: 'quotes', hash: '#quotes', view: 'normal' },
   { name: 'settings', hash: '#settings', view: 'normal' },
-  { name: 'today-running', hash: '', view: 'normal', clicks: ['#wBtn', '#tGo'] }, // 운동 중·휴식 타이머 실행
-  { name: 'today-paused', hash: '', view: 'normal', clicks: ['#wBtn', '#wPause'] },
-  { name: 'today-stretch', hash: '', view: 'normal', clicks: ['#stretchPre'] }, // 운동 전 스트레칭을 켠 모습
-  { name: 'today-open', hash: '', view: 'normal', clicks: ['.row [data-f="more"]'] }, // 종목을 펼침(조절 줄·순서 버튼)
+  { name: 'today-running', hash: '#today', view: 'normal', clicks: ['#wBtn', '#tGo'] }, // 운동 중·휴식 타이머 실행
+  { name: 'today-paused', hash: '#today', view: 'normal', clicks: ['#wBtn', '#wPause'] },
+  { name: 'today-stretch', hash: '#today', view: 'normal', clicks: ['#stretchPost'] }, // 운동 후 스트레칭을 켠 모습
+  { name: 'today-open', hash: '#today', view: 'normal', clicks: ['.row [data-f="more"]'] }, // 종목을 펼침(조절 줄·순서 버튼)
 ];
 
 const args = process.argv.slice(2);

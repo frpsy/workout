@@ -1,7 +1,7 @@
 // 한 줄 휴식 타이머: 휴식 [−15] 1:00 [+15] [시작]
 // 쉬는 동안 줄 바탕이 남은 시간만큼 줄어들고, 끝나면 줄 전체가 초록으로 커지며 '휴식 끝 +0:07'처럼 지난 시간을 잠시 보여 줍니다(화면 가장자리도 잠깐 번쩍임).
 
-import { createTimer, EXERCISE_REST_SEC, fmt, STEP_SEC } from '../timer.js';
+import { createTimer, DEFAULT_SEC, EXERCISE_REST_SEC, fmt, STEP_SEC } from '../timer.js';
 import { playSound, unlockSound } from '../sound.js';
 import { setScreenAwake } from '../screen-awake.js';
 import { $, haptic } from './dom.js';
@@ -126,9 +126,9 @@ export function mountTimer(root) {
     auto.setAttribute('aria-label', timer.auto ? '세트를 체크하면 휴식이 자동으로 시작됨 (누르면 끄기)' : '세트를 체크해도 휴식이 자동으로 시작되지 않음 (누르면 켜기)');
     $('#tAutoText', root).textContent = timer.auto ? '자동' : '수동';
     const go = $('#tGo', root);
-    go.textContent = running ? '휴식 건너뛰기' : done ? '다시 시작' : '휴식 시작';
+    go.textContent = running ? '휴식 건너뛰기' : done ? '초기화' : '휴식 시작';
     go.classList.toggle('stop', running);
-    go.setAttribute('aria-label', done ? '휴식 다시 시작' : go.textContent);
+    go.setAttribute('aria-label', done ? '휴식 타이머 30초로 초기화' : go.textContent);
   }
 
   function startRest({ quiet = false, sec } = {}) {
@@ -141,6 +141,13 @@ export function mountTimer(root) {
     setScreenAwake(wakeOwner, true);
   }
   $('#tGo', root).addEventListener('click', () => {
+    if (doneAt !== null) {
+      timer.adjust(DEFAULT_SEC - timer.duration);
+      clearDone();
+      calmUntil = Date.now() + 500;
+      settle();
+      return;
+    }
     if (timer.running) {
       stopTicking();
       setScreenAwake(wakeOwner, false);
