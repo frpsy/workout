@@ -98,7 +98,7 @@ test('기록 탭: 운동 기록이 없어도 몸무게 칸이 보이고, 넣으�
   input.value = '7';
   root.querySelector('#wtForm').dispatchEvent(new globalThis.window.Event('submit', { cancelable: true }));
   assert.equal(store.state.days[today].bodyKg, 64.2, '잘못된 값은 저장하지 않음');
-  assert.match(root.querySelector('#wtText').textContent, /20~300kg/);
+  assert.match(root.querySelector('#wtText').textContent, /20–300kg/);
   store.actions.flushAll();
 });
 
@@ -111,4 +111,32 @@ test('기록 탭: 목표 몸무게를 정하고 지울 수 있음', () => {
   root.querySelector('#wtGoalForm').dispatchEvent(new globalThis.window.Event('submit', { cancelable: true }));
   assert.equal('bodyGoal' in store.state.config, false);
   store.actions.flushAll();
+});
+
+test('측정일을 골라 이전 몸무게를 수정하고 미래 입력은 거부', () => {
+  const today = todayStr();
+  const yesterday = addDays(today, -1);
+  const { root, store } = setup(history, { days: { [yesterday]: { entries: {}, bodyKg: 60 } } });
+  const date = root.querySelector('#wtDate');
+  const input = root.querySelector('#wtIn');
+  date.value = yesterday;
+  date.dispatchEvent(new globalThis.window.Event('change'));
+  assert.equal(input.value, '60.0');
+  input.value = '61.2';
+  root.querySelector('#wtForm').requestSubmit();
+  assert.equal(store.state.days[yesterday].bodyKg, 61.2);
+  assert.equal(store.state.days[today]?.bodyKg, undefined);
+  date.value = addDays(today, 1);
+  root.querySelector('#wtForm').requestSubmit();
+  assert.equal(store.state.days[date.value], undefined);
+  assert.match(root.querySelector('#wtStatus').textContent, /오늘까지/);
+  store.actions.flushAll();
+});
+
+test('목표 범위 오류는 기존 목표를 보존하고 입력칸에 알림', () => {
+  const { root, store } = setup(history, { config: { bodyGoal: 65 } });
+  root.querySelector('#wtGoal').value = '400';
+  root.querySelector('#wtGoalForm').requestSubmit();
+  assert.equal(store.state.config.bodyGoal, 65);
+  assert.match(root.querySelector('#wtGoalError').textContent, /20–300kg/);
 });

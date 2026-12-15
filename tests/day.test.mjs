@@ -33,3 +33,10 @@ test('회차 합치기: 완료 우선, 같으면 많이 한 회차', () => {
   assert.equal(hasChecks({ a: { done: false } }), false);
   assert.equal(hasChecks(undefined), false);
 });
+
+test('낮은 목표도 난이도를 바꾸면 최소 단위만큼 차이가 남', () => {
+  assert.deepEqual(['easy', 'normal', 'hard'].map((k) => plannedTarget(2, k, 'reps')), [1, 2, 3]);
+  assert.deepEqual(['easy', 'normal', 'hard'].map((k) => plannedTarget(10, k, 'sec')), [5, 10, 15]);
+  assert.equal(plannedTarget(1, 'easy', 'reps'), 1);
+  assert.equal(plannedTarget(3, 'easy', 'sec'), 3);
+});

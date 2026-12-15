@@ -77,6 +77,7 @@ export function mountToday(root, store) {
         <div class="segs" id="segs" role="progressbar" aria-label="오늘 운동 종목 완료" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
         <span class="progtext" id="progText"></span>
       </div>
+      <p class="sub" id="levelNote" role="status" hidden></p>
       <p class="note warn" id="recNote" hidden></p>
       <div class="back login-note" id="loginNote" hidden>
         <span>이 기기에만 저장돼 있어요. 로그인하면 안전해요</span>
@@ -340,7 +341,7 @@ export function mountToday(root, store) {
     box.innerHTML = '';
     rows = new Map();
     for (const ex of exs) {
-      const view = () => store.view(store.state.selected, ex);
+      const view = () => store.view(store.state.selected, r.ex);
       const step = (d) => actions.setCount(ex.id, view().count + d);
       const r = createRow(ex, {
         // 초 단위 운동: 시작을 누르고 종료를 누르면 잰 초를 이 세트의 실제 기록으로 넣음
@@ -460,6 +461,8 @@ export function mountToday(root, store) {
       rowsKey = key;
     }
 
+    // 화면을 재사용해도 목표·증가량·세트 수는 최신 설정을 참조합니다.
+    for (const ex of exs) rows.get(ex.id).ex = ex;
     const { config, selected, today } = state;
     const res = store.resolver();
     const w = weekIndex(selected, config.startDate);
@@ -540,6 +543,11 @@ export function mountToday(root, store) {
     if (off) $('#backText', root).textContent = `${labelMD(selected)} 기록을 수정하는 중이에요`;
 
     // 오늘 난이도 3단계
+    const levelNote = $('#levelNote', root);
+    levelNote.hidden = !done || mode !== 'str';
+    levelNote.textContent = !done ? '' : all
+      ? '완료한 기록은 유지돼요. 난이도는 다음 회차부터 적용돼요.'
+      : '난이도는 남은 세트에만 적용돼요.';
     const level = (state.days[selected] && state.days[selected].level) || 'normal';
     for (const b of $('#levels', root).children) {
       b.setAttribute('aria-pressed', String(b.dataset.level === level));

@@ -258,3 +258,23 @@ test('하루 마무리: 밤 카드에서 고른 말이 그날 기록 카드에 �
   assert.ok(line);
   assert.match(line.textContent, /운동하고 명상도 했어요/);
 });
+
+test('월 이동과 오늘 복귀가 날짜 칸과 그날 기록을 함께 바꿈', () => {
+  const today = todayStr();
+  const previous = addDays(today.slice(0, 8) + '01', -1);
+  const { root } = setup(history, { days: { [previous]: { entries: {}, workSec: 90 } } });
+  root.querySelector('#calToggle').click();
+  root.querySelector('#calPrev').click();
+  assert.equal(root.querySelector('.cell.sel').dataset.date, previous);
+  assert.equal(root.querySelector('#dayCard [data-edit]').dataset.edit, previous);
+  root.querySelector('#calToday').click();
+  assert.equal(root.querySelector('.cell.sel').dataset.date, today);
+  assert.equal(root.querySelector('#calToday').hidden, true);
+});
+
+test('운동하지 않은 날에도 루틴과 몸무게를 그날 카드에 표시', () => {
+  const { root } = setup(history, { days: { [todayStr()]: { entries: {}, routine: ['wake'], routineMini: ['wake'], bodyKg: 64 } } });
+  assert.equal(root.querySelector('#dayCard').hidden, false);
+  assert.match(root.querySelector('.day-facts').textContent, /루틴 1개 완료.*2분 버전 1개.*64.0kg/);
+  assert.equal(root.querySelector('#historySummary').hidden, true);
+});

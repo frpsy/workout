@@ -784,3 +784,22 @@ test('오늘: 처음 시작 시트를 ‘나중에’로 닫으면 가려 두었
   assert.equal(root.querySelector('#routineNote').hidden, false);
   store.actions.flushAll();
 });
+
+test('설정 저장 직후 난이도를 바꾸면 새 기준과 세트 수로 화면과 실제 기록이 일치', async () => {
+  const { store, root } = setup(today);
+  const config = structuredClone(store.state.config);
+  config.exercises[0].base = 20;
+  config.exercises[0].sets = 4;
+  await store.actions.saveConfig(config);
+  const row = root.querySelector('.row');
+  root.querySelector('[data-level="hard"]').click();
+  assert.equal(row.querySelector('[data-f="target"]').textContent, '24');
+  assert.equal(row.querySelector('[data-f="cnt"]').value, '24');
+  assert.equal(row.querySelector('[data-f="sets"]').textContent, '×4');
+  row.querySelector('[data-f="check"]').click();
+  root.querySelector('[data-level="easy"]').click();
+  assert.equal(row.querySelector('[data-f="cnt"]').value, '16');
+  row.querySelector('[data-f="check"]').click();
+  assert.deepEqual(store.state.days[todayStr()].log.map((x) => x.n), [24, 16]);
+  store.actions.flushAll();
+});
