@@ -69,11 +69,11 @@ test('하루 탭 오늘의 문장: 한 줄을 누르면 다른 문장, 오른쪽
   assert.equal(opener.previousElementSibling, peek, '펼침 화살표는 오른쪽 끝');
 
   peek.click();
-  assert.ok(el.classList.contains('more'), '눌러서 세 줄까지');
+  assert.ok(el.classList.contains('qt-more'), '눌러서 세 줄까지');
   assert.equal(peek.getAttribute('aria-expanded'), 'true');
   assert.equal(card.current.id, first.id, '누른다고 문장이 바뀌지 않음');
   peek.click();
-  assert.ok(!el.classList.contains('more'), '다시 누르면 두 줄');
+  assert.ok(!el.classList.contains('qt-more'), '다시 누르면 두 줄');
   assert.equal(pop.hidden, true, '눌러도 겹쳐 펼치지 않음');
   el.querySelector('#qtNext')?.click();
   const second = card.current;
