@@ -106,7 +106,7 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
     haptic();
     show(pickQuote({ random, avoid: current.id }));
   };
-  peek.addEventListener('click', () => more(!el.classList.contains('qt-more'))); // 눌러서 두 줄 ↔ 세 줄
+  peek.addEventListener('click', next); // 문장을 누르면 다른 문장
   opener.addEventListener('click', () => (isOpen() ? close() : open())); // 오른쪽 끝 화살표로 펼침(오른손 엄지 자리)
   $('#qtFold', el).addEventListener('click', () => close());
   $('#qtText', el).addEventListener('click', next); // 펼친 문장을 눌러도 다른 문장
