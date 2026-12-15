@@ -48,7 +48,6 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
   el.innerHTML = `
     <div class="qt-row">
       <button type="button" class="qt-peek" id="qtPeek" aria-label="문장 더 보기" aria-expanded="false">
-        <span class="qt-k">오늘의 문장</span>
         <span class="qt-linebox"><span class="qt-line" id="qtLine"></span></span>
       </button>
       <button type="button" class="qt-open" id="qtOpen" aria-expanded="false" aria-controls="qtPop" aria-label="오늘의 문장 펼치기">${CHEV}</button>
