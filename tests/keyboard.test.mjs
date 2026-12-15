@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { mountKeyboard } from '../js/ui/keyboard.js';
+
+test('키보드가 열리면 실제 화면과 저장 줄 사이에 맞추고, 닫히면 원복한다', () => {
+  const { window: win } = new JSDOM('<main><section class="page"><div class="exitem"><input type="number"></div><div class="savebar dirty"></div></section></main>');
+  const doc = win.document;
+  const pager = doc.querySelector('main');
+  const input = doc.querySelector('input');
+  const page = doc.querySelector('.page');
+  const box = { top: 330, bottom: 374 };
+  input.parentNode.getBoundingClientRect = () => box;
+  page.getBoundingClientRect = () => ({ top: 40, bottom: 360 });
+  doc.querySelector('.savebar').getBoundingClientRect = () => ({ top: 300, height: 60 });
+  const vv = win.visualViewport = Object.assign(new win.EventTarget(), { offsetTop: 40, height: 320, scale: 1 });
+  let frame;
+  win.requestAnimationFrame = (fn) => { frame = fn; return 1; };
+  mountKeyboard(pager, win);
+  input.focus();
+  frame();
+  assert.ok(doc.documentElement.classList.contains('keyboard-open'));
+  assert.equal(pager.style.getPropertyValue('--visible-top'), '40px');
+  assert.equal(pager.style.getPropertyValue('--visible-height'), '320px');
+  assert.equal(page.scrollTop, 84);
+  vv.height = win.innerHeight;
+  vv.dispatchEvent(new win.Event('resize'));
+  frame();
+  assert.equal(pager.style.getPropertyValue('--visible-height'), '');
+  assert.ok(!doc.documentElement.classList.contains('keyboard-open'));
+  input.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }));
+  assert.equal(doc.activeElement, input);
+  input.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.notEqual(doc.activeElement, input);
+  win.close();
+});

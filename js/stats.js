@@ -1,6 +1,8 @@
 // 완료 여부, 연속 일수, 달성률 계산
 
 import { addDays, parse } from './dates.js';
+import { hasChecks } from './day.js';
+import { routineFor } from './routine.js';
 
 export const entryOf = (day, id) => (day && day.entries ? day.entries[id] : undefined);
 export const isDone = (day, id) => !!(entryOf(day, id) && entryOf(day, id).done);
@@ -102,4 +104,32 @@ export function periodSummary(days, today, exs, { from, to, rest, startDate }) {
     if (ok) done++;
   }
   return { done, total, workSec, workDays };
+}
+
+/** 세트·세션과 하루 탭에 중복 기록해도 하루에 한 번만 셉니다. */
+export function workoutOn({ days, config }, date) {
+  const day = days[date];
+  if (!day) return false;
+  return !!(day.workSec > 0 || day.sessions?.length || day.log?.length || day.full || hasChecks(day.entries) ||
+    hasChecks(day.activeEntries) || day.rounds?.some((r) => hasChecks(r.entries)) ||
+    day.wrap === 'move' || day.wrap === 'both' || (day.recover?.walk && day.recover?.stretch) ||
+    routineFor(config, date).some((v) => v.kind === 'move' && day.routine?.includes(v.id)));
+}
+
+export function workoutTrend(state) {
+  const { today, config } = state;
+  let first = config.startDate || today;
+  const weeks = Array.from({ length: 6 }, (_, i) => {
+    const end = addDays(today, (i - 5) * 7);
+    let count = 0;
+    for (let j = 0; j < 7; j++) {
+      const date = addDays(end, -j);
+      if (!workoutOn(state, date)) continue;
+      count++;
+      if (date < first) first = date;
+    }
+    return { end, count };
+  });
+  const current = weeks.at(-1).count;
+  return { weeks, current, delta: first <= addDays(today, -13) ? current - weeks.at(-2).count : null };
 }

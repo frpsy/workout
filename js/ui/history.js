@@ -1,9 +1,10 @@
-// 기록 탭: 기본은 이번 주 한 줄 달력, ‘한 달 보기’로 펼치면 달 단위 달력(‹ › 버튼으로 달 이동) → 날짜를 누르면 바로 아래 카드에 그날 기록(총 시간·시각·운동 내용·소감), 그 아래에 달성·연속과 종목별 꾸준함
+// 기록 탭은 운동 빈도와 달력을 먼저 보여 주고, 날짜를 고르면 그날의 상세 기록을 펼칩니다.
+
 
 import { UNITS } from '../config.js';
-import { addDays, diffDays, dowName, fmt, isDateStr, labelMD, mondayOf, pad, parse, shortMD } from '../dates.js';
+import { addDays, dowName, fmt, isDateStr, labelMD, mondayOf, pad, parse, shortMD } from '../dates.js';
 import { weekIndex } from '../progression.js';
-import { achievement, bestStreak, currentStreak, doneCount, isComplete, isDone, percent, periodSummary } from '../stats.js';
+import { achievement, bestStreak, currentStreak, workoutOn, workoutTrend, percent, periodSummary } from '../stats.js';
 import { activeSessionDate, fmtKo, SESSION_EVENT } from '../session.js';
 import { kgOf, setsOf, volume } from '../setlog.js';
 import { milestones } from '../milestones.js';
@@ -11,13 +12,11 @@ import { $, esc } from './dom.js';
 import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
 import { bodySeries, bodySpark, bodySummary, fmtDelta, normalizeBodyKg } from '../body.js';
-import { habitWeekStreak, recoveredOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
+import { habitWeekStreak, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
 import { normalizeRoutineChecks, normalizeRoutineMini, WRAP_CHOICES } from '../routine.js';
 
 /** 하루 마무리(밤 카드)에서 고른 말 */
 const wrapLabel = (id) => WRAP_CHOICES.find((c) => c.id === id)?.label || '';
-
-const MAX_PIPS = 6;
 
 const clock = (ms) => {
   const d = new Date(ms);
@@ -27,15 +26,11 @@ const clock = (ms) => {
 const monthOf = (d) => `${d.slice(0, 7)}-01`;
 const addMonths = (m, n) => fmt(new Date(parse(m).getFullYear(), parse(m).getMonth() + n, 1));
 
-const HEAD = '<div class="cal-head"><span></span>' + ['월', '화', '수', '목', '금', '토', '일'].map((x) => `<span>${x}</span>`).join('') + '</div>';
+const HEAD = '<div class="cal-head">' + ['월', '화', '수', '목', '금', '토', '일'].map((x) => `<span>${x}</span>`).join('') + '</div>';
 
 export function mountHistory(root, store) {
   root.innerHTML = `
-    <section class="habit" id="habitBox" aria-labelledby="habitTitle" hidden>
-      <div class="habit-head"><h2 class="sec" id="habitTitle">이번 주 습관</h2><span class="habit-rate" id="habitRate"></span></div>
-      <ol class="habit-week" id="habitWeek"></ol>
-      <div class="bento" id="habitBento"></div>
-    </section>
+    <section class="hmain trend" aria-label="운동 빈도" id="trend"></section>
     <section class="hmain" aria-label="달력과 그날 기록">
       <div class="cal-bar">
         <h2 class="sec" id="calTitle">이번 주</h2>
@@ -48,17 +43,21 @@ export function mountHistory(root, store) {
         </span>
       </div>
       <div id="cal" class="cal"></div>
-      <p class="tallytext" id="periodText"></p>
+
       <p class="sub" id="calSub" hidden></p>
+      <details class="record-fold" id="dayDetails">
+      <summary id="dayStatus"></summary>
       <div class="daycard" id="dayCard" aria-live="polite"></div>
-    </section>
     <section class="history-empty" id="emptyHistory" hidden>
       <h2 class="sec">하루 기록</h2>
       <p class="sub">하루 탭에서 체크한 루틴과 운동 기록을 날짜별로 볼 수 있어요.</p>
       <button type="button" class="btn" id="firstRecord" data-edit="">오늘 운동하러 가기</button>
     </section>
-    <section class="hflat wt" id="historyWeight" aria-labelledby="wtTitle">
-      <div class="wt-head"><h2 class="sec" id="wtTitle">몸무게</h2><span class="wt-now" id="wtNow"></span></div>
+      </details>
+    </section>
+    <details class="record-fold" id="weightDetails">
+      <summary><span id="wtTitle">몸무게</span><span class="wt-now" id="wtNow"></span></summary>
+    <section class="wt" id="historyWeight" aria-labelledby="wtTitle">
       <form class="wt-form" id="wtForm" novalidate>
         <label class="wt-date">측정일<input type="date" id="wtDate" required></label>
         <label class="sr" for="wtIn">몸무게(kg)</label>
@@ -79,6 +78,15 @@ export function mountHistory(root, store) {
         <p id="wtGoalError" role="alert"></p>
       </details>
     </section>
+    </details>
+    <details class="record-fold" id="historyMore">
+      <summary>운동 상세 통계</summary>
+      <p class="tallytext" id="periodText"></p>
+    <section class="habit" id="habitBox" aria-labelledby="habitTitle" hidden>
+      <div class="habit-head"><h2 class="sec" id="habitTitle">이번 주 습관</h2><span class="habit-rate" id="habitRate"></span></div>
+      <ol class="habit-week" id="habitWeek"></ol>
+      <div class="bento" id="habitBento"></div>
+    </section>
     <section class="hflat" id="historySummary">
       <h2 class="sec">달성·연속</h2>
       <dl class="totals" id="summary"></dl>
@@ -93,7 +101,7 @@ export function mountHistory(root, store) {
       <h2 class="sec">종목별 꾸준함</h2>
       <ul class="perex" id="perEx"></ul>
       <p class="sub">달성률은 최근 30일 동안 해야 했던 날(쉬는 요일·시작 전 제외) 가운데 마친 날의 비율이에요.</p>
-    </section>`;
+    </section></details>`;
 
   let picked = null; // 달력에서 누른 날(없으면 오늘). 오늘 탭에서 고치는 날(store.state.selected)과는 별개
   let expanded = false; // 기본은 이번 주만, ‘한 달 보기’로 달 단위 달력
@@ -107,6 +115,7 @@ export function mountHistory(root, store) {
     const b = ev.target.closest('[data-pick]');
     if (!b) return;
     picked = b.dataset.pick;
+    $('#dayDetails', root).open = true;
     month = monthOf(picked);
     redraw();
     $('#dayCard', root).scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -141,6 +150,7 @@ export function mountHistory(root, store) {
     const b = ev.target.closest('button.cell');
     if (!b || b.disabled) return;
     picked = b.dataset.date;
+    $('#dayDetails', root).open = true;
     redraw();
     $('.cell.sel', root)?.focus({ preventScroll: true });
   });
@@ -222,31 +232,22 @@ export function mountHistory(root, store) {
   let last = null;
 
   /** 월요일 weeks 줄(각 줄 7칸). inMonth가 있으면 그 달 밖의 칸은 비워 둠 */
-  function calHtml(state, ctx, weeks, inMonth = null) {
-    const { days, today, config } = state;
-    const { exs, ids, rest } = ctx;
+  function calHtml(state, weeks, inMonth = null) {
+    const { today } = state;
     const selected = picked || today;
-    // 목표 주차가 월요일에 시작하면 달력 줄과 같으니 주차 시작 표시를 하지 않음
-    const offGrid = parse(config.startDate).getDay() !== 1;
     let h = HEAD;
     for (const ws of weeks) {
-      h += `<div class="cal-row"><span class="wk">${shortMD(ws)}</span>`;
+      h += `<div class="cal-row">`;
       for (let i = 0; i < 7; i++) {
         const d = addDays(ws, i);
         if (inMonth && monthOf(d) !== inMonth) {
           h += '<span class="cell blank" aria-hidden="true"></span>';
           continue;
         }
-        const day = days[d];
-        const n = doneCount(day, ids);
-        const full = isComplete(day, exs, d);
-        const rec = recoveredOn(day);
-        const cls = ['cell', full && 'full', rec && 'rec', d === today && 'today', d === selected && 'sel', d < config.startDate && 'pre', rest.has(parse(d).getDay()) && 'rest', offGrid && d >= config.startDate && diffDays(d, config.startDate) % 7 === 0 && 'wkstart'].filter(Boolean).join(' ');
-        const pips =
-          ids.length <= MAX_PIPS
-            ? '<span class="pips">' + ids.map((id) => `<i class="${isDone(day, id) ? 'on' : ''}"></i>`).join('') + '</span>'
-            : `<span class="frac">${n}/${ids.length}</span>`;
-        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}, ${n}종목 완료${cls.includes('wkstart') ? `, ${weekIndex(d, config.startDate) + 1}주차 시작` : ''}${cls.includes('rest') ? ', 쉬는 날' : ''}${rec ? ', 회복' : ''}"><span class="dn">${parse(d).getDate()}</span>${pips}</button>`;
+        const trained = workoutOn(state, d);
+        const cls = ['cell', trained && 'trained', d === today && 'today', d === selected && 'sel'].filter(Boolean).join(' ');
+        const status = d > today ? '' : trained ? ', 운동함' : ', 운동 기록 없음';
+        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}${status}"><span class="dn">${parse(d).getDate()}</span></button>`;
       }
       h += '</div>';
     }
@@ -264,15 +265,17 @@ export function mountHistory(root, store) {
   function renderStats(state, ctx) {
     const { days, today, config } = state;
     const { exs, rest } = ctx;
-    const offGrid = parse(config.startDate).getDay() !== 1; // 목표 주차는 시작일 기준 7일 단위
-    $('#calSub', root).textContent = [
-      '날짜를 누르면 그날 기록이 아래에 보여요.',
-      ctx.ids.length <= MAX_PIPS ? `점은 ${exs.map((e) => e.name).join(', ')} 순서예요.` : '',
-      offGrid ? '숫자 위에 파란 선이 있는 날은 새 목표 주차가 시작되는 날이에요.' : '',
-      rest.size ? '흐린 날은 쉬는 요일이에요.' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    $('#calSub', root).textContent = '날짜를 누르면 그날 기록이 아래에 보여요. 파란 점은 운동한 날이에요. 세트, 운동 시간, 운동 루틴 체크, 회복 완료 또는 하루 마무리에서 운동했다고 표시한 날을 하루 한 번만 세요.';
+    const date = picked || today;
+    $('#dayStatus', root).innerHTML = `<span>${date === today ? '오늘' : labelMD(date)}</span><span>${workoutOn(state, date) ? '운동했어요' : '운동 기록 없음'}</span>`;
+    const { weeks, current, delta } = workoutTrend(state);
+    const comparison = delta === null ? '14일째부터 비교해요' : delta === 0 ? '직전 7일과 같아요'
+      : `직전 7일보다 ${Math.abs(delta)}일 ${delta > 0 ? '늘었어요' : '줄었어요'}`;
+    const bars = weeks.map(({ end, count }, i) =>
+      `<span role="img" aria-label="${shortMD(addDays(end, -6))}부터 ${shortMD(end)}까지 ${count}일"><i><b style="height:${count / 7 * 100}%"></b></i>${end === today ? '최근' : (weeks.length - 1 - i) + '주 전'}</span>`).join('');
+    $('#trend', root).innerHTML = `<h2 class="sec">최근 7일 운동</h2>
+      <div class="trend-number"><strong>${current}<small>일</small></strong><span>${comparison}</span></div>
+      <div class="trend-bars" role="group" aria-label="오늘까지 6주간 7일씩 집계한 운동일 수">${bars}</div>`;
     /* 지금 보이는 기간(이번 주 또는 펼친 달)의 요약 */
     const m0 = expanded && month ? month : null;
     const from = m0 || mondayOf(today);
@@ -469,7 +472,7 @@ export function mountHistory(root, store) {
     );
   }
 
-  function renderCal(state, ctx) {
+  function renderCal(state) {
     const { today, days, config } = state;
     $('#calToday', root).hidden = !picked || picked === today;
     const toggle = $('#calToggle', root);
@@ -479,7 +482,7 @@ export function mountHistory(root, store) {
     $('#calNext', root).hidden = !expanded;
     if (!expanded) {
       $('#calTitle', root).textContent = '이번 주';
-      $('#cal', root).innerHTML = calHtml(state, ctx, [mondayOf(today)]);
+      $('#cal', root).innerHTML = calHtml(state, [mondayOf(today)]);
       return;
     }
     if (!month || month > monthOf(today)) month = monthOf(today);
@@ -489,7 +492,7 @@ export function mountHistory(root, store) {
     $('#calTitle', root).textContent = `${m.getFullYear()}년 ${m.getMonth() + 1}월`;
     $('#calPrev', root).disabled = month <= first;
     $('#calNext', root).disabled = month >= monthOf(today);
-    $('#cal', root).innerHTML = calHtml(state, ctx, weeksOfMonth(month), month);
+    $('#cal', root).innerHTML = calHtml(state, weeksOfMonth(month), month);
   }
 
   window.addEventListener(SESSION_EVENT, () => last && render(last));
@@ -539,6 +542,7 @@ export function mountHistory(root, store) {
     ));
     root.closest('.page')?.classList.toggle('history-empty-state', !hasRecord);
     $('#firstRecord', root).dataset.edit = state.today;
+    $('#historyMore', root).hidden = !hasRecord && !state.config.program;
     $('#historySummary', root).hidden = !hasRecord;
     $('#historyPerExercise', root).hidden = !hasRecord;
     const current = state.days[state.today];
@@ -546,7 +550,7 @@ export function mountHistory(root, store) {
     const showDay = hasRecord || hasDaily || picked || activeSessionDate();
     $('#dayCard', root).hidden = !showDay;
     $('#emptyHistory', root).hidden = !!showDay;
-    renderCal(state, ctx);
+    renderCal(state);
     $('#dayCard', root).innerHTML = dayCardHtml(state, ctx, picked || state.today);
     renderStats(state, ctx);
     $('#habitBox', root).hidden = !hasRecord && !state.config.program;

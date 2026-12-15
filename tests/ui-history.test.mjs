@@ -279,3 +279,15 @@ test('운동하지 않은 날에도 루틴과 몸무게를 그날 카드에 표�
   assert.match(root.querySelector('.day-facts').textContent, /루틴 1개 완료.*2분 버전 1개.*64.0kg/);
   assert.equal(root.querySelector('#historySummary').hidden, true);
 });
+
+test('기록 첫 화면은 운동일과 추세만 표시하고 날짜 선택 시 그날 상세를 펼침', () => {
+  const today = todayStr();
+  const { root } = setup(history, { days: { [today]: { workSec: 90 } } });
+  assert.equal(root.querySelectorAll('.trend-bars i').length, 6);
+  assert.equal(root.querySelector('.trend-number strong').textContent, '1일');
+  assert.equal(root.querySelectorAll('.record-fold[open]').length, 0);
+  assert.equal(root.querySelectorAll('.cell.trained').length, 1);
+  root.querySelector('.cell.today').click();
+  assert.ok(root.querySelector('#dayDetails').open);
+  assert.equal(root.querySelector('#historyMore').open, false);
+});

@@ -6,6 +6,7 @@ import { releaseSound, restoreSound } from './sound.js';
 import { createStorage } from './storage/index.js';
 import { createStore } from './store.js';
 import { mountHistory } from './ui/history.js';
+import { mountKeyboard } from './ui/keyboard.js';
 import { mountJournal } from './ui/journal.js';
 import { mountPlan } from './ui/plan.js';
 import { mountDailyQuote, mountQuotes } from './ui/quotes.js';
@@ -48,6 +49,7 @@ async function boot() {
   ];
   mountDailyQuote(document.getElementById('rtQuote')); // 하루 탭을 그린 뒤 그 안의 카드를 채움
 
+  mountKeyboard(document.getElementById('pager'));
   mountTabs(document.getElementById('tabbar'), document.getElementById('pager'));
 
   let frame = 0;
