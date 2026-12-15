@@ -107,7 +107,15 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
 
   nav.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-tab]');
-    if (b) go(b.dataset.tab, { smooth: false }); // 탭 버튼은 미끄러지지 않고 바로 전환
+    if (!b) return;
+    if (b.dataset.tab === current) { // 이미 보는 탭을 다시 누르면 맨 위로
+      const page = pages[TABS.indexOf(current)];
+      const scroller = page?.querySelector('.today-scroll') || page;
+      if (scroller && typeof scroller.scrollTo === 'function') scroller.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+      else if (scroller) scroller.scrollTop = 0;
+      return;
+    }
+    go(b.dataset.tab, { smooth: false }); // 탭 버튼은 미끄러지지 않고 바로 전환
   });
 
   // 손으로 넘길 때: 가까운 화면을 따라 탭 표시를 바로 바꾸고, 멈추면 주소에 남김
