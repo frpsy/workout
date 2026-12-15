@@ -129,12 +129,22 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
 /** 명언 탭: 한 장씩 넘겨 보기, 찾기, 출처·저장 고르기, 출처마다 묶은 목록. 앱 상태와 상관없어 한 번만 그림 */
 export function mountQuotes(root, { random = Math.random } = {}) {
   const count = (src) => QUOTES.filter((v) => v.src === src).length;
+  const shortNames = { marcus: '마르쿠스', eckhart: '에크하르트', kempis: '켐피스' };
   const filters = [
     { id: 'all', label: '전체', n: QUOTES.length },
     { id: 'fav', label: '저장', n: favIds().size, fav: true },
     ...SOURCES.map((s) => ({ id: s.id, label: s.name, n: count(s.id) })),
   ];
   root.innerHTML = `
+    <div class="qt-tools-bar">
+      <div class="qt-query">
+        <input type="search" class="qt-search" id="qtQ" placeholder="문장, 출처, 장 번호로 찾기" aria-label="명언 찾기" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="button" class="link" id="qtDone">완료</button>
+      </div>
+      <div class="qt-filter" role="group" aria-label="출처 고르기">
+        ${filters.map((f) => `<button type="button" class="chip${f.fav ? ' qt-favchip' : ''}" data-src="${f.id}"${shortNames[f.id] ? ` aria-label="${esc(f.label)} ${f.n}개"` : ''} aria-pressed="${f.id === 'all'}">${f.fav ? HEART : ''}<span>${esc(shortNames[f.id] || f.label)}</span> <span class="qt-n">${f.n}</span></button>`).join('')}
+      </div>
+    </div>
     <section class="qt-deck" aria-label="한 장씩 넘겨 보기">
       <p class="qt-k" id="qdKind">한 장씩 넘겨 보기</p>
       <blockquote class="qt-deck-text" id="qdText" aria-live="polite"></blockquote>
@@ -148,12 +158,6 @@ export function mountQuotes(root, { random = Math.random } = {}) {
         </span>
       </div>
     </section>
-    <div class="qt-tools-bar">
-      <input type="search" class="qt-search" id="qtQ" placeholder="문장, 출처, 장 번호로 찾기" aria-label="명언 찾기" enterkeyhint="search" autocomplete="off">
-      <div class="qt-filter" role="group" aria-label="출처 고르기">
-        ${filters.map((f) => `<button type="button" class="chip${f.fav ? ' qt-favchip' : ''}" data-src="${f.id}" aria-pressed="${f.id === 'all'}">${f.fav ? HEART : ''}${esc(f.label)} <span class="qt-n">${f.n}</span></button>`).join('')}
-      </div>
-    </div>
     <p class="qt-count" id="qtCount" aria-live="polite"></p>
     <p class="qt-empty" id="qtEmpty" hidden></p>
     ${SOURCES.map((s) => `
@@ -175,6 +179,8 @@ export function mountQuotes(root, { random = Math.random } = {}) {
   `;
   const state = { src: 'all', q: '' };
   const filterEl = $('.qt-filter', root);
+  const search = $('#qtQ', root);
+  const card = $('.qt-deck', root);
   const items = [...root.querySelectorAll('.qt-item')];
   const toastEl = $('#qtToast', root);
   let toastTimer = 0;
@@ -228,6 +234,9 @@ export function mountQuotes(root, { random = Math.random } = {}) {
     for (const li of items) li.hidden = !keep.has(Number(li.dataset.id));
     root.querySelectorAll('.qt-src').forEach((sec) => { sec.hidden = !sec.querySelector('.qt-item:not([hidden])'); });
     $('#qtCount', root).textContent = state.q || state.src !== 'all' ? `${keep.size}개` : `모두 ${keep.size}개`;
+    // 검색 중에는 무작위 문장 대신 찾은 목록을 바로 보여 줍니다.
+    root.classList.toggle('qt-searching', !!state.q);
+    card.hidden = !!state.q || !keep.size;
     const empty = $('#qtEmpty', root);
     empty.hidden = keep.size > 0;
     empty.textContent = state.src === 'fav' && !state.q ? '마음에 드는 문장의 하트를 누르면 여기에 모여요.' : '찾는 문장이 없어요. 다른 낱말로 찾아보세요.';
@@ -236,21 +245,68 @@ export function mountQuotes(root, { random = Math.random } = {}) {
   filterEl.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-src]');
     if (!b) return;
+    search.blur();
     state.src = b.dataset.src;
     filterEl.querySelectorAll('button[data-src]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     const s = SOURCES.find((x) => x.id === state.src);
     $('#qdKind', root).textContent = s ? `${s.name}에서 한 장씩` : state.src === 'fav' ? '저장한 문장에서 한 장씩' : '한 장씩 넘겨 보기';
     apply();
     deck.history = []; deck.at = -1;
-    deckNext();
+    if (!card.hidden) deckNext();
   });
-  $('#qtQ', root).addEventListener('input', (ev) => { state.q = ev.target.value; apply(); });
+
+  const updateSearch = () => {
+    const q = search.value.trim();
+    if (state.q === q) return;
+    state.q = q;
+    apply();
+    if (!card.hidden && deck.at < 0) deckNext();
+  };
+  let composing = false;
+  search.addEventListener('compositionstart', () => { composing = true; });
+  search.addEventListener('compositionend', () => {
+    composing = false;
+    updateSearch();
+  });
+  search.addEventListener('input', (ev) => {
+    if (!composing && !ev.isComposing) updateSearch();
+  });
+  search.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || composing || ev.isComposing || ev.keyCode === 229) return;
+    ev.preventDefault();
+    updateSearch();
+    search.blur();
+  });
+  const done = $('#qtDone', root);
+  done.addEventListener('mousedown', (ev) => ev.preventDefault());
+  done.addEventListener('click', () => {
+    search.blur();
+    done.blur();
+  });
+
+  // iOS에서 키보드가 화면 아래를 덮어도 마지막 검색 결과까지 스크롤할 수 있게 합니다.
+  const viewport = window.visualViewport;
+  function fitKeyboard() {
+    const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    root.style.paddingBottom = covered ? `${covered}px` : '';
+  }
+  search.addEventListener('focus', () => {
+    if (!viewport) return;
+    fitKeyboard();
+    viewport.addEventListener('resize', fitKeyboard);
+    viewport.addEventListener('scroll', fitKeyboard);
+  });
+  search.addEventListener('blur', () => {
+    composing = false;
+    updateSearch();
+    viewport?.removeEventListener('resize', fitKeyboard);
+    viewport?.removeEventListener('scroll', fitKeyboard);
+    root.style.paddingBottom = '';
+  });
 
   const favToggle = (id) => {
     haptic();
     const isOn = toggleFav(id);
-    syncFavs();
-    if (state.src === 'fav') apply();
     toast(isOn ? '저장했어요' : '저장을 뺐어요');
     emit(EV.quoteFav, { id, on: isOn });
   };
@@ -274,7 +330,15 @@ export function mountQuotes(root, { random = Math.random } = {}) {
   $('#qdPrev', root).addEventListener('click', () => { if (deck.at > 0) { deck.at -= 1; deckShow(); } });
   $('#qdFav', root).addEventListener('click', () => { const id = deck.history[deck.at]; if (id) favToggle(id); });
   $('#qdCopy', root).addEventListener('click', () => { const id = deck.history[deck.at]; if (id) copy(id); });
-  on(EV.quoteFav, () => syncFavs()); // 하루 탭에서 저장해도 맞춰 둠
+  on(EV.quoteFav, () => {
+    syncFavs();
+    if (state.src !== 'fav') return;
+    apply();
+    if (!favIds().has(deck.history[deck.at])) {
+      deck.history = []; deck.at = -1;
+      if (!card.hidden) deckNext();
+    }
+  }); // 하루 탭에서 저장해도 맞춰 둠
 
   syncFavs();
   apply();
