@@ -254,3 +254,15 @@ test('스크롤 연동 애니메이션을 지원하면 막대는 CSS가 움직�
   assert.equal(ind.style.transform, '', '직접 옮기지 않음');
   assert.match(readFileSync(new URL('../style.css', import.meta.url), 'utf8'), /@supports \(animation-timeline: --a\) and \(timeline-scope: --a\) \{[\s\S]*?\.tab-ind\.linked \{ animation: tab-ind linear both; animation-timeline: --pager; \}/);
 });
+
+test('탭: 보고 있는 탭을 다시 누르면 그 화면 맨 위로 올라가고, 화면은 그대로', () => {
+  const { tabs, page, btn, scrolls } = setup();
+  const p = page('routine');
+  const tops = [];
+  p.scrollTo = (opts) => tops.push(opts);
+  const before = scrolls.length;
+  btn('routine').click();
+  assert.deepEqual(tops, [{ top: 0, behavior: 'smooth' }]);
+  assert.equal(scrolls.length, before, '가로 화면은 움직이지 않음');
+  assert.equal(tabs.current, 'routine');
+});
