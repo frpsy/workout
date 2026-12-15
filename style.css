@@ -1677,17 +1677,31 @@ tr.cur td { background: var(--accent-soft); }
 .qt-tool::after { content: ''; position: absolute; inset: -2px; } /* 누르는 영역 44px */
 .qt-tool:active:not(:disabled) { background: var(--fill); }
 .qt-tool:disabled { opacity: 0.4; cursor: default; }
+.page[data-tab="quotes"] .wrap { gap: var(--gap-md); }
 .qt-tools-bar { display: grid; gap: var(--gap); }
+.qt-query { display: flex; align-items: center; gap: var(--gap); }
+.qt-query .link { flex: none; min-height: 44px; }
+.qt-query:not(:focus-within) .link { display: none; }
+.qt-searching .qt-about { display: none; }
 .qt-search {
+  flex: 1; min-width: 0; box-sizing: border-box;
   width: 100%; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-pill);
   background: var(--surface); color: var(--fg); font: inherit; font-size: var(--fs-input);
 }
 .qt-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
-.qt-filter { display: flex; flex-wrap: nowrap; gap: var(--gap-sm); margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } /* 한 줄로 밀어 보기(목록이 먼저 보이게). 끝에서 옆 탭으로 넘어가지 않음 */
-.qt-filter::-webkit-scrollbar { display: none; }
-.qt-filter .chip { flex: none; }
-.qt-filter .chip { font-family: var(--font-body); }
-.qt-favchip { display: inline-flex; align-items: center; gap: 4px; }
+/* 명언 필터는 검색창 아래 두 줄. 문장 길이나 저장 개수와 무관하게 열 너비를 유지합니다. */
+.qt-filter { touch-action: pan-y pinch-zoom; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap-sm); }
+.qt-filter .chip {
+  grid-column: span 3; display: flex; align-items: center; justify-content: center;
+  gap: var(--gap-xs); min-width: 0; height: auto; min-height: 44px; padding: var(--gap-xs);
+  font-family: var(--font-body); font-size: var(--fs-sm); border-radius: var(--r-card);
+}
+.qt-filter .chip:nth-child(n+5) { grid-column: span 4; }
+.qt-filter .chip::after { content: none; }
+.qt-filter .qt-n { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) {
+  .qt-filter .qt-favchip .qt-heart { display: none; }
+}
 .qt-favchip .qt-heart { width: 15px; height: 15px; color: var(--err); }
 .qt-favchip[aria-pressed="true"] .qt-heart { color: inherit; }
 .qt-n { font-family: var(--font-num); opacity: 0.75; }

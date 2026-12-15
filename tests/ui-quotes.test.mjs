@@ -143,7 +143,10 @@ test('명언 탭: 출처마다 묶어 166개, 출처·저장 고르기와 찾기
   assert.equal(root.querySelector('#qtCount').textContent, '모두 166개');
   const chip = (id) => root.querySelector(`.qt-filter button[data-src="${id}"]`);
   assert.equal(chip('all').getAttribute('aria-pressed'), 'true');
-  assert.match(chip('eckhart').textContent, /마이스터 에크하르트\s*31/);
+  assert.equal(root.querySelectorAll('.qt-filter button').length, 7);
+  assert.equal(root.querySelector('.qt-tools-bar').nextElementSibling, root.querySelector('.qt-deck'));
+  assert.equal(chip('eckhart').getAttribute('aria-label'), '마이스터 에크하르트 31개');
+  assert.match(chip('eckhart').textContent, /에크하르트\s*31/);
   assert.match(chip('fav').textContent, /저장\s*0/);
   assert.ok(root.querySelector('.qt-who'), '출처마다 인물 소개 한 줄');
 
@@ -231,4 +234,38 @@ test('화면 구성: 명언 탭은 기록과 설정 사이, 지금 할 일 아�
   assert.deepEqual(tabs, ['routine', 'today', 'record', 'quotes', 'settings']);
   const routine = readFileSync(new URL('../js/ui/routine.js', import.meta.url), 'utf8');
   assert.match(routine, /id="rtNow"[^>]*><\/section>\s*<section class="qt-card" id="rtQuote"/);
+});
+
+test('명언 찾기: 한글 조합 중 Enter는 유지하고 검색 확정 후 키보드를 닫고 결과를 보존', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  mountQuotes(root);
+  const input = root.querySelector('#qtQ');
+  const card = root.querySelector('.qt-deck');
+  const enter = () => input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+  input.focus();
+  input.dispatchEvent(new window.Event('compositionstart'));
+  input.value = '마음';
+  input.dispatchEvent(new window.Event('input'));
+  assert.equal(enter(), true);
+  assert.equal(document.activeElement, input);
+  input.dispatchEvent(new window.Event('compositionend'));
+  assert.equal(card.hidden, true);
+  assert.equal(enter(), false);
+  assert.notEqual(document.activeElement, input);
+  assert.equal(input.value, '마음');
+  const shown = [...root.querySelectorAll('.qt-item:not([hidden])')];
+  assert.ok(shown.length > 0 && shown.length < QUOTES.length);
+  input.focus();
+  root.querySelector('#qtDone').click();
+  assert.notEqual(document.activeElement, input);
+  input.focus();
+  root.querySelector('button[data-src="seneca"]').click();
+  assert.notEqual(document.activeElement, input);
+  assert.equal(input.value, '마음');
+  input.value = '';
+  input.dispatchEvent(new window.Event('input'));
+  assert.equal(card.hidden, false);
+  assert.equal(QUOTES.find((v) => v.id === Number(root.dataset.deck)).src, 'seneca');
+  root.remove();
 });
