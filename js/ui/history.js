@@ -216,7 +216,7 @@ export function mountHistory(root, store) {
     $('#calSub', root).textContent = [
       '날짜를 누르면 그날 기록이 아래에 보여요.',
       ctx.ids.length <= MAX_PIPS ? `점은 ${exs.map((e) => e.name).join(', ')} 순서예요.` : '',
-      offGrid ? '왼쪽에 초록 선이 있는 날은 새 목표 주차가 시작되는 날이에요.' : '',
+      offGrid ? '숫자 위에 파란 선이 있는 날은 새 목표 주차가 시작되는 날이에요.' : '',
       rest.size ? '흐린 날은 쉬는 요일이에요.' : '',
     ]
       .filter(Boolean)
