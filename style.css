@@ -1616,14 +1616,23 @@ tr.cur td { background: var(--accent-soft); }
 .qt-card { position: relative; z-index: 3; }
 .qt-card.open { z-index: 30; }
 .qt-k { margin: 0; flex: none; font-size: var(--fs-xs); font-weight: 700; color: var(--accent); }
-.qt-peek {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 12px 10px 16px;
+.qt-row {
+  display: flex; align-items: stretch; min-height: 48px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+}
+.qt-peek {
+  display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; padding: 10px 4px 10px 16px;
+  background: none; border: 0; border-radius: var(--r-card) 0 0 var(--r-card);
   font: inherit; text-align: left; color: var(--fg); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.qt-open {
+  display: flex; align-items: center; justify-content: center; flex: none; width: 48px; padding: 0;
+  background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0 var(--r-card) var(--r-card) 0;
+  color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .qt-line { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-sm); color: var(--fg); }
 .qt-chev { flex: none; color: var(--muted); }
-.qt-peek:focus-visible, .qt-pop-head:focus-visible, .qt-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qt-peek:focus-visible, .qt-open:focus-visible, .qt-pop-head:focus-visible, .qt-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qt-pop {
   position: absolute; top: 0; left: 0; right: 0; z-index: 1;
   display: grid; gap: var(--gap-xs); padding: 2px 16px 4px;
@@ -1636,8 +1645,8 @@ tr.cur td { background: var(--accent-soft); }
 .qt-text { margin: 0; font-size: var(--fs-base); line-height: 1.6; color: var(--fg); word-break: keep-all; overflow-wrap: anywhere; }
 .qt-pop .qt-text { cursor: pointer; }
 .qt-cite { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
-.qt-acts { display: flex; flex-wrap: wrap; gap: 0 16px; }
-.qt-acts .link { padding: 12px 0; } /* 글자 왼쪽을 카드 글과 맞춤, 누르는 높이 44px */
+.qt-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 16px; } /* 오른손 엄지가 닿는 오른쪽에, 자주 누르는 ‘다른 문장’을 맨 끝에 */
+.qt-acts .link { padding: 12px 0; } /* 누르는 높이 44px */
 .qt-savebtn { display: inline-flex; align-items: center; gap: 4px; }
 .qt-savebtn .qt-heart { width: 16px; height: 16px; }
 @media (prefers-reduced-motion: no-preference) {

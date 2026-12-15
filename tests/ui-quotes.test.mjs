@@ -1,4 +1,4 @@
-// 명언: 200개 명언 데이터, 하루 탭의 오늘의 문장(한 줄 → 겹쳐 펼침), 찾기·저장·넘겨 보기가 있는 명언 탭
+// 명언: 200개 명언 데이터, 하루 탭의 오늘의 문장(한 줄을 누르면 다른 문장, 화살표로 겹쳐 펼침), 찾기·저장·넘겨 보기가 있는 명언 탭
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -49,31 +49,46 @@ test('저장·찾기·복사 글: 저장은 이 브라우저에, 찾기는 띄�
   assert.equal(shareText(q33), `${q33.text}\n— 노자 『도덕경』 33장`);
 });
 
-test('하루 탭 오늘의 문장: 평소 한 줄, 누르면 위에 겹쳐 펼치고 바깥·Esc·다시 누르면 접힘', async () => {
+test('하루 탭 오늘의 문장: 한 줄을 누르면 다른 문장, 오른쪽 화살표로 겹쳐 펼치고 바깥·Esc·다시 누르면 접힘', async () => {
   const el = document.createElement('section');
   document.body.append(el);
-  const seq = [0.5, 0.1];
+  const seq = [0.5, 0.1, 0.9, 0.3, 0.7];
   const card = mountDailyQuote(el, { random: () => seq.shift() ?? 0 });
   const first = card.current;
   const peek = el.querySelector('#qtPeek');
+  const opener = el.querySelector('#qtOpen');
   const pop = el.querySelector('#qtPop');
   assert.equal(el.querySelector('#qtLine').textContent, first.text, '접힌 줄에도 같은 문장(넘치면 CSS가 말줄임)');
   assert.equal(pop.hidden, true);
-  assert.equal(peek.getAttribute('aria-expanded'), 'false');
-  assert.equal(peek.getAttribute('aria-controls'), 'qtPop');
+  assert.equal(opener.getAttribute('aria-expanded'), 'false');
+  assert.equal(opener.getAttribute('aria-controls'), 'qtPop');
+  assert.equal(opener.previousElementSibling, peek, '펼침 화살표는 오른쪽 끝');
 
   peek.click();
+  const second = card.current;
+  assert.notEqual(second.id, first.id, '한 줄을 누르면 다른 문장');
+  assert.equal(el.querySelector('#qtLine').textContent, second.text);
+  assert.equal(pop.hidden, true, '한 줄을 눌러도 펼치지 않음');
+
+  opener.click();
   assert.equal(pop.hidden, false);
-  assert.equal(peek.getAttribute('aria-expanded'), 'true');
+  assert.equal(opener.getAttribute('aria-expanded'), 'true');
   assert.ok(el.classList.contains('open'));
   assert.equal(document.activeElement, pop, '펼치면 펼친 카드로 초점');
-  assert.equal(el.querySelector('#qtText').textContent, first.text);
-  assert.equal(el.querySelector('#qtCite').textContent, citeOf(first));
+  assert.equal(el.querySelector('#qtText').textContent, second.text);
+  assert.equal(el.querySelector('#qtCite').textContent, citeOf(second));
+  const acts = [...el.querySelectorAll('.qt-acts button')].map((b) => b.id);
+  assert.equal(acts.at(-1), 'qtNext', '다른 문장은 오른쪽 끝');
 
   el.querySelector('#qtNext').click();
-  assert.notEqual(card.current.id, first.id);
+  assert.notEqual(card.current.id, second.id);
   assert.equal(pop.hidden, false, '다른 문장을 봐도 펼친 채');
   assert.equal(el.querySelector('#qtLine').textContent, card.current.text);
+
+  const third = card.current;
+  el.querySelector('#qtText').click();
+  assert.notEqual(card.current.id, third.id, '펼친 문장을 눌러도 다른 문장');
+  assert.equal(pop.hidden, false);
 
   const fav = el.querySelector('#qtFav');
   let told = null;
@@ -84,25 +99,25 @@ test('하루 탭 오늘의 문장: 평소 한 줄, 누르면 위에 겹쳐 펼�
   assert.ok(favIds().has(card.current.id));
   assert.deepEqual(told, { id: card.current.id, on: true });
 
-  el.querySelector('#qtText').click();
-  assert.equal(pop.hidden, true, '펼친 문장을 다시 누르면 접힘');
-  assert.equal(document.activeElement, peek, '접으면 초점이 제자리로');
+  el.querySelector('#qtFold').click();
+  assert.equal(pop.hidden, true, '머리를 누르면 접힘');
+  assert.equal(document.activeElement, opener, '접으면 초점이 화살표로');
 
-  peek.click();
+  opener.click();
   el.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(pop.hidden, true, 'Esc로 접힘');
 
-  peek.click();
+  opener.click();
   const outside = document.createElement('div');
   document.body.append(outside);
   outside.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
   assert.equal(pop.hidden, true, '바깥을 누르면 접힘');
 
-  peek.click();
-  peek.click();
-  assert.equal(pop.hidden, true, '한 줄을 다시 눌러도 접힘');
+  opener.click();
+  opener.click();
+  assert.equal(pop.hidden, true, '화살표를 다시 눌러도 접힘');
 
-  peek.click();
+  opener.click();
   let asked = null;
   document.addEventListener('workout:goto-tab', (ev) => { asked = ev.detail; }, { once: true });
   el.querySelector('#qtAll').click();

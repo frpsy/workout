@@ -1,5 +1,5 @@
 // 명언: 하루 탭 위쪽의 ‘오늘의 문장’ 카드와, 200개를 찾고 고르고 저장하며 보는 명언 탭.
-// 오늘의 문장은 평소 한 줄로 낮게 두고, 누르면 카드 위에 겹쳐 펼쳐 아래 루틴을 밀어내지 않습니다.
+// 오늘의 문장은 평소 한 줄로 낮게 두고, 한 줄을 누르면 다른 문장으로 바뀝니다. 오른쪽 끝 화살표는 카드 위에 겹쳐 펼쳐 아래 루틴을 밀어내지 않습니다.
 // 명언 탭은 위에 한 장씩 넘겨 보는 카드, 그 아래 찾기·출처 고르기·저장한 문장, 출처마다 묶은 목록입니다.
 
 import { EV, emit, on } from '../events.js';
@@ -46,23 +46,26 @@ async function copyQuote(quote) {
 export function mountDailyQuote(el, { random = Math.random } = {}) {
   if (!el) return null;
   el.innerHTML = `
-    <button type="button" class="qt-peek" id="qtPeek" aria-expanded="false" aria-controls="qtPop">
-      <span class="qt-k">오늘의 문장</span>
-      <span class="qt-line" id="qtLine"></span>
-      ${CHEV}
-    </button>
+    <div class="qt-row">
+      <button type="button" class="qt-peek" id="qtPeek" aria-label="다른 문장 보기">
+        <span class="qt-k">오늘의 문장</span>
+        <span class="qt-line" id="qtLine"></span>
+      </button>
+      <button type="button" class="qt-open" id="qtOpen" aria-expanded="false" aria-controls="qtPop" aria-label="오늘의 문장 펼치기">${CHEV}</button>
+    </div>
     <div class="qt-pop" id="qtPop" role="group" aria-label="오늘의 문장 전체" tabindex="-1" hidden>
       <button type="button" class="qt-pop-head" id="qtFold" aria-label="오늘의 문장 접기"><span class="qt-k">오늘의 문장</span>${CHEV}</button>
       <blockquote class="qt-text" id="qtText"></blockquote>
       <p class="qt-cite" id="qtCite"></p>
       <div class="qt-acts">
-        <button type="button" class="link" id="qtNext">다른 문장</button>
-        <button type="button" class="link qt-savebtn" id="qtFav" aria-pressed="false">${HEART}<span>저장</span></button>
         <button type="button" class="link" id="qtAll">명언 모두 보기</button>
+        <button type="button" class="link qt-savebtn" id="qtFav" aria-pressed="false">${HEART}<span>저장</span></button>
+        <button type="button" class="link" id="qtNext">다른 문장</button>
       </div>
     </div>
   `;
   const peek = $('#qtPeek', el);
+  const opener = $('#qtOpen', el);
   const pop = $('#qtPop', el);
   const fav = $('#qtFav', el);
   let current = null;
@@ -81,7 +84,7 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
   function open() {
     pop.hidden = false;
     el.classList.add('open');
-    peek.setAttribute('aria-expanded', 'true');
+    opener.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', outside, true);
     pop.focus({ preventScroll: true });
   }
@@ -89,20 +92,22 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
     if (!isOpen()) return;
     pop.hidden = true;
     el.classList.remove('open');
-    peek.setAttribute('aria-expanded', 'false');
+    opener.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', outside, true);
-    if (returnFocus) peek.focus({ preventScroll: true });
+    if (returnFocus) opener.focus({ preventScroll: true });
   }
   show(pickQuote({ random }));
-  peek.addEventListener('click', () => (isOpen() ? close() : open()));
-  $('#qtFold', el).addEventListener('click', () => close());
-  $('#qtText', el).addEventListener('click', () => close()); // 펼친 문장을 다시 누르면 접힘
-  el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && isOpen()) { ev.stopPropagation(); close(); } });
-  pop.addEventListener('focusout', (ev) => { if (isOpen() && ev.relatedTarget && !el.contains(ev.relatedTarget)) close(false); });
-  $('#qtNext', el).addEventListener('click', () => {
+  const next = () => {
     haptic();
     show(pickQuote({ random, avoid: current.id }));
-  });
+  };
+  peek.addEventListener('click', next); // 한 줄을 누르면 바로 다른 문장
+  opener.addEventListener('click', () => (isOpen() ? close() : open())); // 오른쪽 끝 화살표로 펼침(오른손 엄지 자리)
+  $('#qtFold', el).addEventListener('click', () => close());
+  $('#qtText', el).addEventListener('click', next); // 펼친 문장을 눌러도 다른 문장
+  el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && isOpen()) { ev.stopPropagation(); close(); } });
+  pop.addEventListener('focusout', (ev) => { if (isOpen() && ev.relatedTarget && !el.contains(ev.relatedTarget)) close(false); });
+  $('#qtNext', el).addEventListener('click', next);
   fav.addEventListener('click', () => {
     haptic();
     const isOn = toggleFav(current.id);
