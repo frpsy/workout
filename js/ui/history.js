@@ -1,7 +1,7 @@
 // 기록 탭: 기본은 이번 주 한 줄 달력, ‘한 달 보기’로 펼치면 달 단위 달력(‹ › 버튼으로 달 이동) → 날짜를 누르면 바로 아래 카드에 그날 기록(총 시간·시각·운동 내용·소감), 그 아래에 달성·연속과 종목별 꾸준함
 
 import { UNITS } from '../config.js';
-import { addDays, diffDays, dowName, fmt, labelMD, mondayOf, pad, parse, shortMD } from '../dates.js';
+import { addDays, diffDays, dowName, fmt, isDateStr, labelMD, mondayOf, pad, parse, shortMD } from '../dates.js';
 import { weekIndex } from '../progression.js';
 import { achievement, bestStreak, currentStreak, doneCount, isComplete, isDone, percent, periodSummary } from '../stats.js';
 import { activeSessionDate, fmtKo, SESSION_EVENT } from '../session.js';
@@ -12,7 +12,7 @@ import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
 import { bodySeries, bodySpark, bodySummary, fmtDelta, normalizeBodyKg } from '../body.js';
 import { habitWeekStreak, recoveredOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
-import { WRAP_CHOICES } from '../routine.js';
+import { normalizeRoutineChecks, normalizeRoutineMini, WRAP_CHOICES } from '../routine.js';
 
 /** 하루 마무리(밤 카드)에서 고른 말 */
 const wrapLabel = (id) => WRAP_CHOICES.find((c) => c.id === id)?.label || '';
@@ -41,6 +41,7 @@ export function mountHistory(root, store) {
         <h2 class="sec" id="calTitle">이번 주</h2>
         <button type="button" class="infobtn" id="calInfo" aria-label="달력 보는 법" aria-expanded="false" aria-controls="calSub">${icon('info', 16)}</button>
         <span class="cal-nav">
+          <button type="button" class="calbtn" id="calToday" hidden>오늘</button>
           <button type="button" class="calbtn" id="calPrev" aria-label="이전 달" hidden>${icon('back', 20)}</button>
           <button type="button" class="calbtn" id="calNext" aria-label="다음 달" hidden>${icon('next', 20)}</button>
           <button type="button" class="calbtn calfold" id="calToggle" aria-expanded="false" aria-controls="cal">한 달 보기</button>
@@ -60,20 +61,23 @@ export function mountHistory(root, store) {
     <section class="hflat wt" id="historyWeight" aria-labelledby="wtTitle">
       <div class="wt-head"><h2 class="sec" id="wtTitle">몸무게</h2><span class="wt-now" id="wtNow"></span></div>
       <form class="wt-form" id="wtForm" novalidate>
-        <label class="sr" for="wtIn">오늘 몸무게(kg)</label>
+        <label class="wt-date">측정일<input type="date" id="wtDate" required></label>
+        <label class="sr" for="wtIn">몸무게(kg)</label>
         <input id="wtIn" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="오늘 kg" enterkeyhint="done">
+        <span class="wt-unit">kg</span>
         <button type="submit" class="btn sm">저장</button>
       </form>
       <div class="wt-chart" id="wtChart"></div>
       <div class="wt-bar" id="wtBar" hidden><i></i></div>
-      <p class="tallytext" id="wtText"></p>
+      <div id="wtText"><p role="status" id="wtStatus"></p><p class="tallytext" id="wtSummary"></p></div>
       <details class="wt-goalbox">
         <summary>목표 몸무게</summary>
         <form class="wt-form" id="wtGoalForm" novalidate>
           <label class="sr" for="wtGoal">목표 몸무게(kg)</label>
-          <input id="wtGoal" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="목표 kg">
+          <input id="wtGoal" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="목표 kg" aria-describedby="wtGoalError">
           <button type="submit" class="btn sm ghost">저장</button>
         </form>
+        <p id="wtGoalError" role="alert"></p>
       </details>
     </section>
     <section class="hflat" id="historySummary">
@@ -104,6 +108,7 @@ export function mountHistory(root, store) {
     const b = ev.target.closest('[data-pick]');
     if (!b) return;
     picked = b.dataset.pick;
+    month = monthOf(picked);
     redraw();
     $('#dayCard', root).scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
@@ -114,16 +119,23 @@ export function mountHistory(root, store) {
   });
   $('#calToggle', root).addEventListener('click', () => {
     expanded = !expanded;
-    if (expanded && !month && last) month = monthOf(picked || last.today); // 펼치면 고른 날이 있는 달부터
+    if (!expanded && picked && picked < mondayOf(last.today)) picked = null;
+    month = expanded ? monthOf(picked || last.today) : null;
     redraw();
   });
-  $('#calPrev', root).addEventListener('click', () => {
-    month = addMonths(month, -1);
+  function moveMonth(offset) {
+    month = addMonths(month, offset);
+    const latest = Object.keys(last.days).filter((d) => monthOf(d) === month && d <= last.today).sort().at(-1);
+    picked = month === monthOf(last.today) ? null : latest || month;
     redraw();
-  });
-  $('#calNext', root).addEventListener('click', () => {
-    month = addMonths(month, 1);
+  }
+  $('#calPrev', root).addEventListener('click', () => moveMonth(-1));
+  $('#calNext', root).addEventListener('click', () => moveMonth(1));
+  $('#calToday', root).addEventListener('click', () => {
+    picked = null;
+    month = monthOf(last.today);
     redraw();
+    $('.cell.today', root)?.focus({ preventScroll: true });
   });
 
   $('#cal', root).addEventListener('click', (ev) => {
@@ -131,6 +143,7 @@ export function mountHistory(root, store) {
     if (!b || b.disabled) return;
     picked = b.dataset.date;
     redraw();
+    $('.cell.sel', root)?.focus({ preventScroll: true });
   });
   root.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-edit]');
@@ -142,28 +155,68 @@ export function mountHistory(root, store) {
     if (title) title.focus({ preventScroll: true });
   });
 
-  // 몸무게: 오늘 값을 바로 기록(같은 날 다시 넣으면 고침). 잘못된 값이면 칸을 흔들지 않고 안내만
+  const weightDate = $('#wtDate', root);
+  const weight = $('#wtIn', root);
+  const status = $('#wtStatus', root);
+  function showStatus(message, error = false) {
+    status.classList.toggle('err', error);
+    status.textContent = message;
+  }
+  const goalInput = $('#wtGoal', root);
+  const goalError = $('#wtGoalError', root);
+  const validDate = () => isDateStr(weightDate.value) && weightDate.value <= store.state.today;
+  function updateWeightField() {
+    const kg = normalizeBodyKg(store.state.days[weightDate.value]?.bodyKg);
+    weight.value = kg === null ? '' : kg.toFixed(1);
+    $('#wtForm button', root).textContent = kg === null ? '저장' : '수정';
+  }
+  weightDate.addEventListener('change', () => {
+    showStatus(validDate() ? '' : '오늘까지의 날짜를 선택해 주세요.', !validDate());
+    weight.removeAttribute('aria-invalid');
+    updateWeightField();
+  });
+  weight.addEventListener('input', () => {
+    weight.removeAttribute('aria-invalid');
+    showStatus('');
+  });
   $('#wtForm', root).addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const input = $('#wtIn', root);
-    const kg = normalizeBodyKg(input.value);
-    if (kg === null) {
-      $('#wtText', root).textContent = '20~300kg 사이 숫자로 입력해 주세요.';
-      input.focus();
+    if (!validDate()) {
+      showStatus('오늘까지의 날짜를 선택해 주세요.', true);
+      weightDate.focus();
       return;
     }
-    store.actions.setBodyKg(store.state.today, kg);
-    input.blur();
+    const kg = normalizeBodyKg(weight.value);
+    if (kg === null) {
+      showStatus('20–300kg 사이 숫자로 입력해 주세요.', true);
+      weight.setAttribute('aria-invalid', 'true');
+      weight.focus();
+      return;
+    }
+    const date = weightDate.value;
+    if (!store.actions.setBodyKg(date, kg)) return;
+    weight.blur();
+    updateWeightField();
+    showStatus(`${labelMD(date)} · ${kg.toFixed(1)}kg을 기록했어요.`);
+  });
+  goalInput.addEventListener('input', () => {
+    goalInput.removeAttribute('aria-invalid');
+    goalError.textContent = '';
   });
   $('#wtGoalForm', root).addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const v = $('#wtGoal', root).value.trim();
-    if (v && normalizeBodyKg(v) === null) {
-      $('#wtGoal', root).focus();
+    const v = goalInput.value.trim();
+    if (goalInput.validity.badInput || (v && normalizeBodyKg(v) === null)) {
+      goalError.textContent = '목표 몸무게는 20–300kg 사이로 입력해 주세요.';
+      goalInput.setAttribute('aria-invalid', 'true');
+      goalInput.focus();
       return;
     }
+    goalError.textContent = '';
+    goalInput.removeAttribute('aria-invalid');
     store.actions.setBodyGoal(v || null);
     $('.wt-goalbox', root).open = false;
+    showStatus(v ? `목표를 ${normalizeBodyKg(v).toFixed(1)}kg으로 설정했어요.` : '목표를 해제했어요.');
   });
 
   let key = '';
@@ -389,6 +442,13 @@ export function mountHistory(root, store) {
           }).join('');
         return `<details class="round-details"><summary>${index + 1}회차 ${index < rounds.length - 1 || day?.sessionClosed ? '종료' : '진행 중'} · ${checked ? '운동 기록' : '체크 없음'}</summary>${checked ? `<ul class="dayex">${checked}</ul>` : '<p class="sub">체크한 운동이 없어요.</p>'}</details>`;
       }).join('') + '</div>' : '';
+    const checks = normalizeRoutineChecks(day?.routine);
+    const mini = normalizeRoutineMini(day?.routineMini, checks).length;
+    const kg = normalizeBodyKg(day?.bodyKg);
+    const facts = [
+      checks.length && `루틴 ${checks.length}개 완료${mini ? ` (2분 버전 ${mini}개)` : ''}`,
+      kg !== null && `몸무게 ${kg.toFixed(1)}kg`,
+    ].filter(Boolean);
     const note = (day && day.note) || {};
     const st = (day && day.stretch) || {};
     const stretchText = st.pre && st.post ? '운동 전 · 후' : st.pre ? '운동 전' : st.post ? '운동 후' : '';
@@ -398,7 +458,8 @@ export function mountHistory(root, store) {
       `<div class="day-head"><h2 class="sec">${labelMD(date)} <small>(${dowName(date)})${date === state.today ? ' · 오늘' : ''}</small></h2>` +
       `<span class="log-total${total || live ? '' : ' none'}">${timeText}</span></div>` +
       (times ? `<p class="log-time">${times}</p>` : '') +
-      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없어요.' : rest ? (day?.recover ? '회복하는 날이에요.' : '쉬는 날이에요.') : '기록이 없어요.'}</p>`) +
+      (facts.length ? `<p class="day-facts">${facts.map((v) => `<span>${v}</span>`).join('')}</p>` : '') +
+      (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없어요.' : rest ? (day?.recover ? '회복하는 날이에요.' : '쉬는 날이에요.') : facts.length || day?.wrap || stretchText || note.feel || note.thanks ? '근력 운동 기록이 없어요.' : '기록이 없어요.'}</p>`) +
       roundHtml +
       (stretchText ? `<p class="note-line"><b>스트레칭</b> ${stretchText}</p>` : '') +
       (day?.recover ? `<p class="note-line rec"><b>회복</b> ${[day.recover.walk && `경사 걷기 ${RECOVER_WALK_MIN}분`, day.recover.stretch && `스트레칭 ${RECOVER_STRETCH_MIN}분`].filter(Boolean).join(' · ')}</p>` : '') +
@@ -411,6 +472,7 @@ export function mountHistory(root, store) {
 
   function renderCal(state, ctx) {
     const { today, days, config } = state;
+    $('#calToday', root).hidden = !picked || picked === today;
     const toggle = $('#calToggle', root);
     toggle.textContent = expanded ? '이번 주만' : '한 달 보기';
     toggle.setAttribute('aria-expanded', String(expanded));
@@ -422,7 +484,7 @@ export function mountHistory(root, store) {
       return;
     }
     if (!month || month > monthOf(today)) month = monthOf(today);
-    const first = monthOf(Object.keys(days).concat(config.startDate).sort()[0]); // 기록이 시작된 달까지만 거슬러 감
+    const first = monthOf(Object.keys(days).concat(config.startDate, picked || today, today).sort()[0]); // 기록이 시작된 달까지만 거슬러 감
     month = month < first ? first : month;
     const m = parse(month);
     $('#calTitle', root).textContent = `${m.getFullYear()}년 ${m.getMonth() + 1}월`;
@@ -437,14 +499,15 @@ export function mountHistory(root, store) {
   function renderBody(state) {
     const goal = state.config.bodyGoal ?? null;
     const sum = bodySummary(state.days, state.today, goal);
-    const todayKg = normalizeBodyKg(state.days[state.today]?.bodyKg);
-    const input = $('#wtIn', root);
-    if (document.activeElement !== input) input.value = todayKg !== null ? todayKg.toFixed(1) : '';
-    input.placeholder = sum ? `${sum.last.kg.toFixed(1)}` : '오늘 kg';
-    $('#wtForm button', root).textContent = todayKg !== null ? '수정' : '저장';
-    const goalIn = $('#wtGoal', root);
-    if (document.activeElement !== goalIn) goalIn.value = goal !== null ? goal.toFixed(1) : '';
-    $('#wtNow', root).innerHTML = sum ? `<b>${sum.last.kg.toFixed(1)}</b>kg` : '';
+    if (weightDate.max !== state.today) {
+      if (!weightDate.value || weightDate.value === weightDate.max) weightDate.value = state.today;
+      weightDate.max = state.today;
+      showStatus('');
+    }
+    if (document.activeElement !== weight) updateWeightField();
+    weight.placeholder = sum ? sum.last.kg.toFixed(1) : '몸무게';
+    if (document.activeElement !== goalInput) goalInput.value = goal !== null ? goal.toFixed(1) : '';
+    $('#wtNow', root).innerHTML = sum ? `<small>${sum.last.date === state.today ? '오늘' : labelMD(sum.last.date)}</small> <b>${sum.last.kg.toFixed(1)}</b>kg` : '';
     $('#wtChart', root).innerHTML = sum ? bodySpark(bodySeries(state.days, state.today), goal) : '';
     const bar = $('#wtBar', root);
     bar.hidden = !(sum && sum.goal !== undefined);
@@ -458,7 +521,7 @@ export function mountHistory(root, store) {
       if (sum.goal !== undefined) parts.push(Math.abs(sum.left) < 0.05 ? '<b>목표 도달</b>' : `목표 ${sum.goal.toFixed(1)}kg까지 <b>${Math.abs(sum.left).toFixed(1)}kg</b>`);
       text = parts.length ? parts.join(' · ') : '내일도 같은 시간에 재 보세요.';
     }
-    $('#wtText', root).innerHTML = text;
+    $('#wtSummary', root).innerHTML = text;
   }
 
   function render(state) {
@@ -467,7 +530,7 @@ export function mountHistory(root, store) {
     const next = `${state.daysRev}:${state.configRev}:${state.today}:${picked || ''}:${expanded}:${month || ''}:${activeSessionDate() || ''}`;
     if (next === key) return;
     key = next;
-    if (picked && picked > state.today) picked = null; // 자정 지나 날짜가 바뀐 경우 등
+    if (picked && (picked > state.today || (!expanded && picked < mondayOf(state.today)))) picked = null; // 자정 지나 날짜가 바뀐 경우 등
 
     const exs = store.activeExercises();
     const ctx = { exs, ids: exs.map((e) => e.id), rest: new Set(state.config.restDays || []) };
@@ -480,7 +543,9 @@ export function mountHistory(root, store) {
     $('#firstRecord', root).dataset.edit = state.today;
     $('#historySummary', root).hidden = !hasRecord;
     $('#historyPerExercise', root).hidden = !hasRecord;
-    $('#dayCard', root).hidden = !hasRecord && !picked && !activeSessionDate();
+    const current = state.days[state.today];
+    const hasDaily = current?.routine?.length || current?.wrap || current?.bodyKg || current?.stretch?.pre || current?.stretch?.post;
+    $('#dayCard', root).hidden = !hasRecord && !hasDaily && !picked && !activeSessionDate();
     renderCal(state, ctx);
     $('#dayCard', root).innerHTML = dayCardHtml(state, ctx, picked || state.today);
     renderStats(state, ctx);

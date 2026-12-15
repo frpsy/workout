@@ -363,7 +363,7 @@ export function createStore(adapter) {
       if (level === 'normal') delete day.level;
       else day.level = level;
       // 아직 마치지 않은 종목은 고쳐 둔 개수를 지우고 새 목표를 따라가게 함
-      for (const e of Object.values(day.rounds?.length ? day.activeEntries : day.entries)) if (!e.done) delete e.count;
+      for (const e of Object.values(date === state.today && day.rounds?.length ? day.activeEntries : day.entries)) if (!e.done) delete e.count;
       commitDay(date);
     },
 

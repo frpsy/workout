@@ -379,3 +379,17 @@ test('하루 마무리: 운동을 했으면 마무리 권유, 저녁 루틴을 �
   await tick();
   assert.equal(all.root.querySelector('.rt-wrap-left').textContent, '저녁 루틴을 다 했어요');
 });
+
+test('남은 일만 보기에서도 전체 진행률을 유지하고 완료한 항목을 다시 볼 수 있음', async () => {
+  const { root, store } = mount();
+  await tick();
+  const filter = root.querySelector('#rtFilter');
+  const total = root.querySelectorAll('.rt-item').length;
+  filter.click();
+  root.querySelector('.rt-row').click();
+  assert.equal(root.querySelectorAll('.rt-item:not([hidden])').length, total - 1);
+  assert.equal(root.querySelector('.rt-count b').textContent, '1');
+  filter.click();
+  assert.equal(root.querySelector('.done.rt-item').hidden, false);
+  store.actions.flushAll();
+});

@@ -7,7 +7,14 @@ import { LEVELS, UNITS } from './config.js';
 export function plannedTarget(base, level, unit) {
   const factor = (LEVELS[level] || LEVELS.normal).factor;
   const inc = (UNITS[unit] || UNITS.reps).inc;
-  return factor === 1 ? base : Math.max(inc, Math.round((base * factor) / inc) * inc);
+  if (factor === 1) return base;
+  const rounded = Math.round((base * factor) / inc) * inc;
+  // 작은 목표가 반올림 뒤에도 같으면 인접한 단계를 사용. 최솟값 아래에서 쉬움이 더 커지지 않게 함.
+  if (factor < 1) {
+    const lower = (Math.ceil(base / inc) - 1) * inc;
+    return Math.min(base, Math.max(inc, Math.min(rounded, lower)));
+  }
+  return Math.max(rounded, (Math.floor(base / inc) + 1) * inc);
 }
 
 /** 종목 상태: 완료했으면 그때 목표를 그대로, 아니면 오늘 목표(planned)를 따름 */

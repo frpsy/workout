@@ -37,7 +37,10 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     <section class="qt-card" id="rtQuote" aria-label="오늘의 문장"></section>
     <section class="rt-wrap" id="rtWrap" aria-label="하루 마무리" hidden></section>
     <section class="rt-now" id="rtNow" aria-live="polite"></section>
-    <div class="rt-progress" id="rtProgress"></div>
+    <div class="rt-progress">
+      <div id="rtProgress"></div>
+      <button type="button" id="rtFilter" aria-controls="rtList" aria-pressed="false">남은 일만</button>
+    </div>
     <ol class="rt-list" id="rtList" aria-label="오늘 시간표"></ol>
     <section class="rt-week" aria-labelledby="rtWeekH">
       <h2 class="rt-week-h" id="rtWeekH">이번 주 루틴</h2>
@@ -62,6 +65,16 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
   `;
 
   const listEl = $('#rtList', root);
+  const filter = $('#rtFilter', root);
+  function filterList() {
+    const remaining = filter.getAttribute('aria-pressed') === 'true';
+    for (const row of listEl.children) row.hidden = remaining && row.classList.contains('done');
+    listEl.hidden = !listEl.querySelector('li:not([hidden])');
+  }
+  filter.addEventListener('click', () => {
+    filter.setAttribute('aria-pressed', String(filter.getAttribute('aria-pressed') !== 'true'));
+    filterList();
+  });
   const nowEl = $('#rtNow', root);
 
   /* ---------- 보기 ---------- */
@@ -205,6 +218,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
         </button>
       </li>`;
     }).join('');
+    filterList();
   }
 
   root.addEventListener('click', (ev) => {
