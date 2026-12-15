@@ -52,6 +52,7 @@ const ASSETS = [
   './js/ui/history.js',
   './js/ui/icon.js',
   './js/ui/journal.js',
+  './js/ui/keyboard.js',
   './js/ui/login-note.js',
   './js/ui/onboard.js',
   './js/ui/plan.js',

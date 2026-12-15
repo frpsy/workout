@@ -911,9 +911,21 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .snd::after { content: ''; position: absolute; inset: -6px 0; }
 
 /* 오늘의 마무리: 운동 소감·감사한 일 */
-/* 마무리를 쓰는 동안(키보드가 올라옴): 쓰는 칸을 화면 맨 위로 올릴 수 있게 아래 여백을 늘리고, 화면 키보드가 올라와 있으면(.kb) 키보드 위로 떠오를 수 있는 탭 막대·휴식 타이머는 숨김 */
+/* 마무리를 쓰는 동안(키보드가 올라옴): 쓰는 칸을 화면 맨 위로 올릴 수 있게 아래 여백을 늘리고, 화면 키보드가 올라와 있으면(.keyboard-open) 키보드 위로 떠오를 수 있는 탭 막대·휴식 타이머는 숨김 */
 .typing .page[data-tab="today"] .wrap { padding-bottom: 100vh; }
-.typing.kb .tabbar, .typing.kb #timer { visibility: hidden; }
+/* 입력 중인 화면은 키보드 위쪽의 실제 높이를 씁니다. */
+.keyboard-open .pager { top: var(--visible-top); bottom: auto; height: var(--visible-height); }
+.keyboard-open .tabbar { visibility: hidden; }
+.keyboard-open #timer { display: none; }
+.keyboard-open .page[data-tab="today"] { padding-bottom: 0; }
+.keyboard-open .page[data-tab] .wrap { padding-bottom: var(--gutter); }
+.keyboard-open .savebar.dirty, .keyboard-open #rtEditor > .btnrow {
+  position: sticky; bottom: 0; z-index: 3;
+  padding-block: var(--gap); background: var(--surface); border-top: 1px solid var(--line);
+}
+.keyboard-open #rtEditor > .btnrow { justify-content: flex-end; }
+.keyboard-open #rtReset { display: none; }
+.keyboard-open .savebar .dirty-note { display: none; }
 .journal {
   scroll-margin-bottom: var(--gap);
   padding: 12px;
@@ -1098,8 +1110,32 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 
 /* ── 기록 탭 ───────────────────────────────────────────── */
 
-/* 카드는 맨 위 하나(달력 + 고른 날 기록)만. 그 아래 통계는 카드 없이 구분선으로 나눠 위계를 만듦 */
-#history > .hmain, #history > .history-empty {
+/* 기록: 운동 빈도와 달력만 먼저 표시 */
+.trend-number { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--gap-md); color: var(--muted); font-size: var(--fs-sm); }
+.trend-number strong { color: var(--fg); font: 700 var(--fs-hero)/1.2 var(--font-num); }
+.trend-number small { font-size: var(--fs-lg); margin-left: 3px; }
+.trend-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: var(--gap-lg); }
+.trend-bars span { text-align: center; color: var(--muted); font: 500 var(--fs-xs) var(--font-num); }
+.trend-bars i {
+  display: flex; align-items: flex-end; height: 84px; width: min(52%, 32px);
+  margin: 0 auto var(--gap-sm); background: var(--bg); border-radius: var(--r-pill);
+}
+.trend-bars b { width: 100%; border-radius: inherit; background: var(--accent-soft); }
+.trend-bars span:last-child { color: var(--accent); font-weight: 700; }
+.trend-bars span:last-child b { background: var(--accent-fill); }
+.record-fold > summary, #planBox > summary { gap: var(--gap); min-height: 48px; }
+.record-fold > summary::after, #planBox > summary::after {
+  content: ''; width: 7px; height: 7px; flex-shrink: 0; margin: 0 5px 0 auto;
+  border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+.record-fold[open] > summary::after, #planBox[open] > summary::after { transform: rotate(45deg); }
+.record-fold > summary span + span { margin-left: auto; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+#dayStatus::after, #weightDetails > summary::after { margin-left: 4px; }
+#dayDetails { border-top: 1px solid var(--line); margin: var(--gap) 0 -10px; }
+#history > .record-fold { padding-inline: var(--gap); }
+#history > .record-fold + .record-fold { border-top: 1px solid var(--line); }
+#historyMore > .habit { margin-block: var(--gap-md); }
+#history > .hmain {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
@@ -1107,8 +1143,8 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 }
 .hmain .daycard { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .hmain .daycard[hidden] { display: none; }
-#history > .hflat { padding: 16px 0 4px; border-top: 1px solid var(--line); }
-#history > .hflat[hidden] { display: none; }
+#historyMore > .hflat { padding: 16px 0 4px; border-top: 1px solid var(--line); }
+#historyMore > .hflat[hidden] { display: none; }
 #history .totals { margin-top: 0; }
 /* 몸무게: 한 줄 입력 + 작은 선 그래프 + 목표까지 막대(색은 포인트 색 하나) */
 .wt-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap); }
@@ -1131,7 +1167,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .history-empty .btn { margin-top: var(--gap-lg); }
 .page.history-empty-state #plan-sec { display: none; }
 #plan-sec details.block { padding: 12px 0 0; border-top: 1px solid var(--line); } /* 앞으로 4주 목표: 기본은 접힌 한 줄 */
-#planBox > summary { min-height: 0; margin-bottom: 12px; }
+#planBox > summary { padding-inline: var(--gap); }
 
 /* 이번 주 습관: 맨 위 벤토(크기가 다른 타일을 격자로 묶음). 근력은 파랑, 같은 뜻을 늘 같은 색으로 */
 #history > .habit { padding: 0 0 var(--gap-lg); }
@@ -1225,7 +1261,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .cell.blank { height: 44px; }
 .cal-head, .cal-row {
   display: grid;
-  grid-template-columns: 34px repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--gap-xs);
   align-items: center;
 }
@@ -1249,28 +1285,12 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
   touch-action: manipulation;
 }
 .cell .dn { font-size: var(--fs-sm); line-height: 1; font-variant-numeric: tabular-nums; }
-.cell .pips { display: flex; gap: 3px; }
-.cell .pips i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
-.cell .pips i.on { background: var(--accent); }
-.cell.rec::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--rec); }
-.cell .frac { font-size: var(--fs-3xs); color: var(--muted); font-variant-numeric: tabular-nums; }
-.cell.full .dn { color: var(--accent); font-weight: 700; }
-.cell.today { border-color: var(--muted); }
-.cell.sel { background: var(--accent-soft); border-color: var(--accent); }
-.cell.pre { background: transparent; }
-.cell:disabled { opacity: 0.5; }
-.cell.rest:not(.sel) { background: transparent; border-color: var(--line); border-style: dashed; } /* 쉬는 요일 */
-.cell.wkstart::before { /* 새 목표 주차 시작 */
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  width: 16px;
-  height: 3px;
-  margin-left: -8px;
-  border-radius: 2px;
-  background: var(--accent);
+.cell.trained::after {
+  content: ''; position: absolute; bottom: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
 }
+.cell.today .dn { font-weight: 700; }
+.cell.sel { background: var(--accent-soft); }
+.cell:disabled { opacity: 0.5; }
 #dateLabel:focus:not(:focus-visible) { outline: none; }
 
 /* 달성·연속 */
@@ -2135,7 +2155,7 @@ tr.cur td { background: var(--accent-soft); }
 .cal-bar .sec { white-space: nowrap; }
 .cal-nav { gap: var(--gap); }
 #calToday { background: var(--accent-soft); }
-.cell.pre.sel { background: var(--accent-soft); }
+
 .cell.sel .dn { font-weight: 700; color: var(--accent); }
 .day-facts { display: flex; flex-wrap: wrap; gap: var(--gap-sm); margin: 0; }
 .day-facts span {

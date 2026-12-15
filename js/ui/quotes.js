@@ -284,24 +284,9 @@ export function mountQuotes(root, { random = Math.random } = {}) {
     done.blur();
   });
 
-  // iOS에서 키보드가 화면 아래를 덮어도 마지막 검색 결과까지 스크롤할 수 있게 합니다.
-  const viewport = window.visualViewport;
-  function fitKeyboard() {
-    const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-    root.style.paddingBottom = covered ? `${covered}px` : '';
-  }
-  search.addEventListener('focus', () => {
-    if (!viewport) return;
-    fitKeyboard();
-    viewport.addEventListener('resize', fitKeyboard);
-    viewport.addEventListener('scroll', fitKeyboard);
-  });
   search.addEventListener('blur', () => {
     composing = false;
     updateSearch();
-    viewport?.removeEventListener('resize', fitKeyboard);
-    viewport?.removeEventListener('scroll', fitKeyboard);
-    root.style.paddingBottom = '';
   });
 
   const favToggle = (id) => {

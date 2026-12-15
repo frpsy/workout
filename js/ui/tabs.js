@@ -78,9 +78,9 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
       else page.setAttribute('inert', '');
       page.setAttribute('aria-hidden', String(tab !== name));
     });
-    // 기록·설정 탭은 안의 접힌 항목을 펼쳐 둠 (탭 하나가 곧 그 내용이므로). 운동 도감은 예외
+    // 기록의 상세 항목과 운동 도감은 사용자가 선택한 펼침 상태를 유지합니다.
     const page = pages[TABS.indexOf(name)];
-    if ((name === 'record' || name === 'settings') && page) page.querySelectorAll('details:not(.libbox)').forEach((d) => (d.open = true)); // 운동 도감은 길어서 접어 둠
+    if ((name === 'record' || name === 'settings') && page) page.querySelectorAll('details:not(.libbox):not(.record-fold):not(.wt-goalbox):not(#planBox):not(.round-details)').forEach((d) => (d.open = true)); // 운동 도감은 길어서 접어 둠
   }
 
   /** 넘김이 끝났을 때 주소에 남김 */
