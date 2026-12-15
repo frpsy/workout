@@ -67,7 +67,7 @@ export function mountSettings(root, store) {
       <div class="programs" id="programs" role="radiogroup" aria-label="운동 프로그램">
         ${PROGRAMS.map(programCard).join('')}
       </div>
-      <p class="shint">프로그램을 고르면 근력하는 요일이 바로 바뀌어요. 내 루틴은 평일 점심과 토요일 아침에 근력, 일요일에 회복이에요. 다른 프로그램은 근력을 이틀 연달아 하지 않아요. 몸이 아픈 날은 계획보다 쉬는 게 먼저예요.</p>
+      <p class="shint">프로그램을 선택하면 운동 요일이 바로 바뀌어요. 다시 누르면 선택이 해제돼요.</p>
       <button type="button" class="btn ghost sm ob-open" id="obOpen">질문 두 개로 추천받기</button>
       <div class="ics-box" id="icsBox" hidden>
         <div class="ics-row">

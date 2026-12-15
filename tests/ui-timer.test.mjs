@@ -46,7 +46,7 @@ test('타이머: 한 줄 UI에서 시간 조절·시작·중지·끝남 알림',
   mock.timers.tick(45_500);
   assert.equal(root.querySelector('#timerBar').classList.contains('done'), true, '끝나면 알림 표시');
   assert.equal(root.querySelector('#tDone').textContent, '휴식이 끝났어요');
-  assert.equal(root.querySelector('#tGo').textContent, '다시 시작', '휴식이 끝난 뒤 다시 시작할 수 있음');
+  assert.equal(root.querySelector('#tGo').textContent, '초기화', '휴식이 끝나면 초기화 버튼으로 바뀜');
   assert.equal(time(), '휴식 끝+0:00', '끝난 뒤 지난 시간을 보여 줌');
   assert.equal(root.querySelector('#tMinus').disabled, false);
   mock.timers.tick(7_000);
@@ -92,7 +92,7 @@ test('타이머: 바탕 채움은 끊어 갱신하지 않고 남은 시간 동�
   assert.equal(fill.style.transform, 'scaleX(0)');
 });
 
-test('타이머: 휴식 끝 표시는 시간을 누르면 닫히고(프리셋은 그대로), 새 휴식을 시작해도 걷힘', (t) => {
+test('타이머: 휴식 끝 표시는 시간을 누르면 닫히고(프리셋은 그대로), 초기화는 30초로 대기', (t) => {
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   t.after(() => mock.timers.reset());
   document.body.innerHTML = '<div id="timer"></div>';
@@ -116,9 +116,12 @@ test('타이머: 휴식 끝 표시는 시간을 누르면 닫히고(프리셋은
   root.querySelector('#tGo').click();
   mock.timers.tick(30_500);
   assert.equal(bar.classList.contains('done'), true);
-  root.querySelector('#tGo').click(); // 휴식이 끝난 상태에서도 다시 시작
+  root.querySelector('#tGo').click(); // 초과 시간에서 초기화
   assert.equal(bar.classList.contains('done'), false);
   assert.equal(time.textContent, '0:30');
+  mock.timers.tick(5_000);
+  assert.equal(time.textContent, '0:30', '초기화 후에는 시간이 흐르지 않음');
+  root.querySelector('#tGo').click();
   mock.timers.tick(5_000);
   assert.equal(time.textContent, '0:25', '새 휴식이 정상으로 흐름');
   root.querySelector('#tGo').click();
@@ -405,4 +408,28 @@ test('타이머: 휴식 끝 표시는 지난 시간 글자만 바꾸고(안쪽 �
   time.click();
   assert.equal(time.textContent, '1:00', '조금 뒤에는 평소처럼 프리셋');
   localStorage.removeItem('workout-check:timer');
+});
+
+test('90초 휴식 종료 후 초기화하면 재실행해도 30초 대기 상태와 수동 설정 유지', (t) => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  t.after(() => {
+    mock.timers.reset();
+    localStorage.removeItem('workout-check:timer');
+  });
+  localStorage.setItem('workout-check:timer', JSON.stringify({ duration: 90, auto: false }));
+  document.body.innerHTML = '<div id="timer"></div>';
+  const root = document.getElementById('timer');
+  const timer = mountTimer(root);
+  root.querySelector('#tGo').click();
+  mock.timers.tick(97_000);
+  assert.equal(root.querySelector('#tTime').textContent, '휴식 끝+0:07');
+  root.querySelector('#tGo').click();
+  mock.timers.tick(10_000);
+  assert.equal(timer.running, false);
+  assert.equal(timer.remaining(), 30);
+  assert.equal(root.querySelector('#tDone').textContent, '');
+  const restored = mountTimer(root);
+  assert.equal(restored.auto, false);
+  assert.equal(restored.running, false);
+  assert.equal(restored.duration, 30);
 });

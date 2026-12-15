@@ -34,9 +34,9 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       </div>
       <p class="rt-date" id="rtDate"></p>
     </header>
+    <section class="rt-now" id="rtNow" aria-live="polite"></section>
     <section class="qt-card" id="rtQuote" aria-label="오늘의 문장"></section>
     <section class="rt-wrap" id="rtWrap" aria-label="하루 마무리" hidden></section>
-    <section class="rt-now" id="rtNow" aria-live="polite"></section>
     <div class="rt-progress">
       <div id="rtProgress"></div>
       <button type="button" id="rtFilter" aria-controls="rtList" aria-pressed="false">남은 일만</button>

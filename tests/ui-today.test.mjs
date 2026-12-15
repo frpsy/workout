@@ -395,10 +395,10 @@ test('오늘: 아침·저녁 버튼은 없고, 모든 운동을 마치면 모두
   store.actions.flushAll();
 });
 
-test('브랜드: 첫 화면에 앱 이름과 현재 운동 회차 상태를 표시', () => {
+test('운동 탭 제목과 현재 운동 회차 상태를 표시', () => {
   const { store, root } = setup(today);
-  assert.equal(root.querySelector('.brand-name').getAttribute('aria-label'), 'Dayflow');
-  assert.equal(root.querySelector('.brand-name use').getAttribute('href'), '#wordmark');
+  assert.equal(root.querySelector('.workout-title').textContent, '운동');
+  assert.ok(root.querySelector('.brand-symbol'));
   const pill = root.querySelector('#brandState');
   assert.equal(pill.textContent, '1회차 준비');
   assert.equal(pill.hidden, true, '첫 회차 시작 전에는 숨김');
@@ -553,26 +553,19 @@ test('오늘: 종목 줄을 길게 눌러 끌면 순서가 바뀌고(운동 중�
   store.actions.flushAll();
 });
 
-test('오늘: 운동 전·후 스트레칭 버튼은 눌러 켜고 다시 눌러 끄며, 그날 기록에 남고 진행률·완료에는 영향 없음', () => {
-  const { store, root } = setup(today);
-  const pre = root.querySelector('#stretchPre');
+test('운동 후 스트레칭만 표시하고 이전 운동 전 기록과 진행률은 보존', () => {
+  const { store, root } = setup(today, { days: { [todayStr()]: { entries: {}, stretch: { pre: true } } } });
+  assert.equal(root.querySelector('#stretchPre'), null);
   const post = root.querySelector('#stretchPost');
-  const rows = root.querySelector('#rows');
-  assert.equal(pre.nextElementSibling, rows, '운동 목록 위');
-  assert.equal(rows.nextElementSibling, post, '운동 목록 아래');
-  assert.equal(pre.getAttribute('aria-pressed'), 'false');
-  pre.click();
-  assert.equal(pre.getAttribute('aria-pressed'), 'true');
+  assert.equal(root.querySelector('#rows').nextElementSibling, post);
   assert.equal(post.getAttribute('aria-pressed'), 'false');
-  assert.deepEqual(store.state.days[store.state.today].stretch, { pre: true });
   post.click();
-  assert.deepEqual(store.state.days[store.state.today].stretch, { pre: true, post: true });
-  assert.equal(root.querySelector('#progText').textContent, '0/3 종목', '진행률에 안 셈');
+  assert.equal(post.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(store.state.days[todayStr()].stretch, { pre: true, post: true });
+  assert.equal(root.querySelector('#progText').textContent, '0/3 종목');
   assert.equal(store.allDone(), false);
-  pre.click();
   post.click();
-  assert.equal(pre.getAttribute('aria-pressed'), 'false');
-  assert.equal('stretch' in store.state.days[store.state.today], false, '둘 다 끄면 필드도 없앰');
+  assert.deepEqual(store.state.days[todayStr()].stretch, { pre: true });
   store.actions.flushAll();
 });
 
@@ -581,58 +574,39 @@ test('오늘: 어제 계획을 모두 놓쳤으면 ‘두 번 연속 쉬지 않�
   const nudge = root.querySelector('#todoNudge');
   assert.equal(nudge.hidden, false);
   assert.match(nudge.textContent, /어제는 쉬었으니 오늘은 짧게라도/);
-  assert.match(root.querySelector('.hcard.str .hc-stat').textContent, /0\/3/);
+  assert.match(root.querySelector('#progText').textContent, /0\/3/);
   root.querySelector('.row [data-f="check"]').click();
   assert.equal(nudge.hidden, true);
-  assert.match(root.querySelector('.hcard.str .hc-stat').textContent, /0\/3/, '종목을 다 마쳐야 1이 오름');
+  assert.match(root.querySelector('#progText').textContent, /0\/3/, '종목을 다 마쳐야 1이 오름');
   store.actions.flushAll();
 });
 
-test('오늘: 홈에는 근력 카드 하나(달리기 카드·달리기 화면 없음), 근력 카드를 누르면 근력 화면(종목·스트레칭)', () => {
+test('운동 탭은 중간 화면 없이 바로 세트 체크부터 완료와 다음 회차까지 표시', () => {
   const { store, root } = setup(today);
-  const cards = [...root.querySelectorAll('#hcards .hcard')];
-  assert.deepEqual(cards.map((c) => c.dataset.go), ['str']);
-  assert.match(cards[0].textContent, /근력0\/3푸시업 · 풀업 · 스쿼트/);
-  assert.equal(root.querySelector('#runBox'), null);
-  assert.equal(root.querySelector('#runBtn'), null);
+  assert.equal(root.querySelector('#hcards, #subBack, #strFinish, [data-go], #runBox, #runBtn'), null);
   assert.doesNotMatch(root.textContent, /(?<!매)달리기|러닝머신|Zone 2/);
   assert.equal(root.querySelector('#todoNudge').hidden, true);
-  cards[0].click();
-  assert.equal(root.dataset.mode, 'str');
-  assert.equal(root.querySelector('#subTitle').textContent, '근력');
-  assert.equal(root.querySelector('#subStat').textContent, '0/3');
+  assert.equal(root.querySelectorAll('.row').length, 3);
+  assert.equal(root.querySelector('#progText').textContent, '0/3 종목');
   for (const r of root.querySelectorAll('.row')) complete(r);
-  assert.equal(root.querySelector('#strFinish').hidden, false, '다 하면 ‘오늘 화면으로’');
-  assert.match(root.querySelector('#subStat').textContent, /완료/);
-  root.querySelector('#subBack').click();
-  assert.equal(root.dataset.mode, 'home');
-  assert.ok(root.querySelector('.hcard.str').classList.contains('done'));
-  assert.equal(document.activeElement, root.querySelector('.hcard.str'), '돌아오면 방금 나온 카드에 포커스');
+  assert.match(root.querySelector('#progText').textContent, /완료/);
+  assert.equal(root.querySelector('#roundAction').hidden, false);
+  assert.equal(root.querySelector('#homeDone').hidden, false);
   store.actions.flushAll();
 });
 
 test('오늘: 프로그램의 근력 쉬는 날에 근력 화면에 들어가면 ‘쉬는 날’ 안내와 함께 그대로 할 수 있음', () => {
   const dow = new Date(`${todayStr()}T12:00:00`).getDay();
   const { store, root } = setup(today, { config: { startDate: addDays(todayStr(), -3), restDays: [dow], program: 'balance' } });
-  const page = document.createElement('div');
-  page.className = 'page';
-  root.parentNode.insertBefore(page, root);
-  page.appendChild(root);
-  store.actions.select(todayStr());
-  assert.equal(page.dataset.mode, 'home', '페이지에도 모드 표시(휴식 타이머·마무리 칸 숨김용)');
-  root.querySelector('.hcard.str').click();
-  assert.equal(page.dataset.mode, 'str');
-  assert.equal(root.querySelector('#strRest').hidden, false);
+  assert.equal(root.querySelector('#homeRest').hidden, false);
   assert.equal(root.querySelector('#rows').hidden, false);
   store.actions.flushAll();
 });
 
-test('오늘: 근력 쉬는 날은 근력 카드가 ‘쉬는 날’로 흐리게, 예전 달리기 기록이 있어도 할 일로 세지 않음', () => {
+test('오늘: 근력 쉬는 날은 쉬는 날을 안내하고, 예전 달리기 기록이 있어도 할 일로 세지 않음', () => {
   const dow = new Date(`${todayStr()}T12:00:00`).getDay();
   const { store, root } = setup(today, { config: { startDate: addDays(todayStr(), -3), restDays: [dow], program: 'balance' }, days: { [todayStr()]: { v: 2, entries: {}, run: { done: true, sec: 600 } } } });
-  const str = root.querySelector('.hcard.str');
-  assert.ok(str.classList.contains('off'));
-  assert.match(str.textContent, /쉬는 날/);
+  assert.match(root.querySelector('#homeRest').textContent, /쉬는 날/);
   assert.equal(root.querySelector('#homeDone').hidden, true);
   assert.equal(root.querySelector('#homeRest').hidden, false);
   store.actions.flushAll();
@@ -687,21 +661,17 @@ test('오늘: 바쁜 날에는 1세트가 계획이라 ‘세트 -2’ 같은 �
   store.actions.flushAll();
 });
 
-test('오늘: 근력을 다 하고 ‘운동 한 번 더 하기’로 2회차를 시작해도 홈 카드는 ✓완료, 근력 화면은 다시 0부터', async () => {
+test('오늘: 근력을 다 하고 ‘운동 한 번 더 하기’로 2회차를 시작하면 같은 화면에서 다시 0부터', async () => {
   const { store, root } = setup(today);
-  root.querySelector('.hcard.str').click();
   for (const r of root.querySelectorAll('.row')) complete(r);
   await tick();
   const again = root.querySelector('#wAgain');
   assert.equal(root.querySelector('#roundAction').hidden, false, '근력 화면에 한 번 더 하기');
   again.click();
   await tick();
-  assert.equal(root.querySelector('#subStat').textContent, '0/3', '2회차는 0부터');
-  assert.equal(root.querySelector('#strFinish').hidden, true);
-  root.querySelector('#subBack').click();
-  const card = root.querySelector('.hcard.str');
-  assert.ok(card.classList.contains('done'), '홈에서는 이미 끝낸 것으로 남음');
-  assert.match(card.textContent, /2회차 하는 중 · 0\/3/);
+  assert.match(root.querySelector('#progText').textContent, /2회차 · 0\/3/);
+  assert.equal(root.querySelector('#homeDone').hidden, true, '새 회차에 전 회차 완료 문구를 띄우지 않음');
+  assert.equal(store.state.days[todayStr()].rounds.length, 1);
   store.actions.flushAll();
 });
 
@@ -751,7 +721,7 @@ test('오늘: 내 루틴의 일요일은 회복 카드(경사 걷기·스트레�
   const box = root.querySelector('#homeRec');
   assert.equal(box.hidden, false);
   assert.equal(root.querySelector('#recStat').textContent, '0/2');
-  assert.equal(root.querySelector('.hcard.str .hc-sub').textContent, '오늘은 회복하는 날이에요');
+  assert.equal(root.querySelector('#homeRest').hidden, true);
   root.querySelector('[data-rec="walk"]').click();
   assert.deepEqual(store.state.days[sun].recover, { walk: true });
   assert.equal(root.querySelector('[data-rec="walk"]').getAttribute('aria-pressed'), 'true');
@@ -763,7 +733,7 @@ test('오늘: 내 루틴의 일요일은 회복 카드(경사 걷기·스트레�
   store.actions.flushAll();
 });
 
-test('오늘: 내 루틴 평일 근력 카드 앞에 정해 둔 시각(11:30)이 보임', () => {
+test('오늘: 내 루틴 평일 주차 옆에 정해 둔 시각(11:30)이 보임', () => {
   const t = todayStr();
   const dow = new Date(`${t}T00:00`).getDay();
   const mon = addDays(t, dow === 0 ? -6 : 1 - dow);
@@ -771,14 +741,17 @@ test('오늘: 내 루틴 평일 근력 카드 앞에 정해 둔 시각(11:30)이
   delete config.exercises;
   const { store, root } = setup(today, { config });
   store.actions.select(mon);
-  assert.match(root.querySelector('.hcard.str .hc-sub').textContent, /^11:30 · /);
+  assert.match(root.querySelector('#weekLabel').textContent, /11:30/);
   assert.equal(root.querySelector('#homeRec').hidden, true);
   store.actions.flushAll();
 });
 
 test('오늘: 처음 시작 시트를 ‘나중에’로 닫으면 가려 두었던 ‘내 루틴’ 안내가 바로 보임', () => {
   const { store, root } = setup(today);
-  assert.ok(document.querySelector('#obLater'), '기록이 없으면 처음 시작 시트가 열림');
+  localStorage.removeItem('workout-check:onboard');
+  store.actions.select(todayStr());
+  assert.equal(document.querySelector('#obLater'), null);
+  root.querySelector('#programGo').click();
   assert.equal(root.querySelector('#routineNote').hidden, true);
   document.querySelector('#obLater').click();
   assert.equal(root.querySelector('#routineNote').hidden, false);

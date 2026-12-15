@@ -4,7 +4,7 @@ import { LEVEL_ORDER, LEVELS } from '../config.js';
 import { addDays, dowName, labelMD, diffDays, mondayOf, parse, DOW } from '../dates.js';
 import { isRecoveryWeek, weekIndex } from '../progression.js';
 import { currentStreak, isComplete } from '../stats.js';
-import { $, esc, haptic } from './dom.js';
+import { $, haptic } from './dom.js';
 import { icon } from './icon.js';
 import { mountLoginNote } from './login-note.js';
 import { mountSoundButton, soundFor } from './sound-ui.js';
@@ -41,14 +41,9 @@ export function mountToday(root, store) {
     <div class="topbar">
       <div class="brandline">
         <img class="brand-symbol" src="icons/icon-192.png" width="32" height="32" alt="">
-        <svg class="brand-name" role="img" aria-label="Dayflow"><use href="#wordmark"/></svg>
+        <h1 class="workout-title">운동</h1>
         <span class="brand-state" id="brandState" hidden>운동 준비</span>
-        <h1 class="brand-date" id="dateLabel" tabindex="-1"></h1>
-      </div>
-      <div class="subhead" id="subhead">
-        <button type="button" class="sub-back" id="subBack">${icon('back', 22)}<span>운동</span></button>
-        <h2 class="sub-title" id="subTitle" tabindex="-1"></h2>
-        <span class="sub-stat" id="subStat"></span>
+        <span class="brand-date" id="dateLabel" tabindex="-1"><span id="dateMD"></span><span id="dateDow"></span></span>
       </div>
       <button type="button" class="snd quick" id="sndQuick" aria-pressed="true"></button>
     </div>
@@ -79,6 +74,27 @@ export function mountToday(root, store) {
       </div>
       <p class="sub" id="levelNote" role="status" hidden></p>
       <p class="note warn" id="recNote" hidden></p>
+      <div class="back" id="back" hidden>
+        <span id="backText"></span>
+        <button type="button" class="link" id="backBtn">오늘로 돌아가기</button>
+      </div>
+    </header>
+    <section class="home" id="home" aria-label="오늘 할 일">
+      <p class="home-done" id="homeDone" hidden>${icon('check', 22)}<span id="homeDoneText"></span></p>
+      <p class="home-rest" id="homeRest" hidden>오늘은 쉬는 날이에요. 가볍게 걷거나 스트레칭하면 내일이 더 가벼워요.</p>
+      <section class="hrec" id="homeRec" aria-labelledby="recTitle" hidden>
+        <p class="hc-top"><span class="hc-title" id="recTitle">회복</span><span class="hc-stat" id="recStat"></span></p>
+        <button type="button" class="rec-item" data-rec="walk" aria-pressed="false">${STRETCH_ICON}<span>경사 걷기 ${RECOVER_WALK_MIN}분<small>대화할 수 있는 속도로</small></span></button>
+        <button type="button" class="rec-item" data-rec="stretch" aria-pressed="false">${STRETCH_ICON}<span>스트레칭 ${RECOVER_STRETCH_MIN}분<small>천천히 숨 쉬며</small></span></button>
+      </section>
+      <p class="todo-nudge" id="todoNudge" hidden></p>
+      <p class="todo-mini" id="todoMini" hidden><span id="miniText"></span><button type="button" class="link" id="miniBtn"></button></p>
+    </section>
+    <section aria-label="운동 체크" class="rows" id="rows"></section>
+    <button type="button" class="stretch" id="stretchPost" data-kind="post" aria-pressed="false">${STRETCH_ICON}<span>운동 후 스트레칭</span></button>
+    <section class="exercise-week" aria-label="이번 주 운동">
+      <ol class="hweek" id="hweek" aria-label="이번 주"></ol>
+      <div class="home-review" id="homeReview" hidden><p id="reviewText"></p><button type="button" class="link" id="reviewOk">확인</button></div>
       <div class="back login-note" id="loginNote" hidden>
         <span>이 기기에만 저장돼 있어요. 로그인하면 안전해요</span>
         <span>
@@ -87,7 +103,7 @@ export function mountToday(root, store) {
         </span>
       </div>
       <div class="back program-note" id="programNote" hidden>
-        <span>프로그램을 고르면 할 일이 정리돼요</span>
+        <span>운동 프로그램 추천</span>
         <span>
           <button type="button" class="link" id="programGo">고르기</button>
           <button type="button" class="link" id="programLater">나중에</button>
@@ -100,30 +116,7 @@ export function mountToday(root, store) {
           <button type="button" class="link" id="routineLater">닫기</button>
         </span>
       </div>
-      <div class="back" id="back" hidden>
-        <span id="backText"></span>
-        <button type="button" class="link" id="backBtn">오늘로 돌아가기</button>
-      </div>
-    </header>
-    <section class="home" id="home" aria-label="오늘 할 일">
-      <div class="home-review" id="homeReview" hidden><p id="reviewText"></p><button type="button" class="link" id="reviewOk">확인</button></div>
-      <p class="home-done" id="homeDone" hidden>${icon('check', 22)}<span id="homeDoneText"></span></p>
-      <p class="home-rest" id="homeRest" hidden>오늘은 쉬는 날이에요. 가볍게 걷거나 스트레칭하면 내일이 더 가벼워요.</p>
-      <section class="hrec" id="homeRec" aria-labelledby="recTitle" hidden>
-        <p class="hc-top"><span class="hc-title" id="recTitle">회복</span><span class="hc-stat" id="recStat"></span></p>
-        <button type="button" class="rec-item" data-rec="walk" aria-pressed="false">${STRETCH_ICON}<span>경사 걷기 ${RECOVER_WALK_MIN}분<small>대화할 수 있는 속도로</small></span></button>
-        <button type="button" class="rec-item" data-rec="stretch" aria-pressed="false">${STRETCH_ICON}<span>스트레칭 ${RECOVER_STRETCH_MIN}분<small>천천히 숨 쉬며</small></span></button>
-      </section>
-      <div class="hcards" id="hcards"></div>
-      <p class="todo-nudge" id="todoNudge" hidden></p>
-      <p class="todo-mini" id="todoMini" hidden><span id="miniText"></span><button type="button" class="link" id="miniBtn"></button></p>
-      <ol class="hweek" id="hweek" aria-label="이번 주"></ol>
     </section>
-    <p class="sub-note" id="strRest" hidden>오늘은 근력 쉬는 날이에요. 해도 괜찮지만 쉬는 것도 계획이에요.</p>
-    <button type="button" class="stretch" id="stretchPre" data-kind="pre" aria-pressed="false">${STRETCH_ICON}<span>운동 전 스트레칭</span></button>
-    <section aria-label="운동 체크" class="rows" id="rows"></section>
-    <button type="button" class="stretch" id="stretchPost" data-kind="post" aria-pressed="false">${STRETCH_ICON}<span>운동 후 스트레칭</span></button>
-    <button type="button" class="finish" id="strFinish" hidden>${icon('check', 20)}<span>근력 마치기</span></button>
     <span class="sr" id="nextNote" role="status"></span>`;
 
   mountSoundButton($('#sndQuick', root)); // 효과음 켜기/끄기: 운동 중에 설정 탭에 가지 않고 바로
@@ -170,23 +163,6 @@ export function mountToday(root, store) {
     writeJson(REVIEW_KEY, { seen: mondayOf(store.state.today) });
     render(store.state);
   });
-  // 화면 모드: 홈(근력 카드) → 카드를 누르면 근력만 하는 화면. 끝나면 홈으로
-  let mode = 'home';
-  function setMode(m) {
-    const from = mode;
-    mode = m;
-    render(store.state);
-    root.closest('.today-scroll')?.scrollTo?.(0, 0);
-    // 포커스를 보이는 곳으로: 운동 화면은 제목, 홈으로 돌아오면 방금 나온 운동의 카드(숨는 버튼에 포커스가 남지 않게)
-    if (m !== 'home') $('#subTitle', root).focus({ preventScroll: true });
-    else $(`.hcard[data-go="${from}"]`, root)?.focus({ preventScroll: true });
-  }
-  $('#hcards', root).addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-go]');
-    if (b) setMode(b.dataset.go);
-  });
-  for (const id of ['#subBack', '#strFinish']) $(id, root).addEventListener('click', () => setMode('home'));
-
   $('#miniBtn', root).addEventListener('click', () => {
     const { selected, days } = store.state;
     if (actions.setMini(selected, !days[selected]?.mini)) haptic();
@@ -200,35 +176,20 @@ export function mountToday(root, store) {
   const workbar = mountWorkbar(root, store);
   const renderLoginNote = mountLoginNote(root, store);
 
-  /**
-   * 홈: 근력 카드. 그날 하는지(계획), 얼마나 했는지, 끝났는지(✓)만 크게. 회복 날은 회복 카드가 위에.
-   * 계획한 것을 모두 마치면 위에 ‘오늘 할 일을 모두 마쳤어요’. 어제를 놓쳤으면 ‘두 번 연속 쉬지 않기’, 바쁜 날 한 줄
-   */
-  function renderHome(state, plan, done, total) {
+  /** 운동 계획과 회복 체크는 현재 회차의 진행률과 분리해 하루 단위로 표시합니다. */
+  function renderPlan(state, plan, total) {
     const { config, selected, today, days } = state;
     const program = !!config.program;
     const started = Object.values(days[selected]?.entries || {}).some((e) => e.done || e.setsDone > 0);
     const recPlanned = !!plan.recover;
     const strPlanned = (!program || plan.strength) && !recPlanned;
-    // 근력 완료는 회차를 합쳐 봄: ‘한 번 더 하기’로 2회차를 시작해도 홈에서는 이미 끝낸 것으로 남음
+    // 여러 회차의 근력 완료를 합쳐 하루 목표를 판정
     const res = store.resolver();
     const exs = store.activeExercises();
     const aggDone = exs.filter((e) => store.view(selected, e, res, { aggregate: true }).done).length;
     const strDone = total > 0 && (aggDone === total || days[selected]?.full === true);
     const round = days[selected]?.rounds?.length || 0;
     const roundOpen = selected === today && round > 0 && !store.isSessionClosed();
-    const names = exs.map((e) => e.name).join(' · ');
-    const strStat = strDone ? `${icon('check', 18)}완료` : !strPlanned && !started ? (recPlanned ? '회복하는 날' : '쉬는 날') : `<b>${done}</b>/${total}`;
-    // 내 루틴처럼 요일마다 시각을 정해 둔 프로그램이면 그 시각을 앞에(‘11:30 · 푸시업 · 풀업 · 스쿼트’)
-    const strSub = roundOpen ? `${round + 1}회차 하는 중 · ${done}/${total}` : strPlanned || started ? `${plan.time && strPlanned && !strDone ? `${plan.time} · ` : ''}${names || '설정 탭에서 운동을 추가해 주세요'}` : recPlanned ? '오늘은 회복하는 날이에요' : '오늘은 쉬어도 좋아요';
-    const pct = total ? Math.round(((strDone ? total : done) / total) * 100) : 0;
-    const again = selected === today && strDone ? '<span class="hc-again">＋ 한 번 더</span>' : ''; // 끝난 카드: 누르면 그 화면에서 이어서
-    const off = !strPlanned && !started && !strDone;
-    $('#hcards', root).innerHTML =
-      `<button type="button" class="hcard str${strDone ? ' done' : ''}${off ? ' off' : ''}" data-go="str" aria-label="근력 ${strDone ? '완료' : off ? '쉬는 날' : ''}, 누르면 근력 화면">` +
-      `<span class="hc-top"><span class="hc-title">근력</span><span class="hc-stat">${strStat}</span></span>` +
-      `<span class="hc-sub">${esc(strSub)}</span>${strPlanned || started ? `<span class="hc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ''}${again}<span class="hc-go" aria-hidden="true">${icon('next', 20)}</span></button>`;
-    // 회복 날: 경사 걷기·스트레칭 두 가지를 카드 하나로(근력 카드는 아래에 흐리게 남겨 더 하고 싶은 날도 쉽게)
     const rec = days[selected]?.recover || {};
     const recDone = recoveredOn(days[selected]);
     $('#homeRec', root).hidden = !recPlanned;
@@ -240,9 +201,9 @@ export function mountToday(root, store) {
     }
     const planned = strPlanned || recPlanned;
     const allDone = planned && (!strPlanned || strDone) && (!recPlanned || recDone);
-    $('#homeDone', root).hidden = !allDone;
+    $('#homeDone', root).hidden = !allDone || roundOpen;
     const streak = allDone && selected === today && !recPlanned ? currentStreak(days, today, exs, new Set(config.restDays || [])) : 0;
-    $('#homeDoneText', root).textContent = `${selected === today ? '오늘 할 일을 모두 마쳤어요' : '그날 할 일을 모두 마쳤어요'}${streak > 1 ? ` · 연속 ${streak}일` : ''}`;
+    $('#homeDoneText', root).textContent = `${selected === today ? '오늘 운동을 마쳤어요' : '그날 운동을 마쳤어요'}${streak > 1 ? ` · 연속 ${streak}일` : ''}`;
     // 계획이 하나도 없는 날(프로그램의 온전한 쉬는 날): 쉬는 것도 계획이라고 알림
     $('#homeRest', root).hidden = planned || started;
     renderWeek(state, exs);
@@ -261,10 +222,10 @@ export function mountToday(root, store) {
     $('#miniText', root).textContent = mini ? '바쁜 날 · 근력 1세트' : '시간이 없는 날엔';
     $('#miniBtn', root).textContent = mini ? '되돌리기' : '1세트만 하기';
     $('#miniBtn', root).disabled = !state.ready;
-    return { strPlanned, strDone, recPlanned };
+    $('#home', root).hidden = [...$('#home', root).children].every((child) => child.hidden);
   }
 
-  /** 홈 맨 아래 이번 주 7칸: 날마다 근력 점(했으면 채움, 계획이면 테두리). 사슬이 이어지는 게 보이게 */
+  /** 운동 목록 아래 이번 주 7칸: 날마다 근력 점(했으면 채움, 계획이면 테두리). 사슬이 이어지는 게 보이게 */
   function renderWeek(state, exs) {
     const { config, today, selected, days } = state;
     const h = weekHabit(days, today, config, exs);
@@ -278,7 +239,7 @@ export function mountToday(root, store) {
     }).join('');
   }
 
-  /** 월~수요일 홈 맨 위: 지난주 돌아보기 한 줄(프로그램을 쓸 때, 확인하면 그 주에는 숨김) */
+  /** 월~수요일 지난주 돌아보기 한 줄(프로그램을 쓸 때, 확인하면 그 주에는 숨김) */
   function renderReview(state, exs) {
     const { config, today, days } = state;
     const box = $('#homeReview', root);
@@ -473,7 +434,8 @@ export function mountToday(root, store) {
       w >= 0
         ? `<span>${w + 1}주차 · ${dayNo}일째</span>${rec ? '<span class="tag">회복 주간</span>' : ''}`
         : `<span>시작 ${-dayNo + 1}일 전</span>`;
-    $('#dateLabel', root).textContent = `${labelMD(selected)} ${dowName(selected)}요일`;
+    $('#dateMD', root).textContent = labelMD(selected);
+    $('#dateDow', root).textContent = ` ${dowName(selected)}요일`;
 
     // 지금 할 종목: 직접 고른 종목이 아직 남아 있으면 그 종목, 아니면 마치지 않은 첫 종목
     const pr = picked && picked.date === selected ? rows.get(picked.id) : null;
@@ -497,19 +459,8 @@ export function mountToday(root, store) {
     }
 
     const plan = planOn(config, selected);
-    // 화면 모드를 페이지에 표시: CSS가 홈·근력 화면에 맞는 것만 보여 줌(휴식 타이머·마무리 칸 포함)
-    root.dataset.mode = mode;
-    const page = root.closest('.page');
-    if (page) page.dataset.mode = mode;
-    const home = renderHome(state, plan, done, rows.size);
-    // 근력 화면 머리: 제목과 진행, 끝나면 ‘오늘 화면으로’ 버튼. 지금 회차 기준(2회차를 시작하면 다시 0/4부터)
-    $('#subTitle', root).textContent = '근력';
-    const curDone = rows.size > 0 && done === rows.size;
-    $('#subStat', root).innerHTML = curDone ? `${icon('check', 18)}완료` : `${done}/${rows.size}`;
-    $('#subStat', root).classList.toggle('done', curDone);
-    $('#strRest', root).hidden = !(config.program && !home.strPlanned);
-    $('#strRest', root).textContent = `${selected === today ? '오늘은' : '이날은'} 근력 쉬는 날이에요. 해도 괜찮지만 쉬는 것도 계획이에요.`;
-    $('#strFinish', root).hidden = !curDone;
+    renderPlan(state, plan, rows.size);
+    if (plan.strength && plan.time) $('#weekLabel', root).append(` · ${plan.time}`);
 
     const segs = $('#segs', root);
     const total = rows.size;
@@ -529,11 +480,11 @@ export function mountToday(root, store) {
 
     const recNote = $('#recNote', root);
     recNote.hidden = !rec;
-    // 처음 쓰는 사람(기록·프로그램 없음): 시작 설정을 한 번 띄움
-    if (state.ready && !config.program && !Object.keys(state.days).length && !readJson(ONBOARD_KEY).done && !onboardOpen()) openOnboard(store, { fresh: true });
+    // 첫 방문에도 하루 루틴과 운동을 바로 쓸 수 있도록 시작 설정은 ‘고르기’로 엽니다.
+    const fresh = !config.program && !Object.keys(state.days).length && !readJson(ONBOARD_KEY).done;
     const snooze = readJson(PROGRAM_NOTE_KEY).snoozeUntil || '';
     // 내 루틴을 아직 쓰지 않으면 한 번 권함(닫으면 다시 안 뜸, 설정의 운동 프로그램에서 언제든 고름). 이 안내가 보이면 일반 프로그램 안내는 숨김
-    const routineOff = !state.ready || config.program === 'mine' || selected !== today || !!readJson(ROUTINE_NOTE_KEY).done || !$('#loginNote', root).hidden || onboardOpen();
+    const routineOff = fresh || !state.ready || config.program === 'mine' || selected !== today || !!readJson(ROUTINE_NOTE_KEY).done || !$('#loginNote', root).hidden || onboardOpen();
     $('#routineNote', root).hidden = routineOff;
     $('#programNote', root).hidden = !routineOff || !state.ready || !!config.program || selected !== today || (snooze && today < snooze) || !$('#loginNote', root).hidden;
     recNote.textContent = `이번 주는 목표를 ${Math.round(config.plan.recoveryRatio * 100)}%로 줄인 회복 주간이에요.`;
@@ -544,7 +495,7 @@ export function mountToday(root, store) {
 
     // 오늘 난이도 3단계
     const levelNote = $('#levelNote', root);
-    levelNote.hidden = !done || mode !== 'str';
+    levelNote.hidden = !done;
     levelNote.textContent = !done ? '' : all
       ? '완료한 기록은 유지돼요. 난이도는 다음 회차부터 적용돼요.'
       : '난이도는 남은 세트에만 적용돼요.';

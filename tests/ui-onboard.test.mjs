@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import { addDays, todayStr } from '../js/dates.js';
 import { setup, today, tick } from './helpers/ui-env.mjs';
 
-test('시작 설정: 처음 열면 시트가 뜨고, 고른 대로 계획·운동이 바뀌며 다시 뜨지 않음', async () => {
+test('시작 설정: 고르기로 시트를 열면, 고른 대로 계획·운동이 바뀌며 다시 뜨지 않음', async () => {
   const { store, root } = setup(today);
   await tick();
+  assert.equal(document.getElementById('onboard'), null, '첫 진입을 가리지 않음');
+  root.querySelector('#programGo').click();
   const sheet = document.getElementById('onboard');
-  assert.ok(sheet, '처음 사용이면 자동으로 열림');
+  assert.ok(sheet, '직접 시작 설정을 열 수 있음');
   assert.equal(sheet.querySelector('[role="dialog"]').getAttribute('aria-modal'), 'true');
   assert.equal(sheet.querySelector('#obReplace'), null, '처음이면 목록 바꾸기 선택 없이 바로 추천대로');
   assert.match(sheet.querySelector('#obPlan').textContent, /입문 · 근력 주 2회/);
