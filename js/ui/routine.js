@@ -30,7 +30,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     <header class="rt-head">
       <div class="brandline">
         <img class="brand-symbol" src="icons/icon-192.png" width="32" height="32" alt="">
-        <svg class="brand-name" role="img" aria-label="Repday"><use href="#wordmark"/></svg>
+        <svg class="brand-name" role="img" aria-label="Dayflow"><use href="#wordmark"/></svg>
       </div>
       <h1 class="page-title" id="routineTitle">오늘 하루</h1>
       <p class="rt-date" id="rtDate"></p>

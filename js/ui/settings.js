@@ -402,7 +402,7 @@ export function mountSettings(root, store) {
     if (!text || typeof URL.createObjectURL !== 'function') return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-    a.download = 'repday-운동일정.ics';
+    a.download = 'dayflow-운동일정.ics';
     document.body.appendChild(a);
     a.click();
     a.remove();

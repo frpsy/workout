@@ -1,4 +1,4 @@
-/* Repday 화면 스타일
+/* Dayflow 화면 스타일
    순서: 글꼴 → 디자인 값(색·글자·간격·모서리·그림자) → 기본 → 공통 부품 → 오늘 탭 → 기록 탭 → 설정 탭 → 탭 막대·시작 화면 → 좁은·키 작은 화면 → 움직임
    같은 우선순위 규칙은 뒤에 오는 것이 이기므로, 상태(.done, .stop 등)와 화면 크기 규칙은 기본 규칙보다 뒤에 둡니다. */
 
@@ -473,7 +473,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .topbar > .brandline, .topbar > .subhead { flex: 1; min-width: 0; }
 .brandline { display: flex; align-items: center; min-width: 0; gap: var(--gap); padding: 0; }
 .brand-symbol { width: 30px; height: 30px; flex: none; border-radius: 10px; }
-.brand-name { display: block; width: 62px; height: 18px; color: var(--fg); }
+.brand-name { display: block; width: 68px; height: 18px; color: var(--fg); }
 /* 운동 상태 알약: 준비(회색) → 진행 중(옅은 포인트 색 + 굵게) → 완료(포인트 색 + 체크) */
 .brand-state {
   flex: none;
@@ -1809,7 +1809,7 @@ tr.cur td { background: var(--accent-soft); }
    그 밖(사파리 탭)에서는 50%라 뷰포트 가운데 */
 .splash-brand { position: absolute; left: 0; right: 0; top: calc(var(--splash-cy, 50%) - 56px); display: flex; flex-direction: column; align-items: center; gap: 14px; will-change: transform, opacity; }
 .splash-icon { display: block; width: 72px; height: 72px; border-radius: 18px; }
-.splash-word { display: block; width: 92px; height: 27px; color: var(--fg); }
+.splash-word { display: block; width: 102px; height: 27px; color: var(--fg); }
 /* 막대·문구는 이름 아래 따로 두어, 나타나도 아이콘 위치가 흔들리지 않게 함. 오래 걸릴 때(.slow)와 실패했을 때(.failed)만 보임 */
 .splash-load {
   position: absolute;

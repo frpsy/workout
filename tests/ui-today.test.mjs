@@ -397,7 +397,7 @@ test('오늘: 아침·저녁 버튼은 없고, 모든 운동을 마치면 모두
 
 test('브랜드: 첫 화면에 앱 이름과 현재 운동 회차 상태를 표시', () => {
   const { store, root } = setup(today);
-  assert.equal(root.querySelector('.brand-name').getAttribute('aria-label'), 'Repday');
+  assert.equal(root.querySelector('.brand-name').getAttribute('aria-label'), 'Dayflow');
   assert.equal(root.querySelector('.brand-name use').getAttribute('href'), '#wordmark');
   const pill = root.querySelector('#brandState');
   assert.equal(pill.textContent, '1회차 준비');
