@@ -1,6 +1,6 @@
 // 명언: 하루 탭 위쪽의 ‘오늘의 문장’ 카드와, 200개를 찾고 고르고 저장하며 보는 명언 탭.
 // 오늘의 문장은 평소 한 줄로 낮게 두고, 한 줄을 누르면 다른 문장으로 바뀝니다. 오른쪽 끝 화살표는 카드 위에 겹쳐 펼쳐 아래 루틴을 밀어내지 않습니다.
-// 명언 탭은 위에 한 장씩 넘겨 보는 카드, 그 아래 찾기·출처 고르기·저장한 문장, 출처마다 묶은 목록입니다.
+// 명언 탭은 위에 한 장씩 넘겨 보는 카드(카드를 누르면 다음 문장), 그 아래 찾기·출처 고르기·저장한 문장, 출처마다 묶은 목록입니다.
 
 import { EV, emit, on } from '../events.js';
 import { citeOf, favIds, matchQuote, pickQuote, QUOTES, shareText, SOURCES, toggleFav } from '../quotes.js';
@@ -260,6 +260,13 @@ export function mountQuotes(root, { random = Math.random } = {}) {
     else copy(id);
   });
   $('#qdNext', root).addEventListener('click', () => { haptic(); deckNext(); });
+  // 카드(문장·출처·여백)를 눌러도 다음 문장. 단추 줄과 글자를 끌어 고른 경우는 빼서 이전·하트·복사와 겹치지 않게
+  $('.qt-deck', root).addEventListener('click', (ev) => {
+    if (ev.target.closest('.qt-deck-acts, button, a')) return;
+    if (String(window.getSelection?.() ?? '')) return;
+    haptic();
+    deckNext();
+  });
   $('#qdPrev', root).addEventListener('click', () => { if (deck.at > 0) { deck.at -= 1; deckShow(); } });
   $('#qdFav', root).addEventListener('click', () => { const id = deck.history[deck.at]; if (id) favToggle(id); });
   $('#qdCopy', root).addEventListener('click', () => { const id = deck.history[deck.at]; if (id) copy(id); });
