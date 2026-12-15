@@ -176,6 +176,27 @@ test('명언 탭: 출처마다 묶어 200개, 출처·저장 고르기와 찾기
   root.remove();
 });
 
+test('명언 탭 넘겨 보기: 카드를 누르면 다음 문장, 단추 줄은 넘기지 않음', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const seq = [0, 0.5, 0.9, 0.2];
+  mountQuotes(root, { random: () => seq.shift() ?? 0.3 });
+  const a = root.dataset.deck;
+  root.querySelector('#qdText').click();
+  const b = root.dataset.deck;
+  assert.notEqual(a, b, '문장을 누르면 다른 문장');
+  root.querySelector('#qdCite').click();
+  const c = root.dataset.deck;
+  assert.notEqual(b, c, '출처를 눌러도 다른 문장');
+  root.querySelector('#qdFav').click();
+  root.querySelector('#qdCopy').click();
+  root.querySelector('.qt-deck-acts').click();
+  assert.equal(root.dataset.deck, c, '하트·복사·단추 줄은 넘기지 않음');
+  root.querySelector('#qdPrev').click();
+  assert.equal(root.dataset.deck, b, '이전은 한 장만 뒤로');
+  root.remove();
+});
+
 test('명언 탭 넘겨 보기: 다음은 새 문장, 이전은 지나온 문장, 하루 탭에서 저장하면 맞춰짐', () => {
   const root = document.createElement('div');
   document.body.append(root);
