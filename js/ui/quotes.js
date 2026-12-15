@@ -1,5 +1,5 @@
 // 명언: 하루 탭 위쪽의 ‘오늘의 문장’ 카드와, 명언 전부를 찾고 고르고 저장하며 보는 명언 탭.
-// 오늘의 문장은 평소 한 줄로 낮게 두고, 한 줄을 누르면 다른 문장으로 바뀝니다. 오른쪽 끝 화살표는 카드 위에 겹쳐 펼쳐 아래 루틴을 밀어내지 않습니다.
+// 오늘의 문장은 평소 두 줄로 두고, 누르면 세 줄까지 보입니다(다시 누르면 두 줄). 오른쪽 끝 화살표는 카드 위에 겹쳐 펼쳐 아래 루틴을 밀어내지 않습니다.
 // 명언 탭은 위에 한 장씩 넘겨 보는 카드(카드를 누르면 다음 문장), 그 아래 찾기·출처 고르기·저장한 문장, 출처마다 묶은 목록입니다.
 
 import { EV, emit, on } from '../events.js';
@@ -47,7 +47,7 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
   if (!el) return null;
   el.innerHTML = `
     <div class="qt-row">
-      <button type="button" class="qt-peek" id="qtPeek" aria-label="다른 문장 보기">
+      <button type="button" class="qt-peek" id="qtPeek" aria-label="문장 더 보기" aria-expanded="false">
         <span class="qt-k">오늘의 문장</span>
         <span class="qt-line" id="qtLine"></span>
       </button>
@@ -71,6 +71,7 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
   let current = null;
   const show = (quote) => {
     current = quote;
+    more(false);
     $('#qtLine', el).textContent = quote.text;
     $('#qtText', el).textContent = quote.text;
     $('#qtCite', el).textContent = citeOf(quote);
@@ -80,6 +81,10 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
     el.dataset.quote = String(quote.id);
   };
   const isOpen = () => !pop.hidden;
+  function more(on) {
+    el.classList.toggle('more', on);
+    peek.setAttribute('aria-expanded', String(on));
+  }
   const outside = (ev) => { if (!el.contains(ev.target)) close(false); };
   function open() {
     pop.hidden = false;
@@ -101,7 +106,7 @@ export function mountDailyQuote(el, { random = Math.random } = {}) {
     haptic();
     show(pickQuote({ random, avoid: current.id }));
   };
-  peek.addEventListener('click', next); // 한 줄을 누르면 바로 다른 문장
+  peek.addEventListener('click', () => more(!el.classList.contains('more'))); // 눌러서 두 줄 ↔ 세 줄
   opener.addEventListener('click', () => (isOpen() ? close() : open())); // 오른쪽 끝 화살표로 펼침(오른손 엄지 자리)
   $('#qtFold', el).addEventListener('click', () => close());
   $('#qtText', el).addEventListener('click', next); // 펼친 문장을 눌러도 다른 문장
