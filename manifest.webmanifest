@@ -1,6 +1,6 @@
 {
-  "name": "Repday · 나의 하루 루틴",
-  "short_name": "Repday",
+  "name": "Dayflow · 나의 하루 루틴",
+  "short_name": "Dayflow",
   "description": "기상부터 취침까지 나의 하루 루틴과 운동·몸무게를 한곳에서 챙기는 앱",
   "lang": "ko",
   "start_url": "./",

@@ -70,17 +70,17 @@ test('시작 화면: 로고는 뷰포트 가운데가 아니라 --splash-cy(화�
   assert.ok(html.indexOf('--splash-cy') < html.indexOf('<link rel="stylesheet"'), '첫 그림 전에 값이 들어가야 함');
 });
 
-test('앱 이름: 페이지 제목·홈 화면 이름·설치 이름·시작 화면이 Repday로 통일', async () => {
+test('앱 이름: 페이지 제목·홈 화면 이름·설치 이름·시작 화면이 Dayflow로 통일', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-  assert.match(html, /<title>Repday · 나의 하루 루틴<\/title>/);
-  assert.match(html, /apple-mobile-web-app-title" content="Repday"/);
-  assert.match(html, /class="splash-word" role="img" aria-label="Repday"><use href="#wordmark"\/>/, '시작 화면 이름은 글꼴 없이 그린 SVG');
-  assert.match(html, /<symbol id="wordmark" viewBox="[^"]+"><path d="[^"]+" fill="currentColor"\/><path d="[^"]+" style="fill:var\(--wm-day,var\(--accent\)\)"\/><\/symbol>/);
-  assert.doesNotMatch(html, /오늘운동/);
-  assert.equal(manifest.name, 'Repday · 나의 하루 루틴');
-  assert.equal(manifest.short_name, 'Repday');
+  assert.match(html, /<title>Dayflow · 나의 하루 루틴<\/title>/);
+  assert.match(html, /apple-mobile-web-app-title" content="Dayflow"/);
+  assert.match(html, /class="splash-word" role="img" aria-label="Dayflow"><use href="#wordmark"\/>/, '시작 화면 이름은 글꼴 없이 그린 SVG');
+  assert.match(html, /<symbol id="wordmark" viewBox="[^"]+"><path d="[^"]+" fill="currentColor"\/><path d="[^"]+" style="fill:var\(--wm-flow,var\(--accent\)\)"\/><\/symbol>/);
+  assert.doesNotMatch(html, /오늘운동|Repday/);
+  assert.equal(manifest.name, 'Dayflow · 나의 하루 루틴');
+  assert.equal(manifest.short_name, 'Dayflow');
   assert.ok(manifest.short_name.length <= 12, '홈 화면 아이콘 아래에 잘리지 않을 길이');
 });
 

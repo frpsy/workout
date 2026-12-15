@@ -372,7 +372,7 @@ test('설정: 프로그램이 있으면 캘린더 일정 파일을 내려받을 
   } finally {
     [URL.createObjectURL, URL.revokeObjectURL, window.HTMLAnchorElement.prototype.click] = orig;
   }
-  assert.equal(name, 'repday-운동일정.ics');
+  assert.equal(name, 'dayflow-운동일정.ics');
   assert.match(await blob.text(), /DTSTART:\d{8}T060000/);
 });
 

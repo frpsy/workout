@@ -38,6 +38,8 @@ test('캘린더 일정: 요일마다 매주 반복, 오늘 이후 첫 그 요일
   assert.doesNotMatch(ics, /달리기/);
   assert.match(ics, /DTSTART:20261130T063000\r\nDURATION:PT30M\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nSUMMARY:근력 운동/);
   assert.match(ics, /TRIGGER:-PT10M/);
+  assert.match(ics, /UID:repday-mo@frpsy\.github\.io/, '앱 이름이 바뀌어도 UID는 그대로(바꾸면 캘린더에 일정이 겹침)');
+  assert.match(ics, /PRODID:-\/\/dayflow\//);
   assert.equal(buildIcs(normalizeConfig({ startDate: '2026-11-02' }, '2026-11-02'), { today: '2026-11-26' }), '', '프로그램이 없으면 빈 값');
 });
 

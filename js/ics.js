@@ -24,7 +24,7 @@ export function weekSlots(config) {
 /** time: 'HH:MM'. today 이후 첫 그 요일부터 매주 반복. 프로그램이 없으면 '' */
 export function buildIcs(config, { time = '07:00', today }) {
   if (!programById(config.program)) return '';
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//repday//workout//KO', 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//dayflow//workout//KO', 'CALSCALE:GREGORIAN'];
   for (const s of weekSlots(config)) {
     let d = today;
     while (parse(d).getDay() !== s.dow) d = addDays(d, 1);
@@ -32,6 +32,7 @@ export function buildIcs(config, { time = '07:00', today }) {
       ? `회복: 경사 걷기 ${RECOVER_WALK_MIN}분 · 스트레칭 ${RECOVER_STRETCH_MIN}분`
       : '근력 운동';
     const min = s.recover ? RECOVER_WALK_MIN + RECOVER_STRETCH_MIN : 30;
+    // UID는 예전 앱 이름(repday) 그대로 둠: 바꾸면 이미 가져온 캘린더에 같은 일정이 겹쳐 생김
     lines.push(
       'BEGIN:VEVENT',
       `UID:repday-${BYDAY[s.dow].toLowerCase()}@frpsy.github.io`,
