@@ -2,7 +2,7 @@
 //
 //   node scripts/iphone-check.mjs            점검만 (실패가 있으면 종료 코드 1)
 //   node scripts/iphone-check.mjs --shots    단계마다 화면도 shots/iphone/에 저장
-//   node scripts/iphone-check.mjs --quote    하루 탭 오늘의 문장 카드(두 줄·세 줄, 겹침)만
+//   node scripts/iphone-check.mjs --quote    하루 탭 명언 제거 및 명언 탭만
 //
 // 확인하는 것: 시작 화면이 걷힘 · 가로로 넘치지 않음 · 지금 할 종목만 펼침·폭 전체 완료 버튼·나머지 한 줄 · 작은 폰에서 첫 운동과 타이머를 바로 조작 ·
 // 세트 체크로 휴식 자동 시작 · 휴식 타이머 크기 불변과 진행 막대가 버튼을 가리지 않음 · ±15 · 마지막 3초 · 끝남(높이 그대로) ·
@@ -23,7 +23,7 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = join(ROOT, 'shots', 'iphone');
 const NOW = new Date('2026-10-28T19:30:00+09:00');
 const SHOTS = process.argv.includes('--shots');
-const QUOTE_ONLY = process.argv.includes('--quote'); // 하루 탭 오늘의 문장 카드만 점검
+const QUOTE_ONLY = process.argv.includes('--quote'); // 하루 탭 명언 제거 및 명언 탭만 점검
 
 const RUNS = [
   { device: 'iPhone SE', scheme: 'light' }, // 320×568: 가장 작은 화면
@@ -128,7 +128,7 @@ async function run(browser, devices, origin, { device, scheme }) {
   const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(OUT, `${tag}-${name}.png`) }); };
   const errors = [];
 
-  /* ---------- 하루 탭 오늘의 문장: 두 줄·세 줄 모두 날짜와 ‘지금’ 카드 사이에 폭 가득 ---------- */
+  /* ---------- 하루 탭 명언 제거 및 명언 탭 유지 ---------- */
   {
     const ctx = await browser.newContext({ ...devices[device], colorScheme: scheme, serviceWorkers: 'block', locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
     const page = await ctx.newPage();
@@ -137,34 +137,14 @@ async function run(browser, devices, origin, { device, scheme }) {
     await page.clock.install({ time: NOW });
     await open(page, origin);
     if (await page.locator('#obLater').isVisible().catch(() => false)) { await page.locator('#obLater').tap(); await page.clock.runFor(400); } // 첫 실행 안내는 나중에
-    const long = '물 대는 이는 물길을 내고, 화살 만드는 이는 화살을 곧게 하고, 목수는 나무를 다듬는다. 지혜로운 이는 자기를 다듬는다.';
-    await page.evaluate((t) => { document.getElementById('qtLine').textContent = t; }, long);
-    const box = () => page.evaluate(() => {
-      const r = (id) => document.getElementById(id).getBoundingClientRect();
-      const d = r('rtDate'), c = r('rtQuote'), now = r('rtNow'), row = document.querySelector('#rtQuote .qt-row').getBoundingClientRect(), line = r('qtLine');
-      return { dateBottom: Math.round(d.bottom), top: Math.round(row.top), bottom: Math.round(row.bottom), cardH: Math.round(c.height), rowH: Math.round(row.height), nowTop: Math.round(now.top), left: Math.round(row.left), right: Math.round(row.right), nowLeft: Math.round(now.left), nowRight: Math.round(now.right), lines: Math.round(line.height / parseFloat(getComputedStyle(document.getElementById('qtLine')).lineHeight)) };
-    });
-    const fits = (b) => b.top >= b.dateBottom && b.bottom <= b.nowTop && b.cardH === b.rowH && b.left === b.nowLeft && b.right === b.nowRight;
-    const two = await box();
-    check('오늘의 문장: 두 줄, 폭 가득, 날짜·지금 카드와 안 겹침', two.lines === 2 && fits(two), JSON.stringify(two));
-    await page.locator('#qtPeek').tap({ timeout: 3000 }).catch(() => {}); // 덮여서 못 누르면 아래 확인이 실패로 남김
-    await page.clock.runFor(300);
-    const three = await box();
-    check('오늘의 문장: 누르면 세 줄, 그래도 안 겹침', three.lines === 3 && fits(three), JSON.stringify(three));
-    await shot(page, 'quote-3');
-    await page.locator('#qtPeek').tap({ timeout: 3000 }).catch(() => {}); // 덮여서 못 누르면 아래 확인이 실패로 남김
-    await page.clock.runFor(300);
-    const back = await box();
-    check('오늘의 문장: 다시 누르면 두 줄', back.lines === 2 && fits(back), JSON.stringify(back));
-    // 화살표 펼침은 일부러 아래 카드 위에 겹쳐 뜸(루틴을 밀지 않음). 카드 폭 그대로이고, 접으면 자리도 그대로인지
-    await page.locator('#qtOpen').tap({ timeout: 3000 }).catch(() => {});
-    await page.clock.runFor(300);
-    const pop = await page.evaluate(() => { const p = document.getElementById('qtPop'); const r = p.getBoundingClientRect(), c = document.querySelector('#rtQuote .qt-row').getBoundingClientRect(); return { shown: !p.hidden, left: Math.round(r.left), right: Math.round(r.right), rowLeft: Math.round(c.left), rowRight: Math.round(c.right) }; });
-    check('오늘의 문장: 화살표로 펼치면 카드 폭 그대로', pop.shown && pop.left === pop.rowLeft && pop.right === pop.rowRight, JSON.stringify(pop));
-    await page.keyboard.press('Escape');
-    await page.clock.runFor(300);
-    const shut = await box();
-    check('오늘의 문장: 펼침을 닫으면 자리 그대로', shut.top === back.top && shut.bottom === back.bottom && shut.nowTop === back.nowTop, JSON.stringify(shut));
+    check('하루 탭: 명언 카드 없음', await page.locator('#rtQuote').count() === 0);
+    check('하루 탭: 지금 할 일과 진행률 표시', await page.locator('#rtNow').isVisible() && await page.locator('#rtProgress').isVisible());
+    await shot(page, 'routine');
+    await page.locator('#tabbar [data-tab="quotes"]').tap();
+    await page.clock.runFor(400);
+    check('명언 탭: 넘겨 보기 표시', await page.locator('#qdText').isVisible());
+    await shot(page, 'quotes');
+    check('화면 전환 중 자바스크립트 오류 없음', errors.length === 0, errors.join('; '));
     await ctx.close();
     if (QUOTE_ONLY) return;
   }

@@ -9,7 +9,7 @@ import { mountHistory } from './ui/history.js';
 import { mountKeyboard } from './ui/keyboard.js';
 import { mountJournal } from './ui/journal.js';
 import { mountPlan } from './ui/plan.js';
-import { mountDailyQuote, mountQuotes } from './ui/quotes.js';
+import { mountQuotes } from './ui/quotes.js';
 import { mountRoutine } from './ui/routine.js';
 import { mountSettings } from './ui/settings.js';
 import { mountTimer } from './ui/timer.js';
@@ -47,7 +47,6 @@ async function boot() {
     mountQuotes(document.getElementById('quotes')),
     mountSettings(document.getElementById('settings'), store),
   ];
-  mountDailyQuote(document.getElementById('rtQuote')); // 하루 탭을 그린 뒤 그 안의 카드를 채움
 
   mountKeyboard(document.getElementById('pager'));
   mountTabs(document.getElementById('tabbar'), document.getElementById('pager'));

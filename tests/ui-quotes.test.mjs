@@ -227,13 +227,16 @@ test('명언 탭 넘겨 보기: 다음은 새 문장, 이전은 지나온 문장
   root.remove();
 });
 
-test('화면 구성: 명언 탭은 하루와 설정 사이, 지금 할 일 아래에 오늘의 문장 자리', () => {
+test('화면 구성: 명언 탭은 하루와 설정 사이, 하루 탭에는 명언 카드 없음', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<div class="page" data-tab="quotes">\s*<div class="wrap">\s*<h1 class="page-title" id="quotesTitle">명언<\/h1>/);
   const tabs = [...html.matchAll(/<button type="button" data-tab="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(tabs, ['today', 'record', 'routine', 'quotes', 'settings']);
   const routine = readFileSync(new URL('../js/ui/routine.js', import.meta.url), 'utf8');
-  assert.match(routine, /id="rtNow"[^>]*><\/section>\s*<section class="qt-card" id="rtQuote"/);
+  assert.doesNotMatch(routine, /id="rtQuote"/);
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(main, /mountDailyQuote/);
+  assert.match(main, /mountQuotes\(document\.getElementById\('quotes'\)\)/);
 });
 
 test('명언 찾기: 한글 조합 중 Enter는 유지하고 검색 확정 후 키보드를 닫고 결과를 보존', () => {

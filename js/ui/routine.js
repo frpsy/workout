@@ -2,7 +2,7 @@
 // 항목을 누르면 완료로 표시하고(다시 누르면 풀림), ‘루틴 편집’으로 평일·토·일 시간표를 바로 고칩니다.
 // 아토믹 해빗 네 법칙: 지금 카드에 습관 쌓기 신호(분명하게)·함께 할 즐거움(매력적으로)·2분 버전 버튼(쉽게),
 // 완료하면 며칠째 이어 가는지(만족스럽게), 어제 거른 일에는 ‘두 번 연속 거르지 않기’ 안내를 붙입니다.
-// 밤(20:30~자정)에는 오늘의 문장 아래에 낮은 ‘하루 마무리’ 카드를 띄워, 세 버튼 중 하나로 오늘을 돌아보게 합니다.
+// 밤(20:30~자정)에는 ‘지금’ 카드 아래에 낮은 ‘하루 마무리’ 카드를 띄워, 세 버튼 중 하나로 오늘을 돌아보게 합니다.
 
 import { addDays, DOW, dowName, labelMD, mondayOf } from '../dates.js';
 import { EV, emit } from '../events.js';
@@ -35,7 +35,6 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <p class="rt-date" id="rtDate"></p>
     </header>
     <section class="rt-now" id="rtNow" aria-live="polite"></section>
-    <section class="qt-card" id="rtQuote" aria-label="오늘의 문장"></section>
     <section class="rt-wrap" id="rtWrap" aria-label="하루 마무리" hidden></section>
     <div class="rt-progress">
       <div id="rtProgress"></div>
