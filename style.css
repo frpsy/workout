@@ -1747,6 +1747,12 @@ tr.cur td { background: var(--accent-soft); }
   opacity: 0; transform: translate(-50%, 8px); pointer-events: none; transition: opacity 0.18s, transform 0.18s;
 }
 .qt-toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* 루틴 시간 팝업: 앱이 열려 있을 때 시작 시각이 되면 아래 시트로 알림 */
+.rt-alert-back { z-index: 50; }
+.rt-alert-list { list-style: none; margin: var(--gap-md) 0 0; padding: 0; display: grid; gap: var(--gap); }
+.rt-alert-list li { display: flex; gap: var(--gap-md); align-items: baseline; }
+.rt-alert-list b { font-family: var(--font-num); font-size: var(--fs-lg); }
+.rt-alert-list span { line-height: 1.5; }
 .rt-editbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--gap-xs); }
 .rt-editor { display: flex; flex-direction: column; gap: var(--gap-md); }
 .rt-editor .sgh { margin-top: 0; }
