@@ -11,6 +11,7 @@ import { mountJournal } from './ui/journal.js';
 import { mountPlan } from './ui/plan.js';
 import { mountDailyQuote, mountQuotes } from './ui/quotes.js';
 import { mountRoutine } from './ui/routine.js';
+import { mountRoutineAlert } from './ui/routine-alert.js';
 import { mountSettings } from './ui/settings.js';
 import { mountTimer } from './ui/timer.js';
 import { mountTabs } from './ui/tabs.js';
@@ -48,6 +49,7 @@ async function boot() {
     mountSettings(document.getElementById('settings'), store),
   ];
   mountDailyQuote(document.getElementById('rtQuote')); // 하루 탭을 그린 뒤 그 안의 카드를 채움
+  mountRoutineAlert(store); // 앱이 열려 있는 동안 루틴 시작 시각이 되면 팝업으로 알림
 
   mountKeyboard(document.getElementById('pager'));
   mountTabs(document.getElementById('tabbar'), document.getElementById('pager'));
