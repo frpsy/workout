@@ -12,13 +12,13 @@ function setup(url = 'http://localhost/', { reduce = false } = {}) {
   const dom = new JSDOM(
     `<!doctype html><body>
       <main id="pager">
-        <div class="page" data-tab="routine"><div id="r"></div></div>
         <div class="page" data-tab="today"><div id="a"></div></div>
         <div class="page" data-tab="record"><div id="b"><details id="d"></details></div></div>
+        <div class="page" data-tab="routine"><div id="r"></div></div>
         <div class="page" data-tab="quotes"><div id="q"></div></div>
         <div class="page" data-tab="settings"><div id="c"></div></div>
       </main>
-      <nav id="nav"><button data-tab="routine"></button><button data-tab="today"></button><button data-tab="record"></button><button data-tab="quotes"></button><button data-tab="settings"></button></nav>
+      <nav id="nav"><button data-tab="today"></button><button data-tab="record"></button><button data-tab="routine"></button><button data-tab="quotes"></button><button data-tab="settings"></button></nav>
     </body>`,
     { url },
   );
@@ -73,7 +73,7 @@ test('탭: 처음엔 하루 화면, 다른 화면은 inert(탭 키·화면 읽�
 test('탭: 버튼을 누르면 그 화면으로 바로 전환하고(미끄러지지 않음) 주소에 남김, 접힌 항목은 펼침', () => {
   const s = setup();
   s.btn('record').click();
-  assert.deepEqual(s.scrolls.at(-1), { left: 2 * W, behavior: 'auto' });
+  assert.deepEqual(s.scrolls.at(-1), { left: W, behavior: 'auto' });
   assert.equal(s.tabs.current, 'record');
   assert.equal(s.w.location.hash, '#record');
   assert.equal(s.btn('record').getAttribute('aria-current'), 'page');
@@ -83,10 +83,10 @@ test('탭: 버튼을 누르면 그 화면으로 바로 전환하고(미끄러지
   assert.equal(s.page('today').hasAttribute('inert'), true);
   assert.equal(s.el('d').open, true, '기록·설정 탭 안의 접힌 항목은 펼쳐 줌');
   s.btn('today').click();
-  assert.equal(s.left, W);
+  assert.equal(s.left, 0);
   assert.equal(s.w.location.hash, '#today');
   s.btn('routine').click();
-  assert.equal(s.left, 0);
+  assert.equal(s.left, 2 * W);
   assert.equal(s.w.location.hash, '');
 });
 
@@ -96,21 +96,21 @@ test('탭: 주소의 #settings로 열면 설정 화면에서 시작(움직임 �
   assert.deepEqual(s.scrolls[0], { left: 4 * W, behavior: 'auto' });
   s.doc.dispatchEvent(new s.w.CustomEvent('workout:goto-tab', { detail: 'today' }));
   assert.equal(s.tabs.current, 'today');
-  assert.equal(s.left, W);
+  assert.equal(s.left, 0);
 });
 
 test('손으로 넘기기: 미는 동안 가까운 화면을 따라 탭 표시가 바뀌고, 멈추면 주소에 남음', (t) => {
   mock.timers.enable({ apis: ['setTimeout'] });
   t.after(() => mock.timers.reset());
   const s = setup();
-  s.drag(150);
+  s.drag(2 * W + 150);
   assert.equal(s.tabs.current, 'routine', '반이 안 넘었으면 그대로');
-  s.drag(260);
-  assert.equal(s.tabs.current, 'today', '반을 넘기면 탭 표시가 바로 바뀜');
+  s.drag(2 * W + 260);
+  assert.equal(s.tabs.current, 'quotes', '반을 넘기면 탭 표시가 바로 바뀜');
   assert.equal(s.w.location.hash, '', '아직 멈추지 않았으면 주소는 그대로');
-  s.drag(W);
+  s.drag(3 * W);
   mock.timers.tick(120);
-  assert.equal(s.w.location.hash, '#today', '멈추면 주소에 남김');
+  assert.equal(s.w.location.hash, '#quotes', '멈추면 주소에 남김');
   s.drag(4 * W);
   s.pager.dispatchEvent(new s.w.Event('scrollend')); // scrollend가 있는 브라우저는 바로
   assert.equal(s.w.location.hash, '#settings');
@@ -124,7 +124,7 @@ test('뒤로 가기(popstate)는 주소의 탭으로 넘기되 주소를 새로 
   s.w.history.replaceState(null, '', '/');
   s.w.dispatchEvent(new s.w.PopStateEvent('popstate'));
   assert.equal(s.tabs.current, 'routine');
-  assert.equal(s.left, 0);
+  assert.equal(s.left, 2 * W);
   assert.equal(s.w.history.length, before);
 });
 
@@ -172,8 +172,8 @@ test('홈 화면 앱: 화면을 끝까지 쓰고(viewport-fit=cover) 위·아래
 test('탭 위 짧은 막대: 화면을 미는 만큼 옆 탭 버튼 쪽으로 따라 움직임', () => {
   const dom = new JSDOM(
     `<!doctype html><body><main id="pager">
-      <div class="page" data-tab="routine"></div><div class="page" data-tab="today"></div><div class="page" data-tab="record"></div><div class="page" data-tab="quotes"></div><div class="page" data-tab="settings"></div>
-    </main><nav id="nav"><i class="tab-ind"></i><button data-tab="routine"></button><button data-tab="today"></button><button data-tab="record"></button><button data-tab="quotes"></button><button data-tab="settings"></button></nav></body>`,
+      <div class="page" data-tab="today"></div><div class="page" data-tab="record"></div><div class="page" data-tab="routine"></div><div class="page" data-tab="quotes"></div><div class="page" data-tab="settings"></div>
+    </main><nav id="nav"><i class="tab-ind"></i><button data-tab="today"></button><button data-tab="record"></button><button data-tab="routine"></button><button data-tab="quotes"></button><button data-tab="settings"></button></nav></body>`,
     { url: 'http://localhost/' },
   );
   const w = dom.window;
@@ -191,8 +191,8 @@ test('탭 위 짧은 막대: 화면을 미는 만큼 옆 탭 버튼 쪽으로 �
   const ind = doc.querySelector('.tab-ind');
   Object.defineProperty(ind, 'offsetWidth', { value: 28 });
   mountTabs(doc.getElementById('nav'), pager, { win: w, doc });
-  assert.equal(ind.style.transform, 'translate3d(51.0px, 0, 0)', '처음엔 하루 버튼 가운데(65 − 14)');
-  left = W / 4; // 하루 → 운동 사이 1/4
+  assert.equal(ind.style.transform, 'translate3d(311.0px, 0, 0)', '처음엔 하루 버튼 가운데(325 − 14)');
+  left = W / 4; // 운동 → 기록 사이 1/4
   pager.dispatchEvent(new w.Event('scroll'));
   assert.equal(ind.style.transform, 'translate3d(83.5px, 0, 0)', '65 + 130 × 0.25 − 14');
   left = 3 * W;
@@ -213,21 +213,21 @@ test('미는 도중에는 아래 탭 표시만 바꾸고, 화면 쪽 무거운 �
   mock.timers.enable({ apis: ['setTimeout'] });
   t.after(() => mock.timers.reset());
   const s = setup();
-  s.drag(260);
-  assert.equal(s.btn('today').getAttribute('aria-current'), 'page', '탭 표시는 바로');
-  assert.equal(s.page('today').hasAttribute('inert'), true, '화면 쪽은 아직 그대로');
+  s.drag(2 * W + 260);
+  assert.equal(s.btn('quotes').getAttribute('aria-current'), 'page', '탭 표시는 바로');
+  assert.equal(s.page('quotes').hasAttribute('inert'), true, '화면 쪽은 아직 그대로');
   assert.equal(s.doc.documentElement.dataset.tab, 'routine');
-  s.drag(W);
+  s.drag(3 * W);
   mock.timers.tick(120);
-  assert.equal(s.page('today').hasAttribute('inert'), false, '멈추면 바꿈');
+  assert.equal(s.page('quotes').hasAttribute('inert'), false, '멈추면 바꿈');
   assert.equal(s.page('routine').hasAttribute('inert'), true);
-  assert.equal(s.doc.documentElement.dataset.tab, 'today');
+  assert.equal(s.doc.documentElement.dataset.tab, 'quotes');
 });
 
 test('스크롤 연동 애니메이션을 지원하면 막대는 CSS가 움직이고, tabs.js는 버튼 위치(--ind-0~4)만 넣음', () => {
   const dom = new JSDOM(
-    `<!doctype html><body><main id="pager"><div class="page" data-tab="routine"></div><div class="page" data-tab="today"></div><div class="page" data-tab="record"></div><div class="page" data-tab="quotes"></div><div class="page" data-tab="settings"></div></main>
-    <nav id="nav"><i class="tab-ind"></i><button data-tab="routine"></button><button data-tab="today"></button><button data-tab="record"></button><button data-tab="quotes"></button><button data-tab="settings"></button></nav></body>`,
+    `<!doctype html><body><main id="pager"><div class="page" data-tab="today"></div><div class="page" data-tab="record"></div><div class="page" data-tab="routine"></div><div class="page" data-tab="quotes"></div><div class="page" data-tab="settings"></div></main>
+    <nav id="nav"><i class="tab-ind"></i><button data-tab="today"></button><button data-tab="record"></button><button data-tab="routine"></button><button data-tab="quotes"></button><button data-tab="settings"></button></nav></body>`,
     { url: 'http://localhost/' },
   );
   const w = dom.window;
