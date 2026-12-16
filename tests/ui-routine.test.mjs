@@ -348,8 +348,8 @@ test('하루 탭: 밤에는 하루 마무리 카드, 고르면 저장하고 한 
   await tick();
   const card = root.querySelector('#rtWrap');
   assert.equal(card.hidden, false);
-  assert.equal(root.querySelector('#rtQuote').previousElementSibling.id, 'rtNow', '저녁에도 지금 할 일을 먼저 표시');
-  assert.equal(card.previousElementSibling.id, 'rtQuote', '오늘의 문장 바로 아래');
+  assert.equal(root.querySelector('#rtQuote'), null, '하루 탭에는 명언 카드 없음');
+  assert.equal(card.previousElementSibling.id, 'rtNow', '저녁에도 지금 할 일을 먼저 표시');
   assert.deepEqual([...card.querySelectorAll('[data-wrap]')].map((b) => b.textContent), ['운동하고 명상도 했어요', '운동만 했어요', '오늘은 쉬어갈게요']);
   assert.match(card.querySelector('.rt-wrap-left').textContent, /남은 저녁 루틴 \d+개/);
   assert.match(card.querySelector('.rt-wrap-tip').textContent, /명상 5분/);
