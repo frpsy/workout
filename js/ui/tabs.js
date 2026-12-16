@@ -5,12 +5,13 @@
 import { EV } from '../events.js';
 
 // 첫 화면은 하루 루틴(routine). 운동 탭의 이름은 예전 주소(#today)를 지키려고 today 그대로 둠
-export const TABS = ['routine', 'today', 'record', 'quotes', 'settings'];
+export const TABS = ['today', 'record', 'routine', 'quotes', 'settings'];
+const DEFAULT_TAB = 'routine';
 const ALIAS = { '': 'routine', quote: 'quotes', workout: 'today', log: 'record', stats: 'record' }; // 기록·통계를 하나로 합친 뒤의 이름(#log·#stats)도 기록 탭으로
 
 export const tabFromHash = (hash) => {
   const name = String(hash || '').replace(/^#/, '');
-  return TABS.includes(name) ? name : (ALIAS[name] ?? TABS[0]);
+  return TABS.includes(name) ? name : (ALIAS[name] ?? DEFAULT_TAB);
 };
 
 const SETTLE_MS = 120; // 스크롤이 멈춘 뒤 이만큼 지나면 넘김이 끝난 것으로 봄(scrollend가 없는 브라우저용)
@@ -90,7 +91,7 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
     committed = name;
     if (!push) return;
     try {
-      win.history.pushState(null, '', name === TABS[0] ? win.location.pathname + win.location.search : `#${name}`);
+      win.history.pushState(null, '', name === DEFAULT_TAB ? win.location.pathname + win.location.search : `#${name}`);
     } catch {
       /* 주소 기록을 못 남겨도 탭은 바뀜 */
     }
@@ -98,7 +99,7 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
 
   /** 그 탭 화면으로 넘김 (smooth: 부드럽게, 움직임 줄이기 설정이면 바로) */
   function go(name, { push = true, smooth = true } = {}) {
-    if (!TABS.includes(name)) name = TABS[0];
+    if (!TABS.includes(name)) name = DEFAULT_TAB;
     const left = TABS.indexOf(name) * width();
     if (typeof pager.scrollTo === 'function') pager.scrollTo({ left, behavior: smooth && !reduced() ? 'smooth' : 'auto' });
     else pager.scrollLeft = left;
