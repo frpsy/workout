@@ -142,6 +142,7 @@ async function routineFlow(browser, device, origin) {
     if (SHOTS) await page.screenshot({ path: join(OUT, tag + '-' + name + '.png') });
   };
   await capture('routine');
+  await tap('#rtFilter');
   await tap('#rtEarlier');
   await tap('#rtPast [data-check="wake"]');
   await tap('[data-rt-date="2026-10-27"]');

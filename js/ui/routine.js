@@ -56,7 +56,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <div class="rt-schedule">
         <div class="rt-progress">
           <div id="rtProgress"></div>
-          <button type="button" id="rtFilter" aria-controls="rtList" aria-pressed="true">남은 일만</button>
+          <button type="button" id="rtFilter" aria-controls="rtList" aria-pressed="false">남은 일만</button>
         </div>
         <div class="rt-list" id="rtList">
           <button type="button" id="rtEarlier" aria-controls="rtPast" aria-expanded="false" hidden></button>
@@ -125,7 +125,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     cheer = null;
     earlierOpen = false;
     rewrap = false;
-    filter.setAttribute('aria-pressed', String(!selected));
+    filter.setAttribute('aria-pressed', 'false');
     lastKey = '';
     paint();
   }

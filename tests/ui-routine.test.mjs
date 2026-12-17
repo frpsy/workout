@@ -391,7 +391,8 @@ test('남은 일만 보기에서도 전체 진행률을 유지하고 완료한 �
   await tick();
   const filter = root.querySelector('#rtFilter');
   const total = root.querySelectorAll('.rt-item').length;
-  assert.equal(filter.getAttribute('aria-pressed'), 'true');
+  assert.equal(filter.getAttribute('aria-pressed'), 'false');
+  filter.click();
   root.querySelector('.rt-row').click();
   assert.equal(root.querySelectorAll('.rt-item:not([hidden])').length, total - 1);
   assert.equal(root.querySelector('.rt-count b').textContent, '1');
@@ -416,7 +417,7 @@ test('오래 지난 점심은 미확인으로 표시하고 저녁 30분 전부�
 test('남은 일만 볼 때도 카드에서 2분 완료를 바로 취소하면 목록과 진행률이 복원된다', async () => {
   const { root } = mount({}, '06:25');
   await tick();
-  assert.equal(root.querySelector('#rtFilter').getAttribute('aria-pressed'), 'true');
+  root.querySelector('#rtFilter').click();
   root.querySelector('[data-mini="wake"]').click();
   await tick();
   assert.equal(root.querySelector('.rt-item.done').hidden, true);
@@ -439,20 +440,21 @@ test('저녁 카드에는 오늘 일정만 두고 어제 미기록은 시간표�
   assert.ok(root.querySelector('.rt-row[data-check="dinner"] .miss'));
 });
 
-test('저녁 운동은 이동과 2분 완료를 구분하고 첫 진입부터 완료한 항목을 숨긴다', async () => {
+test('저녁 운동은 이동과 2분 완료를 구분하고 첫 진입에 완료한 항목까지 표시한다', async () => {
   const days = { [todayStr()]: { entries: {}, routine: ['wake', 'dinner'] } };
   const { root } = mount({ days }, '20:46');
   await tick();
-  assert.equal(root.querySelector('.rt-row[data-check="wake"]').closest('li').hidden, true);
+  assert.equal(root.querySelector('.rt-row[data-check="wake"]').closest('li').hidden, false);
+  assert.equal(root.querySelector('#rtEarlier').hidden, true);
   assert.equal(root.querySelector('.rt-count b').textContent, '2');
   assert.match(root.querySelector('.rt-options [data-goto="today"]').textContent, /운동 탭 열기/);
   assert.match(root.querySelector('.rt-options [data-mini="bodyweight"]').textContent, /스쿼트 2분 완료/);
   assert.equal(root.querySelector('.rt-mini'), null);
   root.querySelector('#rtFilter').click();
-  assert.equal(root.querySelectorAll('.rt-item[hidden]').length, 0);
+  assert.equal(root.querySelectorAll('.rt-item[hidden]').length, 2);
 });
 
-test('주간 탐색에서 지난날 체크·취소는 그날에만 적용되고 오늘로 돌아오면 남은 일만 표시', () => {
+test('주간 탐색에서 지난날 체크·취소는 그날에만 적용되고 오늘로 돌아오면 전체 표시', () => {
   const t = todayStr();
   const last = addDays(t, -7);
   const { root, store } = mount({ days: { [t]: { routine: ['lunch'] } } }, '21:10');
@@ -471,7 +473,7 @@ test('주간 탐색에서 지난날 체크·취소는 그날에만 적용되고 
   assert.equal(store.state.days[date].routine, undefined);
   root.querySelector('#rtToday').click();
   assert.equal(root.querySelector('#rtWrap').hidden, false);
-  assert.equal(root.querySelector('#rtFilter').getAttribute('aria-pressed'), 'true');
+  assert.equal(root.querySelector('#rtFilter').getAttribute('aria-pressed'), 'false');
   assert.equal(root.querySelector('.rt-count b').textContent, '1');
 });
 
@@ -495,6 +497,7 @@ test('지난 일정은 미완료 수만 표시하고 펼침을 유지하며 전�
   const { root } = mount({}, '18:12');
   const items = routineFor({}, todayStr());
   const count = items.findIndex((v) => v.id === 'dinner');
+  root.querySelector('#rtFilter').click();
   const earlier = root.querySelector('#rtEarlier');
   assert.equal(root.querySelector('#rtPast').hidden, true);
   assert.equal(earlier.querySelector('b').textContent, count + '개');
