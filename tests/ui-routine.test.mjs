@@ -220,7 +220,7 @@ test('하루 탭: 지금 카드에 신호·2분 버전, 2분만 하기로 완료
   await tick();
   assert.equal(root.querySelector('.rt-now .rt-title').textContent, '기상·명상');
   assert.match(root.querySelector('.rt-laws').textContent, /신호물 한 컵 마신 뒤 바로/);
-  assert.match(root.querySelector('.rt-mini').textContent, /눈 감고 호흡 2분만 해도 완료/);
+  assert.match(root.querySelector('.rt-mini').textContent, /눈 감고 호흡 2분만 해도 돼요/);
   assert.equal(root.querySelector('.rt-now .rt-acts .btn').textContent, '완료', '첫 버튼은 그대로 완료');
   root.querySelector('[data-mini="wake"]').click();
   await new Promise((r) => setTimeout(r, 10));
@@ -240,12 +240,12 @@ test('하루 탭: 지금 카드에 신호·2분 버전, 2분만 하기로 완료
   assert.equal(root.querySelector('.rt-cheer'), null);
 });
 
-test('하루 탭: 어제 거른 일에는 ‘두 번 연속 거르지 않기’ 안내, 정체성 한 줄', async () => {
+test('하루 탭: 어제 기록이 없으면 2분 안내에 합쳐 표시하고 정체성 한 줄 유지', async () => {
   const t = todayStr();
   const { root } = mount({ days: { [addDays(t, -1)]: { entries: {}, routine: ['lunch'] } } }, '06:25');
   await tick();
-  assert.match(root.querySelector('.rt-twice').textContent, /두 번 연속 거르지 않게 오늘은 2분만이라도/);
-  assert.ok(root.querySelector('.rt-item:not(.done) .rt-tag.miss'), '목록에도 어제 걸렀다고 표시');
+  assert.match(root.querySelector('.rt-twice').textContent, /어제 기록이 없어요.*오늘은 눈 감고 호흡 2분만/);
+  assert.ok(root.querySelector('.rt-item:not(.done) .rt-tag.miss'), '목록에도 어제 기록이 없다고 표시');
   assert.match(root.querySelector('.rt-identity').textContent, /나는 매일 몸을 챙기는 사람/);
 });
 
@@ -425,4 +425,16 @@ test('남은 일만 볼 때도 카드에서 2분 완료를 바로 취소하면 �
   assert.equal(root.querySelector('.rt-count b').textContent, '0');
   assert.equal(root.querySelector('.rt-row[data-check="wake"]').closest('li').hidden, false);
   assert.equal(root.querySelector('.rt-undo'), null);
+});
+
+test('저녁 카드에는 오늘 일정만 두고 어제 미기록은 시간표에 표시한다', async () => {
+  const days = { [addDays(todayStr(), -1)]: { entries: {}, routine: ['lunch'] } };
+  const { root } = mount({ days }, '18:07');
+  await tick();
+  const card = root.querySelector('#rtNow');
+  assert.equal(card.querySelector('.rt-summary .rt-title').textContent, '저녁');
+  assert.ok(card.querySelector('.rt-summary [data-check="dinner"]'));
+  assert.doesNotMatch(card.textContent, /어제/);
+  assert.match(card.querySelector('.rt-after').textContent, /20:30 맨몸운동.*2시간 23분 뒤/);
+  assert.ok(root.querySelector('.rt-row[data-check="dinner"] .miss'));
 });
