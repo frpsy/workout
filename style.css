@@ -13,45 +13,51 @@
 /* ── 디자인 값 ─────────────────────────────────────────── */
 :root {
   color-scheme: light; /* 라이트 하나만 씀(2026-12-13 사용자 요청: 다크 모드 뺌) */
-  --bg: #F8F8F6;
+  --bg: #FAFBFF;
   --surface: #FFFFFF;
-  --fg: #191A18;
-  --muted: #60615C;
-  --line: #E6E6E2;
-  --accent: #485746;
-  --accent-soft: #E9EDE6;
+  --fg: #1F2940;
+  --muted: #55637A;
+  --line: #E4EAF5;
+  --accent: #1660D9;
+  --accent-soft: #E6F1FF;
   --on-accent: #FFFFFF;
-  --warn: #75552E;
-  --warn-soft: #F6EEE2;
-  --err: #993E35;
-  --run: #38554B;
-  --run-soft: #E3ECE6;
-  --run-tint: #F1F5F1;
-  --str-soft: #E9EDE6;
-  --str-tint: #F2F4F0;
-  --rec: #52574C;
-  --rec-soft: #E8EAE3;
-  --rec-tint: #F4F5F1;
-  --wt: #5A5149;
-  --wt-soft: #EEE9E3;
-  --wt-tint: #F7F5F2;
+  --warn: #894311;
+  --warn-soft: #FFF1DC;
+  --err: #B22F48;
+  --run: #00735F;
+  --run-soft: #D8F7F0;
+  --run-tint: #EAFBF6;
+  --str-soft: #E6F1FF;
+  --str-tint: #F2F7FF;
+  --rec: #6651AE;
+  --rec-soft: #EDE8FF;
+  --rec-tint: #F7F4FF;
+  --wt: #AC422F;
+  --wt-soft: #FFE7DB;
+  --wt-tint: #FFF4EE;
   --ctrl-line: #727785;
-  --accent-fill: #485746;
+  --accent-fill: #1660D9;
   --knob: #FFFFFF;
-  --seg-on: #E1E7DD;
-  --fill: #EEEFEB;
-  --fill-press: #E5E7E1;
-  --nav: #F8F8F6;
-  --hero: #20231F;
+  --seg-on: #D9EAFF;
+  --fill: #EFF3FA;
+  --fill-press: #E1EAF9;
+  --nav: #FAFBFF;
+  --hero: #195AD0;
   --hero-fg: #FFFFFF;
-  --hero-accent: #D4E2CC;
-  --hero-warn: #FFE0BB;
-  --hero-ctrl: #3D453B;
-  --celebrate: linear-gradient(120deg, #263127, #394A38);
-  --wm-flow: currentColor;
+  --hero-accent: #E6F9FF;
+  --hero-warn: #FFE9BC;
+  --hero-ctrl: #0742A8;
+  --celebrate: linear-gradient(120deg, #1562CD, #6553CA);
+  --wm-flow: var(--accent);
+  --peach: #FFE4D4;
+  --cream: #FFF5DD;
+  --coral: #BE472A;
+  --clay: #97391F;
+  --warm-muted: #694C42;
+  --warm-line: #EDCDBB;
   --fs-feature: 30px;
   --fs-row: 17px;
-  --nav-glass: rgba(248,248,246,.94);
+  --nav-glass: rgba(255,255,255,.95);
   /* 상태 층(M3 state layer): 누름 10%, 올려 둠 8% */
   --state-press: 0.1;
   --state-hover: 0.08;
@@ -1795,12 +1801,12 @@ tr.cur td { background: var(--accent-soft); }
   -webkit-tap-highlight-color: transparent;
   transition: color 0.2s ease;
 }
-.tabbar button[aria-current="page"] { color: var(--fg); font-weight: 700; }
-.tabbar button[aria-current="page"] .tab-ico { color: var(--fg); }
+.tabbar button[aria-current="page"] { color: var(--accent); font-weight: 700; }
+.tabbar button[aria-current="page"] .tab-ico { color: var(--accent); }
 .tab-ico { flex: none; stroke-width: 1.8; transition: stroke-width 0.2s ease; }
 .tabbar button[aria-current="page"] .tab-ico { stroke-width: 2.3; }
 .tabbar button:active .tab-ico { transform: scale(0.92); }
-/* 고른 탭 아이콘 뒤의 알약이 탭 스와이프를 따라 움직임 */
+/* 선택 표시선이 탭 스와이프를 따라 움직임 */
 .tab-ind {
   position: absolute;
   top: 0;
@@ -1808,7 +1814,7 @@ tr.cur td { background: var(--accent-soft); }
   width: 22px;
   height: 2px;
   border-radius: var(--r-pill);
-  background: var(--fg);
+  background: var(--accent);
   pointer-events: none;
   will-change: transform;
 }
@@ -2200,24 +2206,24 @@ tr.cur td { background: var(--accent-soft); }
 
 /* 공통 제목과 읽기 흐름 */
 body { font-variant-numeric: tabular-nums; }
-.splash-icon { filter: grayscale(1); }
 .rt-head, .page-title { border-bottom: 0; padding-bottom: 0; }
 .page-title, .workout-title { font-size: var(--fs-3xl); letter-spacing: -.045em; }
 .rt-now {
-  --fg: var(--hero-fg);
-  --muted: #D2D5CF;
-  --k: var(--hero-accent);
-  background: var(--hero); color: var(--fg);
+  --muted: var(--warm-muted);
+  --k: var(--clay);
+  background: linear-gradient(115deg, var(--peach), var(--cream));
+  color: var(--fg);
   padding: 22px; border-radius: 20px; gap: 8px;
   overflow-wrap: anywhere;
 }
 .rt-now .rt-title { font-size: var(--fs-feature); font-weight: 600; letter-spacing: -.04em; }
 .rt-now .rt-note { font-size: var(--fs-base); }
-.rt-label { gap: 10px; }
-.rt-now .rt-acts .btn { min-height: 44px; background: var(--surface); color: var(--hero); padding-inline: 18px; }
-.rt-now .rt-acts .ghost, .rt-now .rt-law-k { background: var(--hero-ctrl); color: var(--hero-fg); }
-.rt-now .rt-acts .btn:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-.rt-now .rt-after { border-top: 1px solid #474B45; padding-top: 14px; margin-top: 8px; }
+.rt-label { gap: 10px; align-items: center; }
+.rt-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--coral); margin-right: -4px; }
+.rt-now .rt-acts .btn { min-height: 44px; background: var(--coral); color: var(--surface); padding-inline: 18px; }
+.rt-now .rt-acts .ghost, .rt-now .rt-law-k { background: var(--surface); color: var(--clay); }
+.rt-now .rt-acts .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rt-now .rt-after { border-top: 1px solid var(--warm-line); padding-top: 14px; margin-top: 8px; }
 .rt-list { border: 0; background: transparent; border-radius: 0; }
 .rt-item.done .rt-row { background: transparent; }
 .rt-item.now:not(.done) .rt-row { background: var(--accent-soft); border-radius: 12px; box-shadow: none; }
@@ -2231,16 +2237,16 @@ body { font-variant-numeric: tabular-nums; }
 
 /* 운동, 기록, 명언, 설정 */
 .row.current { border-color: var(--accent-soft); background: var(--accent-soft); }
-.row.current .check, .wbtn:not(.stop) { background: var(--fg); color: var(--surface); }
-.trend-bars b { background: #788473; }
-.trend-bars span:last-child b { background: var(--fg); }
+.wbtn.stop { background: var(--coral); }
+.trend-bars b { background: #6595E8; }
+.trend-bars span:last-child b { background: var(--accent); }
 .trend-number strong { letter-spacing: -.045em; }
-.qt-deck { background: var(--accent-soft); border: 0; gap: 14px; border-radius: 20px; }
+.qt-deck { background: linear-gradient(120deg, var(--rec-soft), var(--accent-soft)); border: 0; gap: 14px; border-radius: 20px; }
 .qt-deck-text { font-family: 'Noto Serif KR', 'AppleMyungjo', 'Noto Serif CJK KR', serif; font-weight: 500; font-size: var(--fs-2xl); line-height: 1.72; letter-spacing: -.025em; margin: 10px 0; }
 .qt-deck-acts .btn { height: 44px; }
 .qt-filter .chip { border-radius: var(--r-field); }
 .qt-item p { line-height: 1.75; }
-#settings .sgh { color: var(--muted); font-size: var(--fs-md); font-weight: 500; }
+#settings .sgh { color: var(--accent); font-size: var(--fs-md); font-weight: 500; }
 #settings .slist { border: 0; }
 #settings .srow { min-height: 54px; }
 @media (max-width: 374px) {
