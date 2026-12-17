@@ -13,6 +13,26 @@ import { EV, emit, on } from '../events.js';
 /** 돌려주는 값: render(저장 상태가 바뀔 때 다시 그림), autoStart(세트 체크 전후 상태를 받아 첫 세트면 시작) */
 export function mountWorkbar(root, store) {
   const { actions } = store;
+  const options = root.querySelector('.work-extra');
+  const week = root.querySelector('.exercise-week');
+  const page = root.closest('.page');
+  const secondary = [...root.querySelectorAll('#weekLabel, .prog, #recNote, #levelNote')].map(node => {
+    const anchor = document.createComment('workout');
+    node.before(anchor);
+    return { node, anchor };
+  });
+  function syncRest() {
+    page?.classList.toggle('rest-compact', root.classList.contains('session-complete') && !options.open);
+  }
+  options.addEventListener('toggle', syncRest);
+
+  function showResult(complete) {
+    if (root.classList.contains('session-complete') === complete) return;
+    root.classList.toggle('session-complete', complete);
+    if (complete) week.prepend(...secondary.map(item => item.node));
+    else for (const { node, anchor } of secondary) anchor.after(node);
+    syncRest();
+  }
 
   const session = createSession();
   let workTick = 0;
@@ -71,6 +91,7 @@ export function mountWorkbar(root, store) {
     const roundsDone = state.days[state.today]?.rounds?.length || 0;
     const canRepeat = !running && state.selected === state.today && store.isSessionClosed() && roundsDone < MAX_SESSIONS - 1;
     action.hidden = !canRepeat;
+    showResult(canRepeat && store.allDone());
     again.disabled = !state.ready;
     if (canRepeat) {
       brandState.hidden = true; // 아래 '○회차를 마쳤어요' 줄이 같은 말을 하므로 머리말 알약은 숨김
