@@ -2288,3 +2288,65 @@ body { font-variant-numeric: tabular-nums; }
   .row.timed.open .ctrl .watch { flex-basis: 100%; }
   .row .goal .sets::after { content: none; }
 }
+
+/* 운동 결과는 한 번만 표시하고, 다음 회차 설정은 옵션에서 열어 본다. */
+#today .brand-date { color: var(--muted); font-weight: 500; font-size: var(--fs-sm); }
+#today .rows:not(:empty) {
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+#today .rows .row:not(.dragging) {
+  border-color: transparent;
+  background: var(--surface);
+  box-shadow: none;
+}
+#today .row + .row { position: relative; }
+#today .row + .row::before {
+  content: '';
+  position: absolute;
+  inset: -1px 14px auto;
+  border-top: 1px solid var(--line);
+}
+#today .row.done .check { background: transparent; }
+#today .row.done .check .cap { display: none; }
+#today .row.done .check svg {
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  background: var(--run);
+  color: var(--on-accent);
+  border-radius: 50%;
+}
+#today .row.done .name { color: var(--fg); }
+#today .row.done .goal .num { font-size: var(--fs-base); font-weight: 500; }
+#today .stretch { background: transparent; border-color: transparent; color: var(--muted); }
+#today .stretch[aria-pressed="true"] .stretch-mark { color: var(--run); }
+#today.session-complete #homeDone, .rest-compact #timerBar:not(.running):not(.done) { display: none; }
+#today.session-complete .head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--gap-xs);
+  padding: 20px 0;
+}
+#today.session-complete .round-action { display: contents; }
+#today.session-complete .round-summary {
+  grid-area: 1 / 1;
+  color: var(--fg);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+}
+#today.session-complete .headline { grid-area: 2 / 1; }
+#today.session-complete .round-repeat {
+  grid-area: 1 / 2 / 3;
+  height: 44px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@media (max-width: 360px) {
+  #today.session-complete .round-summary { font-size: var(--fs-base); }
+  #today.session-complete .round-repeat { padding-inline: 8px; font-size: var(--fs-xs); }
+}
