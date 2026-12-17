@@ -399,3 +399,30 @@ test('남은 일만 보기에서도 전체 진행률을 유지하고 완료한 �
   assert.equal(root.querySelector('.done.rt-item').hidden, false);
   store.actions.flushAll();
 });
+
+test('오래 지난 점심은 미확인으로 표시하고 저녁 30분 전부터는 저녁을 안내한다', async () => {
+  const early = mount({}, '17:29');
+  await tick();
+  assert.match(early.root.querySelector('.rt-label').textContent, /^미확인/);
+  assert.equal(early.root.querySelector('.rt-title').textContent, '점심');
+  const { root } = mount({}, '17:30');
+  await tick();
+  assert.match(root.querySelector('.rt-label').textContent, /^다음.*30분 뒤/);
+  assert.equal(root.querySelector('.rt-title').textContent, '저녁');
+  assert.ok(root.querySelector('.rt-item.now [data-check="dinner"]'));
+  assert.equal(root.querySelector('.rt-row[data-check="lunch"]').getAttribute('aria-pressed'), 'false');
+});
+
+test('남은 일만 볼 때도 카드에서 2분 완료를 바로 취소하면 목록과 진행률이 복원된다', async () => {
+  const { root } = mount({}, '06:25');
+  await tick();
+  root.querySelector('#rtFilter').click();
+  root.querySelector('[data-mini="wake"]').click();
+  await tick();
+  assert.equal(root.querySelector('.rt-item.done').hidden, true);
+  root.querySelector('.rt-undo').click();
+  await tick();
+  assert.equal(root.querySelector('.rt-count b').textContent, '0');
+  assert.equal(root.querySelector('.rt-row[data-check="wake"]').closest('li').hidden, false);
+  assert.equal(root.querySelector('.rt-undo'), null);
+});

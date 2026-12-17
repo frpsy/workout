@@ -14,6 +14,9 @@ import {
 import { $, esc, haptic } from './dom.js';
 import { icon } from './icon.js';
 
+// 종료 시간이 없는 일정은 90분이 지나면 미확인으로 두고, 30분 이내의 다음 일정을 우선 안내합니다.
+const RECENT_MIN = 90;
+const UPCOMING_MIN = 30;
 const TICK_MS = 30_000; // 지금·다음 할 일을 다시 계산하는 간격
 const CHEER_MS = 60_000; // 완료한 뒤 ‘며칠째 이어 가요’를 보여 주는 시간
 const minutesNow = (d = new Date()) => d.getHours() * 60 + d.getMinutes();
@@ -159,9 +162,10 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     // 만족스럽게: 방금 완료한 항목이 며칠째 이어지는지 카드 맨 위에 잠깐
     const cheerItem = cheer && items.find((v) => v.id === cheer.id);
     const cheerN = cheerItem ? streakOf(cheerItem.id) : 0;
-    const cheerHtml = cheerItem ? `<p class="rt-cheer">${icon('check', 16)}<span>${esc(cheerItem.title)} ${minis.has(cheerItem.id) ? '2분 버전으로 ' : ''}완료${cheerN > 1 ? ` · <b>${cheerN}일째</b> 이어 가요` : ''}</span></p>` : '';
+    const cheerHtml = cheerItem ? `<p class="rt-cheer">${icon('check', 16)}<span>${esc(cheerItem.title)} ${minis.has(cheerItem.id) ? '2분 버전으로 ' : ''}완료${cheerN > 1 ? ` · <b>${cheerN}일째</b> 이어 가요` : ''}</span><button type="button" class="rt-undo" data-undo="${esc(cheerItem.id)}" aria-label="${esc(cheerItem.title)} 완료 취소">되돌리기</button></p>` : '';
 
     // 지금 카드: 지금 할 일(아직 안 했으면) → 다음 할 일. 다 했으면 축하 띠
+    let focus = null;
     if (items.length && doneCount === items.length) {
       nowEl.className = 'rt-now all';
       nowEl.innerHTML = `${cheerHtml}<p class="rt-all">${icon('check', 20)}오늘 루틴을 모두 마쳤어요</p>`;
@@ -169,11 +173,13 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       // 이미 한 일은 건너뜀: 지금 할 일 → 아직 안 한 다음 할 일 → 시간이 지났지만 안 한 일
       const undone = items.filter((v) => !isDone(v));
       const ahead = undone.find((v) => toMin(v.t) > mins);
-      let focus = null;
+      const stale = cur && mins - toMin(cur.t) >= RECENT_MIN;
+      const soon = ahead && toMin(ahead.t) - mins <= UPCOMING_MIN;
       let label = '';
       let when = '';
-      if (cur && !isDone(cur)) [focus, label] = [cur, '지금'];
-      else if (ahead) [focus, label, when] = [ahead, '다음', ` · ${inLabel(toMin(ahead.t) - mins)}`];
+      if (cur && !isDone(cur) && !(stale && soon)) {
+        [focus, label] = [cur, stale ? '미확인' : '지금'];
+      } else if (ahead) [focus, label, when] = [ahead, '다음', ` · ${inLabel(toMin(ahead.t) - mins)}`];
       else if (undone.length) [focus, label] = [undone.at(-1), '아직 안 한 일'];
       const after = focus === cur && ahead ? `<p class="rt-after">다음 <b>${esc(ahead.t)}</b> ${esc(ahead.title)} · ${inLabel(toMin(ahead.t) - mins)}</p>` : '';
       nowEl.className = `rt-now k-${focus ? focus.kind : 'rest'}`;
@@ -206,8 +212,8 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     const streaks = [];
     listEl.innerHTML = items.map((v) => {
       const done = isDone(v);
-      const past = !done && v !== cur && toMin(v.t) < mins; // 지나간 채 안 한 항목은 흐리게
-      const cls = ['rt-item', `k-${v.kind}`, done ? 'done' : '', v === cur ? 'now' : '', past ? 'past' : ''].filter(Boolean).join(' ');
+      const past = !done && v !== focus && toMin(v.t) < mins;
+      const cls = ['rt-item', `k-${v.kind}`, done ? 'done' : '', v === focus ? 'now' : '', past ? 'past' : ''].filter(Boolean).join(' ');
       // 한 일에는 며칠째인지·2분 버전 표시, 어제 거른 일에는 짧은 안내
       const n = done ? streakOf(v.id) : 0;
       if (n > 1) streaks.push(`<li><span>${esc(v.title)}</span><b>${n}일째</b></li>`);
@@ -244,6 +250,15 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       lastKey = '';
       paint();
       $('#rtWrap [aria-pressed="true"]', root)?.focus();
+      return;
+    }
+    const undo = ev.target.closest('[data-undo]');
+    if (undo) {
+      const id = undo.dataset.undo;
+      if (id !== cheer?.id || !normalizeRoutineChecks(store.state.days[store.state.today]?.routine).includes(id)) return;
+      cheer = null;
+      haptic();
+      actions.toggleRoutine(id);
       return;
     }
     const go = ev.target.closest('[data-goto]');

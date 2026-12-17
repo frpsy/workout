@@ -2264,3 +2264,11 @@ body { font-variant-numeric: tabular-nums; }
   .page[aria-hidden="false"] > .wrap { animation: page-in .16s ease-out; }
 }
 @keyframes page-in { from { opacity: .78; } to { opacity: 1; } }
+
+/* 남은 일 필터가 켜져 있어도 방금 한 체크를 취소할 수 있게 합니다. */
+.rt-undo {
+  flex: none; margin-left: auto; min-height: 44px; padding: 0 6px;
+  color: inherit; background: transparent; border: 0; font: inherit;
+  text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+.rt-undo:focus-visible { outline: 2px solid currentColor; }
