@@ -451,3 +451,93 @@ test('저녁 운동은 이동과 2분 완료를 구분하고 첫 진입부터 �
   root.querySelector('#rtFilter').click();
   assert.equal(root.querySelectorAll('.rt-item[hidden]').length, 0);
 });
+
+test('주간 탐색에서 지난날 체크·취소는 그날에만 적용되고 오늘로 돌아오면 남은 일만 표시', () => {
+  const t = todayStr();
+  const last = addDays(t, -7);
+  const { root, store } = mount({ days: { [t]: { routine: ['lunch'] } } }, '21:10');
+  root.querySelector('[data-week="-1"]').click();
+  assert.equal(root.querySelector('#rtWeek [aria-pressed=true]').dataset.rtDate, last);
+  assert.equal(root.querySelector('#rtWrap').hidden, true);
+  assert.equal(root.querySelector('#rtFilter').getAttribute('aria-pressed'), 'false');
+  const date = addDays(mondayOf(last), 1);
+  root.querySelector(`[data-rt-date="${date}"]`).click();
+  root.querySelector('.rt-row[data-check="wake"]').click();
+  assert.deepEqual(store.state.days[date].routine, ['wake']);
+  assert.deepEqual(store.state.days[t].routine, ['lunch']);
+  assert.equal(store.state.selected, t);
+  assert.equal(root.querySelector('#rtWeek [aria-pressed=true] .rt-ring').style.getPropertyValue('--p'), '8');
+  root.querySelector('[data-undo="wake"]').click();
+  assert.equal(store.state.days[date].routine, undefined);
+  root.querySelector('#rtToday').click();
+  assert.equal(root.querySelector('#rtWrap').hidden, false);
+  assert.equal(root.querySelector('#rtFilter').getAttribute('aria-pressed'), 'true');
+  assert.equal(root.querySelector('.rt-count b').textContent, '1');
+});
+
+test('다음 주 시간표는 읽기 전용이며 편집기는 고른 날짜의 요일로 시작', () => {
+  const { root, store } = mount({}, '21:10');
+  root.querySelector('[data-week="1"]').click();
+  const sun = addDays(mondayOf(todayStr()), 13);
+  root.querySelector(`[data-rt-date="${sun}"]`).click();
+  assert.match(root.querySelector('#rtNow').textContent, /미리보기/);
+  assert.equal(root.querySelectorAll('.rt-row:disabled').length, DEFAULT_ROUTINE.sun.length);
+  assert.equal(root.querySelectorAll('[data-check], [data-mini], [data-wrap]').length, 0);
+  root.querySelector('.rt-row').click();
+  assert.equal(store.state.days[sun], undefined);
+  root.querySelector('#rtEdit').click();
+  assert.equal(root.querySelector('#rtSets :checked').value, 'sun');
+  root.querySelector('#rtCancel').click();
+  assert.equal(root.querySelector('#rtWeek [aria-pressed=true]').dataset.rtDate, sun);
+});
+
+test('지난 일정은 미완료 수만 표시하고 펼침을 유지하며 전체 보기로 바꾸면 시간순으로 합침', () => {
+  const { root } = mount({}, '18:12');
+  const items = routineFor({}, todayStr());
+  const count = items.findIndex((v) => v.id === 'dinner');
+  const earlier = root.querySelector('#rtEarlier');
+  assert.equal(root.querySelector('#rtPast').hidden, true);
+  assert.equal(earlier.querySelector('b').textContent, count + '개');
+  assert.equal(root.querySelector('#rtAgenda .rt-row').dataset.check, 'dinner');
+  earlier.click();
+  root.querySelector('#rtPast .rt-row').click();
+  assert.equal(root.querySelector('#rtPast').hidden, false);
+  assert.equal(earlier.querySelector('b').textContent, (count - 1) + '개');
+  root.querySelector('#rtFilter').click();
+  assert.equal(earlier.hidden, true);
+  assert.deepEqual([...root.querySelectorAll('#rtAgenda .rt-row')].map((v) => v.dataset.check), items.map((v) => v.id));
+});
+
+test('편집 중 복제한 항목은 별개이며 삭제를 다른 요일에서 취소해도 원래 자리에 복구', () => {
+  const { root, store } = mount();
+  const set = setFor(todayStr());
+  root.querySelector('#rtEdit').click();
+  root.querySelector('[data-copy="0"]').click();
+  const copy = root.querySelector('.rt-ed:nth-child(2) [data-f="title"]');
+  assert.equal(document.activeElement, copy);
+  copy.value = '<독서>';
+  copy.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(root.querySelector('.rt-ed:nth-child(2) summary b').textContent, '<독서>');
+  root.querySelector('[data-del="1"]').click();
+  root.querySelector('#rtSets input:not(:checked)').click();
+  root.querySelector('#rtRestore').click();
+  assert.equal(root.querySelector('#rtSets input:checked').value, set);
+  root.querySelector('#rtSave').click();
+  const [first, second] = store.state.config.routine[set];
+  assert.notEqual(first.id, second.id);
+  assert.equal(second.title, '<독서>');
+  assert.equal(second.mini, first.mini);
+  assert.equal(first.title, '기상·명상');
+});
+
+test('비어 있는 필드로 저장하면 해당 시간표를 열고 잘못된 입력에 초점을 맞춤', () => {
+  const { root, store } = mount();
+  root.querySelector('#rtEdit').click();
+  root.querySelector('#rtAdd').click();
+  root.querySelector('#rtSets input:not(:checked)').click();
+  root.querySelector('#rtSave').click();
+  assert.equal(root.querySelector('#rtSets :checked').value, setFor(todayStr()));
+  assert.equal(document.activeElement, root.querySelector('.rt-ed:last-child details[open] [aria-invalid]'));
+  root.querySelector('#rtCancel').click();
+  assert.equal(store.state.config.routine, undefined);
+});

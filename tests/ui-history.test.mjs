@@ -291,3 +291,18 @@ test('기록 첫 화면은 운동일과 추세만 표시하고 날짜 선택 시
   assert.ok(root.querySelector('#dayDetails').open);
   assert.equal(root.querySelector('#historyMore').open, false);
 });
+
+test('달력에 루틴과 운동을 구별하고 그날 완료한 항목과 2분 버전, 사라진 항목 수를 표시', () => {
+  const t = todayStr();
+  const { root, store } = setup(history, { days: { [t]: { routine: ['lunch', 'wake', 'deleted'], routineMini: ['wake'] } } });
+  const cell = root.querySelector('.cell.today.logged-routine');
+  assert.match(cell.getAttribute('aria-label'), /루틴 3개 완료/);
+  assert.equal(cell.classList.contains('trained'), false);
+  cell.click();
+  const details = root.querySelector('.day-routines');
+  details.open = true;
+  assert.deepEqual([...details.querySelectorAll('li')].map((li) => li.textContent), ['기상·명상2분 버전', '점심', '현재 시간표에 없는 항목 1개']);
+  store.actions.toggleRoutine('workout');
+  assert.ok(root.querySelector('.day-routines').open);
+  assert.ok(root.querySelector('.cell.today.logged-routine.trained'));
+});

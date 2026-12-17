@@ -13,7 +13,7 @@ import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
 import { bodySeries, bodySpark, bodySummary, fmtDelta, normalizeBodyKg } from '../body.js';
 import { habitWeekStreak, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
-import { normalizeRoutineChecks, normalizeRoutineMini, WRAP_CHOICES } from '../routine.js';
+import { normalizeRoutineChecks, normalizeRoutineMini, routineFor, WRAP_CHOICES } from '../routine.js';
 
 /** 하루 마무리(밤 카드)에서 고른 말 */
 const wrapLabel = (id) => WRAP_CHOICES.find((c) => c.id === id)?.label || '';
@@ -245,9 +245,10 @@ export function mountHistory(root, store) {
           continue;
         }
         const trained = workoutOn(state, d);
-        const cls = ['cell', trained && 'trained', d === today && 'today', d === selected && 'sel'].filter(Boolean).join(' ');
+        const count = state.days[d]?.routine?.length || 0;
+        const cls = ['cell', count && 'logged-routine', trained && 'trained', d === today && 'today', d === selected && 'sel'].filter(Boolean).join(' ');
         const status = d > today ? '' : trained ? ', 운동함' : ', 운동 기록 없음';
-        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}${status}"><span class="dn">${parse(d).getDate()}</span></button>`;
+        h += `<button type="button" class="${cls}" data-date="${d}"${d > today ? ' disabled' : ''}${d === selected ? ' aria-current="date"' : ''} aria-label="${labelMD(d)}${status}${count ? `, 루틴 ${count}개 완료` : ''}"><span class="dn">${parse(d).getDate()}</span></button>`;
       }
       h += '</div>';
     }
@@ -265,9 +266,11 @@ export function mountHistory(root, store) {
   function renderStats(state, ctx) {
     const { days, today, config } = state;
     const { exs, rest } = ctx;
-    $('#calSub', root).textContent = '날짜를 누르면 그날 기록이 아래에 보여요. 파란 점은 운동한 날이에요. 세트, 운동 시간, 운동 루틴 체크, 회복 완료 또는 하루 마무리에서 운동했다고 표시한 날을 하루 한 번만 세요.';
+    $('#calSub', root).textContent = '날짜를 누르면 그날 기록이 아래에 보여요. 초록 점은 루틴을 체크한 날, 파란 점은 운동한 날이에요. 세트, 운동 시간, 운동 루틴 체크, 회복 완료 또는 하루 마무리에서 운동했다고 표시한 날을 하루 한 번만 세요.';
     const date = picked || today;
-    $('#dayStatus', root).innerHTML = `<span>${date === today ? '오늘' : labelMD(date)}</span><span>${workoutOn(state, date) ? '운동했어요' : '운동 기록 없음'}</span>`;
+    const count = days[date]?.routine?.length;
+    const status = [count && `루틴 ${count}개`, workoutOn(state, date) && '운동했어요'].filter(Boolean).join(' · ');
+    $('#dayStatus', root).innerHTML = `<span>${date === today ? '오늘' : labelMD(date)}</span><span>${status || '운동 기록 없음'}</span>`;
     const { weeks, current, delta } = workoutTrend(state);
     const comparison = delta === null ? '14일째부터 비교해요' : delta === 0 ? '직전 7일과 같아요'
       : `직전 7일보다 ${Math.abs(delta)}일 ${delta > 0 ? '늘었어요' : '줄었어요'}`;
@@ -445,10 +448,20 @@ export function mountHistory(root, store) {
         return `<details class="round-details"><summary>${index + 1}회차 ${index < rounds.length - 1 || day?.sessionClosed ? '종료' : '진행 중'} · ${checked ? '운동 기록' : '체크 없음'}</summary>${checked ? `<ul class="dayex">${checked}</ul>` : '<p class="sub">체크한 운동이 없어요.</p>'}</details>`;
       }).join('') + '</div>' : '';
     const checks = normalizeRoutineChecks(day?.routine);
-    const mini = normalizeRoutineMini(day?.routineMini, checks).length;
+    const minis = normalizeRoutineMini(day?.routineMini, checks);
+    // 예전 기록에는 항목 id만 있어 지금 시간표에 없는 항목은 개수로 남깁니다.
+    const completed = routineFor(state.config, date).filter((v) => checks.includes(v.id));
+    const removed = checks.length - completed.length;
+    const keepOpen = $('.day-routines[open]', root)?.dataset.day === date;
+    const routines = checks.length ? `<details class="record-fold day-routines" data-day="${date}"${keepOpen ? ' open' : ''}>
+      <summary>완료한 루틴</summary>
+      <ul>${completed.map((v) => `<li>${icon('check', 16)}<span>${esc(v.title)}</span>${minis.includes(v.id) ? '<b>2분 버전</b>' : ''}</li>`).join('')}
+      ${removed ? `<li>${icon('check', 16)}현재 시간표에 없는 항목 ${removed}개</li>` : ''}</ul>
+      <p>항목 이름은 현재 시간표 기준이에요.</p>
+    </details>` : '';
     const kg = normalizeBodyKg(day?.bodyKg);
     const facts = [
-      checks.length && `루틴 ${checks.length}개 완료${mini ? ` (2분 버전 ${mini}개)` : ''}`,
+      checks.length && `루틴 ${checks.length}개 완료${minis.length ? ` (2분 버전 ${minis.length}개)` : ''}`,
       kg !== null && `몸무게 ${kg.toFixed(1)}kg`,
     ].filter(Boolean);
     const note = (day && day.note) || {};
@@ -461,6 +474,7 @@ export function mountHistory(root, store) {
       `<span class="log-total${total || live ? '' : ' none'}">${timeText}</span></div>` +
       (times ? `<p class="log-time">${times}</p>` : '') +
       (facts.length ? `<p class="day-facts">${facts.map((v) => `<span>${v}</span>`).join('')}</p>` : '') +
+      routines +
       (has ? rowsHtml(list) : `<p class="sub">${total || sessions.length ? '체크한 종목이 없어요.' : rest ? (day?.recover ? '회복하는 날이에요.' : '쉬는 날이에요.') : facts.length || day?.wrap || stretchText || note.feel || note.thanks ? '근력 운동 기록이 없어요.' : '기록이 없어요.'}</p>`) +
       roundHtml +
       (stretchText ? `<p class="note-line"><b>스트레칭</b> ${stretchText}</p>` : '') +
