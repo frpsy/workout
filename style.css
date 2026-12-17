@@ -2390,10 +2390,10 @@ body { font-variant-numeric: tabular-nums; }
 #today .weekly-card .hweek li { gap: 8px; padding-block: 4px; border-radius: var(--r-field); }
 #today .weekly-card .hweek li.today { background: var(--accent-soft); color: var(--accent); }
 #today .weekly-card .hw-dot { width: 14px; height: 14px; }
-#today .row.done:not(.open) .undo { display: none; }
+#today.session-complete .row.done:not(.open) .undo { display: none; }
 #today .rows .row.current:not(.dragging) { background: var(--str-tint); }
 #today .work-extra summary { font-weight: 500; }
 #today .weekly-card .hw-dot:not(.plan):not(.on) { background: var(--line); }
-#today .row.done .more svg { display: none; }
-#today .row.done .more::before { content: '수정'; font-size: var(--fs-sm); color: var(--accent); }
-#today .row.done.open .more::before { content: '닫기'; }
+#today.session-complete .row.done .more svg { display: none; }
+#today.session-complete .row.done .more::before { content: '수정'; font-size: var(--fs-sm); color: var(--accent); }
+#today.session-complete .row.done.open .more::before { content: '닫기'; }
