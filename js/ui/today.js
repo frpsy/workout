@@ -52,8 +52,10 @@ export function mountToday(root, store) {
         <div class="hdate">
           <p class="eyebrow" id="weekLabel"></p>
           <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+          <span class="result-label" id="resultTimeLabel" hidden>오늘 운동 시간</span>
           <span class="wtime" id="wTime" aria-live="off"></span>
         </div>
+        <div class="result-metric" id="resultMetric" hidden><span class="result-label">완료 종목</span><strong id="resultCount"></strong></div>
         <div class="work">
           <button type="button" class="wsec" id="wPause" hidden>일시정지</button>
           <button type="button" class="wbtn" id="wBtn">${icon('play', 18)}운동 시작</button>
@@ -87,7 +89,6 @@ export function mountToday(root, store) {
       </section>
     </section>
     <section aria-label="운동 체크" class="rows" id="rows"></section>
-    <button type="button" class="stretch" id="stretchPost" data-kind="post" aria-pressed="false">${STRETCH_ICON}<span>운동 후 스트레칭</span></button>
     <p class="sub" id="levelNote" role="status" hidden></p>
     <p class="home-done" id="homeDone" hidden>${icon('check', 22)}<span id="homeDoneText"></span></p>
     <details class="work-extra">
@@ -95,7 +96,10 @@ export function mountToday(root, store) {
       <section class="exercise-week" aria-label="이번 주 운동">
       <p class="todo-nudge" id="todoNudge" hidden></p>
       <p class="todo-mini" id="todoMini" hidden><span id="miniText"></span><button type="button" class="link" id="miniBtn"></button></p>
-      <ol class="hweek" id="hweek" aria-label="이번 주"></ol>
+      <section class="weekly-card" id="weeklyCard" aria-label="이번 주 운동 기록">
+        <div class="weekly-heading"><strong>이번 주 운동</strong><span id="weeklyCount"></span></div>
+        <ol class="hweek" id="hweek" aria-label="이번 주"></ol>
+      </section>
       <div class="home-review" id="homeReview" hidden><p id="reviewText"></p><button type="button" class="link" id="reviewOk">확인</button></div>
       <div class="back login-note" id="loginNote" hidden>
         <span>이 기기에만 저장돼 있어요. 로그인하면 안전해요</span>
@@ -151,16 +155,6 @@ export function mountToday(root, store) {
     const on = !days[selected]?.recover?.[b.dataset.rec];
     if (actions.setRecover(selected, b.dataset.rec, on) && on) haptic();
   });
-
-  // 스트레칭 버튼: 눌러 했다고 표시하고, 다시 누르면 취소(그날 기록에 남음)
-  for (const b of root.querySelectorAll('.stretch[data-kind]')) {
-    b.addEventListener('click', () => {
-      if (!store.state.ready) return;
-      const { selected } = store.state;
-      const on = !(store.state.days[selected]?.stretch || {})[b.dataset.kind];
-      if (actions.setStretch(selected, b.dataset.kind, on) && on) haptic();
-    });
-  }
 
   $('#reviewOk', root).addEventListener('click', () => {
     writeJson(REVIEW_KEY, { seen: mondayOf(store.state.today) });
@@ -234,6 +228,7 @@ export function mountToday(root, store) {
     const { config, today, selected, days } = state;
     const h = weekHabit(days, today, config, exs);
     const dot = (kind, did, plan) => `<i class="hw-dot ${kind}${did ? ' on' : plan ? ' plan' : ''}"></i>`;
+    $('#weeklyCount', root).textContent = `${h.days.filter(d => d.strength || d.recover).length}일 운동`;
     $('#hweek', root).innerHTML = h.days.map((d) => {
       const lbl = DOW[parse(d.date).getDay()];
       const say = [d.strength && '근력', d.recover && '회복'].filter(Boolean).join('·') || (d.future ? '' : '쉼');
@@ -454,13 +449,6 @@ export function mountToday(root, store) {
       const canRaise = selected === state.today && r.ex.kg > 0 && r.ex.max > 0 && v.done && v.count >= r.ex.max;
       paintRow(r, v, { current: picked ? r === pr : !v.done && !currentSeen, ready: state.ready, countValue: watch && watch.id === r.ex.id ? elapsed() : null, canRaise, canSwap: selected === state.today, planSets: state.days[selected]?.mini ? 1 : r.ex.sets });
       if (!v.done) currentSeen = true;
-    }
-
-    const stretch = state.days[selected]?.stretch || {};
-    for (const b of root.querySelectorAll('.stretch[data-kind]')) {
-      const on = !!stretch[b.dataset.kind];
-      b.setAttribute('aria-pressed', String(on));
-      b.disabled = !state.ready;
     }
 
     const plan = planOn(config, selected);

@@ -553,19 +553,12 @@ test('오늘: 종목 줄을 길게 눌러 끌면 순서가 바뀌고(운동 중�
   store.actions.flushAll();
 });
 
-test('운동 후 스트레칭만 표시하고 이전 운동 전 기록과 진행률은 보존', () => {
-  const { store, root } = setup(today, { days: { [todayStr()]: { entries: {}, stretch: { pre: true } } } });
-  assert.equal(root.querySelector('#stretchPre'), null);
-  const post = root.querySelector('#stretchPost');
-  assert.equal(root.querySelector('#rows').nextElementSibling, post);
-  assert.equal(post.getAttribute('aria-pressed'), 'false');
-  post.click();
-  assert.equal(post.getAttribute('aria-pressed'), 'true');
+test('운동 전후 스트레칭 버튼은 없고 기존 기록과 진행률은 보존', () => {
+  const { store, root } = setup(today, { days: { [todayStr()]: { entries: {}, stretch: { pre: true, post: true } } } });
+  assert.equal(root.querySelector('#stretchPre, #stretchPost'), null);
   assert.deepEqual(store.state.days[todayStr()].stretch, { pre: true, post: true });
   assert.equal(root.querySelector('#progText').textContent, '0/3 종목');
   assert.equal(store.allDone(), false);
-  post.click();
-  assert.deepEqual(store.state.days[todayStr()].stretch, { pre: true });
   store.actions.flushAll();
 });
 
@@ -592,6 +585,12 @@ test('운동 탭은 중간 화면 없이 바로 세트 체크부터 완료와 �
   assert.match(root.querySelector('#progText').textContent, /완료/);
   assert.equal(root.querySelector('#roundAction').hidden, false);
   assert.equal(root.querySelector('#homeDone').hidden, false);
+  assert.equal(root.querySelector('#resultMetric').hidden, false);
+  assert.equal(root.querySelector('#resultCount').textContent, '3/3');
+  assert.equal(root.querySelector('#weeklyCard').closest('details'), null);
+  root.querySelector('#wAgain').click();
+  assert.equal(root.querySelector('#resultMetric').hidden, true);
+  assert.equal(root.querySelector('#weeklyCard').closest('details'), root.querySelector('.work-extra'));
   store.actions.flushAll();
 });
 

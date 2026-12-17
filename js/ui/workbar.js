@@ -16,6 +16,9 @@ export function mountWorkbar(root, store) {
   const options = root.querySelector('.work-extra');
   const week = root.querySelector('.exercise-week');
   const page = root.closest('.page');
+  const weeklyCard = $('#weeklyCard', root);
+  const weeklyAnchor = document.createComment('weekly workout');
+  weeklyCard.before(weeklyAnchor);
   const secondary = [...root.querySelectorAll('#weekLabel, .prog, #recNote, #levelNote')].map(node => {
     const anchor = document.createComment('workout');
     node.before(anchor);
@@ -29,8 +32,15 @@ export function mountWorkbar(root, store) {
   function showResult(complete) {
     if (root.classList.contains('session-complete') === complete) return;
     root.classList.toggle('session-complete', complete);
-    if (complete) week.prepend(...secondary.map(item => item.node));
-    else for (const { node, anchor } of secondary) anchor.after(node);
+    if (complete) {
+      week.prepend(...secondary.map(item => item.node));
+      options.before(weeklyCard);
+    } else {
+      for (const { node, anchor } of secondary) anchor.after(node);
+      weeklyAnchor.after(weeklyCard);
+    }
+    $('#resultMetric', root).hidden = !complete;
+    $('#resultTimeLabel', root).hidden = !complete;
     syncRest();
   }
 
@@ -91,7 +101,13 @@ export function mountWorkbar(root, store) {
     const roundsDone = state.days[state.today]?.rounds?.length || 0;
     const canRepeat = !running && state.selected === state.today && store.isSessionClosed() && roundsDone < MAX_SESSIONS - 1;
     action.hidden = !canRepeat;
-    showResult(canRepeat && store.allDone());
+    const complete = canRepeat && store.allDone();
+    showResult(complete);
+    if (complete) {
+      const count = store.activeExercises().length;
+      $('#resultCount', root).textContent = `${count}/${count}`;
+      wTime.textContent = fmtKo(total);
+    }
     again.disabled = !state.ready;
     if (canRepeat) {
       brandState.hidden = true; // 아래 '○회차를 마쳤어요' 줄이 같은 말을 하므로 머리말 알약은 숨김
