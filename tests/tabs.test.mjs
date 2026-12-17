@@ -162,8 +162,8 @@ test('홈 화면 앱: 화면을 끝까지 쓰고(viewport-fit=cover) 위·아래
   assert.equal(value('.tabbar', 'height'), 'calc(80px + env(safe-area-inset-bottom, 0px))');
   assert.equal(value('.tabbar', 'padding-bottom', { raw: true }), undefined);
   assert.match(value('.tabbar', 'padding', { raw: true }), /var\(--tabbar-pad\)/, '버튼은 홈 표시줄 위에 놓임');
-  assert.equal(value('.tab-ind', 'width'), '64px', 'M3 active indicator 64×32');
-  assert.equal(value('.tab-ind', 'height'), '32px');
+  assert.equal(value('.tab-ind', 'width'), '22px', '선택한 탭 위의 얇은 표시선');
+  assert.equal(value('.tab-ind', 'height'), '2px');
   assert.equal(value('.wrap', 'padding-bottom', { raw: true }), 'calc(var(--tabbar-h) + 8px)');
   assert.equal(value('.page[data-tab="today"]', 'padding-bottom', { raw: true }), 'calc(var(--tabbar-h) + 8px)');
   assert.equal(value('.savebar.dirty', 'bottom', { raw: true }), 'calc(var(--tabbar-h) + 8px)');
