@@ -41,6 +41,10 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <button type="button" id="rtFilter" aria-controls="rtList" aria-pressed="false">남은 일만</button>
     </div>
     <ol class="rt-list" id="rtList" aria-label="오늘 시간표"></ol>
+    <details class="rt-streaks" hidden>
+      <summary>연속 기록</summary>
+      <ul></ul>
+    </details>
     <section class="rt-week" aria-labelledby="rtWeekH">
       <h2 class="rt-week-h" id="rtWeekH">이번 주 루틴</h2>
       <ol class="rt-days" id="rtWeek"></ol>
@@ -199,24 +203,28 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       <span class="rt-count"><b>${doneCount}</b> / ${items.length} 완료</span>
       <span class="rt-bar" role="progressbar" aria-label="오늘 루틴 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>`;
 
+    const streaks = [];
     listEl.innerHTML = items.map((v) => {
       const done = isDone(v);
       const past = !done && v !== cur && toMin(v.t) < mins; // 지나간 채 안 한 항목은 흐리게
       const cls = ['rt-item', `k-${v.kind}`, done ? 'done' : '', v === cur ? 'now' : '', past ? 'past' : ''].filter(Boolean).join(' ');
       // 한 일에는 며칠째인지·2분 버전 표시, 어제 거른 일에는 짧은 안내
       const n = done ? streakOf(v.id) : 0;
-      const tags = [done && minis.has(v.id) ? '2분 버전' : '', n > 1 ? `${n}일째` : ''].filter(Boolean).join(' · ');
+      if (n > 1) streaks.push(`<li><span>${esc(v.title)}</span><b>${n}일째</b></li>`);
+      const tags = done && minis.has(v.id) ? '2분 버전' : '';
       const miss = !done && missedYesterday(state.config, state.days, v.id, date);
       return `<li class="${cls}">
         <button type="button" class="rt-row" data-check="${esc(v.id)}" aria-pressed="${done}">
           <span class="rt-time">${esc(v.t)}</span>
-          <span class="rt-dot" aria-hidden="true"></span>
           <span class="rt-body"><b>${esc(v.title)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ''}${tags ? `<small class="rt-tag">${tags}</small>` : ''}${miss ? '<small class="rt-tag miss">어제 걸렀어요</small>' : ''}</span>
           <span class="rt-mark" aria-hidden="true">${done ? icon('check', 18) : ''}</span>
           <span class="sr">${ROUTINE_KINDS[v.kind]}${done ? ', 완료' : ''}</span>
         </button>
       </li>`;
     }).join('');
+    const details = $('.rt-streaks', root);
+    details.hidden = !streaks.length;
+    $('ul', details).innerHTML = streaks.join('');
     filterList();
   }
 

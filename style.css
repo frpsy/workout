@@ -13,45 +13,45 @@
 /* ── 디자인 값 ─────────────────────────────────────────── */
 :root {
   color-scheme: light; /* 라이트 하나만 씀(2026-12-13 사용자 요청: 다크 모드 뺌) */
-  /* 색: 구글 머티리얼 3(라이트). 기준색 #1A73E8로 Material Color Utilities(0.3.0, Vibrant)가 만든 색 역할을 씀.
-     근력 = primary(파랑), 루틴의 운동 = 초록, 회복 = 보라, 몸무게 = 분홍은 기준색에 맞춰 harmonize한 사용자 색(M3 custom color).
-     진한 색은 톤 40, 옅은 바탕(-soft)은 톤 90 컨테이너, 카드 틴트(-tint)는 톤 96. 모든 글자 대비 4.5:1 이상(tests/style.test.mjs) */
-  --bg: #F9F9FF; /* surface */
-  --surface: #FFFFFF; /* surface-container-lowest: 카드 */
-  --fg: #181C25; /* on-surface */
-  --muted: #424753; /* on-surface-variant */
-  --line: #DEE2F2; /* 옅은 구분선(neutral-variant 90) */
-  --accent: #005BC0; /* primary: 근력·버튼·선택. 흰 바탕 6.5:1 */
-  --accent-soft: #D8E2FF; /* primary-container */
+  --bg: #F8F8F6;
+  --surface: #FFFFFF;
+  --fg: #191A18;
+  --muted: #60615C;
+  --line: #E6E6E2;
+  --accent: #485746;
+  --accent-soft: #E9EDE6;
   --on-accent: #FFFFFF;
-  --warn: #89510B;
-  --warn-soft: #FFEADA;
-  --err: #BA1A1A; /* error */
-  /* 운동 종류 */
-  --run: #006C51; /* 루틴의 운동(움직임) 색: 초록, 흰 바탕 6.3:1 */
-  --run-soft: #B7EED7;
-  --run-tint: #DFFAEC;
-  --str-soft: #D8E2FF; /* 근력 타일·칸의 옅은 바탕(= primary-container) */
-  --str-tint: #F1F3FF;
-  --rec: #5854A8; /* 회복(경사 걷기·스트레칭): 보라 */
-  --rec-soft: #E3DFFF;
-  --rec-tint: #F6F2FF;
-  --wt: #9A3D6C; /* 몸무게: 분홍 */
-  --wt-soft: #FFD8E6;
-  --wt-tint: #FFF0F3;
-  --ctrl-line: #727785; /* outline: 입력칸·스위치 테두리, 배경과 3:1 이상(4.3~4.5) */
-  --accent-fill: #005BC0; /* 넓게 칠하는 포인트 색(버튼·완료) */
+  --warn: #75552E;
+  --warn-soft: #F6EEE2;
+  --err: #993E35;
+  --run: #38554B;
+  --run-soft: #E3ECE6;
+  --run-tint: #F1F5F1;
+  --str-soft: #E9EDE6;
+  --str-tint: #F2F4F0;
+  --rec: #52574C;
+  --rec-soft: #E8EAE3;
+  --rec-tint: #F4F5F1;
+  --wt: #5A5149;
+  --wt-soft: #EEE9E3;
+  --wt-tint: #F7F5F2;
+  --ctrl-line: #727785;
+  --accent-fill: #485746;
   --knob: #FFFFFF;
-  --seg-on: #DFE0FF; /* secondary-container: 난이도·보기에서 고른 칸, 탭 막대 표시 */
-  --fill: #E5E8F5; /* surface-container-high: 조용한 버튼·조절칸 바탕 */
-  --fill-press: #DFE2EF; /* surface-container-highest */
-  --nav: #EBEDFA; /* surface-container: 아래 탭 막대 */
-  --hero: #005BC0; /* 쉬는 동안의 휴식 타이머 바탕(primary) */
+  --seg-on: #E1E7DD;
+  --fill: #EEEFEB;
+  --fill-press: #E5E7E1;
+  --nav: #F8F8F6;
+  --hero: #20231F;
   --hero-fg: #FFFFFF;
-  --hero-accent: #D8E2FF;
-  --hero-warn: #FFDCBE;
-  --hero-ctrl: #004493; /* primary 톤 30 */
-  --celebrate: linear-gradient(120deg, #005BC0, #5854A8); /* 오늘 할 일을 다 했을 때 띠: 근력 파랑에서 회복 보라로 */
+  --hero-accent: #D4E2CC;
+  --hero-warn: #FFE0BB;
+  --hero-ctrl: #3D453B;
+  --celebrate: linear-gradient(120deg, #263127, #394A38);
+  --wm-flow: currentColor;
+  --fs-feature: 30px;
+  --fs-row: 17px;
+  --nav-glass: rgba(248,248,246,.94);
   /* 상태 층(M3 state layer): 누름 10%, 올려 둠 8% */
   --state-press: 0.1;
   --state-hover: 0.08;
@@ -59,8 +59,8 @@
   --bell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5a6.5 6.5 0 0 0-6.5 6.5v3.6l-1.7 3.2a1 1 0 0 0 .9 1.5h14.6a1 1 0 0 0 .9-1.5l-1.7-3.2V9A6.5 6.5 0 0 0 12 2.5zM9.5 19a2.6 2.6 0 0 0 5 0z'/%3E%3C/svg%3E"); /* 휴식 끝 종(마스크로 써서 글자색을 따름) */
 
   /* 글꼴 */
-  --font-body: 'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-num: Roboto, 'Noto Sans KR', system-ui, sans-serif;
+  --font-body: Pretendard, 'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-num: Inter, -apple-system, Roboto, 'Noto Sans KR', system-ui, sans-serif;
 
   /* 글자 크기: 본문 15px 기준. 입력칸은 16px(iOS가 포커스할 때 확대하지 않는 최소값), 20px 이상은 주로 숫자(--font-num)와 제목 */
   --fs-3xs: 10px;
@@ -87,15 +87,15 @@
   --gap: 8px;
   --gap-md: 10px;
   --gap-lg: 12px;
-  --gutter: 16px; /* 화면 좌우 여백(저장 줄이 끝까지 닿도록 같은 값을 씀) */
+  --gutter: 20px; /* 화면 좌우 여백(저장 줄이 끝까지 닿도록 같은 값을 씀) */
   /* 아래 탭 막대: M3 navigation bar(높이 80px)가 화면 아래 끝에 붙고, 아이폰 홈 표시줄 영역만큼 아래로 늘어남 */
   --tabbar-pad: env(safe-area-inset-bottom, 0px);
   --tabbar-h: calc(80px + var(--tabbar-pad));
 
   /* 모서리: M3 모양 단계(버튼·칩은 둥근 알약, 카드 16px, 입력칸 4px) */
-  --r-ctrl: 20px; /* 버튼 */
-  --r-field: 4px; /* 입력칸(M3 extra-small) */
-  --r-seg: 18px; /* 난이도·보기 안쪽 칸(바깥 틀 --r-ctrl − 틀 두께 2px) */
+  --r-ctrl: 12px; /* 버튼 */
+  --r-field: 10px; /* 입력칸(M3 extra-small) */
+  --r-seg: 10px; /* 난이도·보기 안쪽 칸(바깥 틀 --r-ctrl − 틀 두께 2px) */
   --r-card: 16px; /* 카드(M3 large) */
   --r-bar: 3px; /* 얇은 진행 막대 */
   --r-pill: 999px;
@@ -472,8 +472,8 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .standalone .topbar { top: calc(env(safe-area-inset-top, 0px) + 8px); } /* 홈 화면 앱: 맨 위 덮개(.topcap) 아래에 붙음 */
 .topbar > .brandline { flex: 1; min-width: 0; }
 .brandline { display: flex; align-items: center; min-width: 0; gap: var(--gap); padding: 0; }
-.brand-symbol { width: 30px; height: 30px; flex: none; border-radius: 10px; }
-.brand-name { display: block; width: 68px; height: 18px; color: var(--fg); }
+.brand-symbol { display: none; }
+.brand-name { display: block; width: 82px; height: 22px; color: var(--fg); }
 /* 운동 상태 알약: 준비(회색) → 진행 중(옅은 포인트 색 + 굵게) → 완료(포인트 색 + 체크) */
 .brand-state {
   flex: none;
@@ -1541,12 +1541,12 @@ tr.cur td { background: var(--accent-soft); }
 .dirty-note { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted); }
 
 /* ── 하루 탭: 지금 할 일 카드 + 오늘 시간표. 항목 종류(k-*)마다 진한 색(--k)·옅은 칸(--k-soft)·카드 틴트(--k-tint) ── */
-.k-mind { --k: var(--rec); --k-soft: var(--rec-soft); --k-tint: var(--rec-tint); } /* 명상: 보라 */
-.k-light { --k: var(--warn); --k-soft: var(--hero-warn); --k-tint: var(--warn-soft); } /* 햇빛: 주황 */
-.k-food { --k: var(--wt); --k-soft: var(--wt-soft); --k-tint: var(--wt-tint); } /* 식사: 분홍 */
-.k-focus { --k: var(--accent); --k-soft: var(--accent-soft); --k-tint: var(--str-tint); } /* 커피·집중: 파랑 */
-.k-move { --k: var(--run); --k-soft: var(--run-soft); --k-tint: var(--run-tint); } /* 운동: 초록 */
-.k-rest { --k: var(--muted); --k-soft: var(--fill); --k-tint: var(--nav); } /* 저녁 마무리·잠: 차분한 회색 */
+.k-mind { --k: var(--rec); --k-soft: var(--rec-soft); --k-tint: var(--rec-tint); }
+.k-light { --k: var(--warn); --k-soft: var(--hero-warn); --k-tint: var(--warn-soft); }
+.k-food { --k: var(--wt); --k-soft: var(--wt-soft); --k-tint: var(--wt-tint); }
+.k-focus { --k: var(--accent); --k-soft: var(--accent-soft); --k-tint: var(--str-tint); }
+.k-move { --k: var(--run); --k-soft: var(--run-soft); --k-tint: var(--run-tint); }
+.k-rest { --k: var(--muted); --k-soft: var(--fill); --k-tint: var(--nav); }
 .rt-now { display: grid; gap: var(--gap-sm); padding: var(--gap-lg) 16px 16px; border-radius: var(--r-card); background: var(--k-tint); }
 .rt-label { margin: 0; display: flex; align-items: baseline; gap: var(--gap-sm); font-size: var(--fs-sm); font-weight: 700; color: var(--k); }
 .rt-when { font-family: var(--font-num); font-weight: 500; color: var(--muted); }
@@ -1570,26 +1570,25 @@ tr.cur td { background: var(--accent-soft); }
 .rt-progress { display: flex; align-items: center; gap: var(--gap-md); }
 .rt-count { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
 .rt-count b { font-family: var(--font-num); font-size: var(--fs-lg); color: var(--fg); }
-.rt-bar { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
-.rt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s ease; }
+.rt-bar { flex: 1; height: 3px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
+.rt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .rt-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
 .rt-item + .rt-item { border-top: 1px solid var(--line); }
 .rt-row {
-  display: grid; grid-template-columns: 44px 10px minmax(0, 1fr) 24px; align-items: center; gap: var(--gap-md);
-  width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) 22px; align-items: center; gap: var(--gap-md);
+  width: 100%; min-height: 66px; padding: 12px 8px; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .rt-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rt-time { font-family: var(--font-num); font-size: var(--fs-md); font-variant-numeric: tabular-nums; color: var(--muted); }
-.rt-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--k); }
 .rt-body { display: grid; gap: 1px; min-width: 0; }
-.rt-body b { font-size: var(--fs-base); font-weight: 700; }
-.rt-body small { font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
+.rt-body b { font-size: var(--fs-row); font-weight: 500; }
+.rt-body small { font-size: var(--fs-md); line-height: 1.4; color: var(--muted); }
 .rt-body .rt-tag { font-weight: 600; color: var(--k); }
 .rt-body .rt-tag.miss { color: var(--warn); }
-.rt-mark { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ctrl-line); border-radius: 50%; color: var(--on-accent); }
-.rt-item.done .rt-mark { border-color: transparent; background: var(--k); }
-.rt-item.done .rt-body b, .rt-item.past .rt-body b { color: var(--muted); font-weight: 500; }
+.rt-mark { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--ctrl-line); border-radius: 50%; color: var(--on-accent); }
+.rt-item.done .rt-mark { border-color: transparent; background: var(--accent); }
+.rt-item.done .rt-body b { color: var(--muted); font-weight: 500; }
 .rt-item.now .rt-row { background: var(--k-tint); }
 .rt-item.now .rt-time { color: var(--k); font-weight: 700; }
 .rt-week { display: grid; gap: var(--gap); padding: var(--gap-md) 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
@@ -1767,13 +1766,16 @@ tr.cur td { background: var(--accent-soft); }
   display: flex;
   justify-content: center;
   padding: 0 env(safe-area-inset-right, 0px) var(--tabbar-pad) env(safe-area-inset-left, 0px);
-  background: var(--nav);
+  background: var(--nav-glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid var(--line);
   box-shadow: var(--shadow-tabbar);
   touch-action: none; /* 탭 막대를 잡고 끌어도 화면이 움직이지 않게 */
 }
 .tabbar button {
   z-index: 1;
-  flex: 0 1 168px;
+  flex: 0 1 120px;
   min-width: 0;
   height: 80px;
   display: flex;
@@ -1794,19 +1796,19 @@ tr.cur td { background: var(--accent-soft); }
   transition: color 0.2s ease;
 }
 .tabbar button[aria-current="page"] { color: var(--fg); font-weight: 700; }
-.tabbar button[aria-current="page"] .tab-ico { color: var(--accent); }
+.tabbar button[aria-current="page"] .tab-ico { color: var(--fg); }
 .tab-ico { flex: none; stroke-width: 1.8; transition: stroke-width 0.2s ease; }
 .tabbar button[aria-current="page"] .tab-ico { stroke-width: 2.3; }
 .tabbar button:active .tab-ico { transform: scale(0.92); }
 /* 고른 탭 아이콘 뒤의 알약이 탭 스와이프를 따라 움직임 */
 .tab-ind {
   position: absolute;
-  top: 12px;
+  top: 0;
   left: 0;
-  width: 64px;
-  height: 32px;
+  width: 22px;
+  height: 2px;
   border-radius: var(--r-pill);
-  background: var(--accent-soft);
+  background: var(--fg);
   pointer-events: none;
   will-change: transform;
 }
@@ -1964,7 +1966,7 @@ tr.cur td { background: var(--accent-soft); }
   /* 누르는 즉시 살짝 눌리는 반응 (.check는 위 색 전환보다 뒤에 두어 이 값이 이김) */
   .check, .wbtn, .tgo, .wsec, .undo { transition: transform 0.08s; }
   .row, .check { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.08s; }
-  .check:active:not(:disabled), .wbtn:active:not(:disabled), .tgo:active:not(:disabled), .wsec:active:not(:disabled), .undo:active:not(:disabled) { transform: scale(0.94); }
+  .check:active:not(:disabled), .wbtn:active:not(:disabled), .tgo:active:not(:disabled), .wsec:active:not(:disabled), .undo:active:not(:disabled) { transform: scale(0.98); }
   .row.done .check:active { transform: none; }
   .setpips i { transition: background-color 0.18s, box-shadow 0.18s; }
   .timer.settle { transition: background-color 0.2s ease-out, border-color 0.2s ease-out; } /* 초록에서 평소 바탕으로 한순간에 바뀌지 않게 */
@@ -2139,15 +2141,20 @@ tr.cur td { background: var(--accent-soft); }
 /* 하루 시간표 */
 #rtProgress { flex: 1; display: flex; align-items: center; gap: var(--gap); }
 #rtFilter {
-  min-height: 44px; padding: 0 var(--gap-md); border: 1px solid var(--line);
-  border-radius: var(--r-pill); background: var(--surface); color: var(--muted);
-  font-size: var(--fs-sm); font-weight: 500; cursor: pointer;
+  display: inline-flex; gap: 6px; align-items: center; min-height: 44px;
+  padding: 0 8px; border: 0; border-radius: var(--r-field); background: transparent;
+  color: var(--muted); font-size: var(--fs-sm); font-weight: 500; cursor: pointer;
+}
+#rtFilter[aria-pressed="false"]::before {
+  content: ""; width: 14px; height: 10px;
+  background: linear-gradient(currentColor,currentColor) center top / 100% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center / 68% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center bottom / 34% 1.5px no-repeat;
 }
 #rtFilter[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: currentColor; }
 #rtFilter[aria-pressed="true"]::before { content: '✓ '; }
 .rt-item.now:not(.done) .rt-row { box-shadow: inset 4px 0 var(--k); }
 .rt-item.done .rt-row { background: var(--surface); }
-.rt-item.done .rt-body b { text-decoration: line-through; text-decoration-color: var(--ctrl-line); }
 .rt-item.done .rt-time { color: var(--muted); }
 
 /* 작은 화면에서도 연월과 이동 버튼을 한 묶음씩 유지 */
@@ -2171,10 +2178,6 @@ tr.cur td { background: var(--accent-soft); }
 }
 .rt-head .brandline { flex: none; }
 .rt-date { margin: 0 0 0 auto; font-size: var(--fs-sm); color: var(--muted); text-align: right; }
-.page-title::before {
-  content: ''; width: 30px; height: 30px; border-radius: 10px;
-  background: url(icons/icon-192.png) center / cover;
-}
 .page-title, .workout-title { font-size: var(--fs-2xl); white-space: nowrap; }
 #wtForm { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
 .wt-date {
@@ -2194,3 +2197,64 @@ tr.cur td { background: var(--accent-soft); }
   .exrow3 .spacer { display: none; }
   .exrow3 [data-act="up"] { grid-column: 1; justify-self: end; }
 }
+
+/* 공통 제목과 읽기 흐름 */
+body { font-variant-numeric: tabular-nums; }
+.splash-icon { filter: grayscale(1); }
+.rt-head, .page-title { border-bottom: 0; padding-bottom: 0; }
+.page-title, .workout-title { font-size: var(--fs-3xl); letter-spacing: -.045em; }
+.rt-now {
+  --fg: var(--hero-fg);
+  --muted: #D2D5CF;
+  --k: var(--hero-accent);
+  background: var(--hero); color: var(--fg);
+  padding: 22px; border-radius: 20px; gap: 8px;
+  overflow-wrap: anywhere;
+}
+.rt-now .rt-title { font-size: var(--fs-feature); font-weight: 600; letter-spacing: -.04em; }
+.rt-now .rt-note { font-size: var(--fs-base); }
+.rt-label { gap: 10px; }
+.rt-now .rt-acts .btn { min-height: 44px; background: var(--surface); color: var(--hero); padding-inline: 18px; }
+.rt-now .rt-acts .ghost, .rt-now .rt-law-k { background: var(--hero-ctrl); color: var(--hero-fg); }
+.rt-now .rt-acts .btn:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.rt-now .rt-after { border-top: 1px solid #474B45; padding-top: 14px; margin-top: 8px; }
+.rt-list { border: 0; background: transparent; border-radius: 0; }
+.rt-item.done .rt-row { background: transparent; }
+.rt-item.now:not(.done) .rt-row { background: var(--accent-soft); border-radius: 12px; box-shadow: none; }
+.rt-item.now .rt-time { color: var(--accent); }
+.rt-body { gap: 3px; overflow-wrap: anywhere; }
+.rt-streaks { font-size: var(--fs-md); color: var(--muted); }
+.rt-streaks summary { line-height: 44px; cursor: pointer; }
+.rt-streaks ul { margin: 0; padding: 0; }
+.rt-streaks li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; overflow-wrap: anywhere; }
+.rt-streaks b { flex: none; color: var(--accent); }
+
+/* 운동, 기록, 명언, 설정 */
+.row.current { border-color: var(--accent-soft); background: var(--accent-soft); }
+.row.current .check, .wbtn:not(.stop) { background: var(--fg); color: var(--surface); }
+.trend-bars b { background: #788473; }
+.trend-bars span:last-child b { background: var(--fg); }
+.trend-number strong { letter-spacing: -.045em; }
+.qt-deck { background: var(--accent-soft); border: 0; gap: 14px; border-radius: 20px; }
+.qt-deck-text { font-family: 'Noto Serif KR', 'AppleMyungjo', 'Noto Serif CJK KR', serif; font-weight: 500; font-size: var(--fs-2xl); line-height: 1.72; letter-spacing: -.025em; margin: 10px 0; }
+.qt-deck-acts .btn { height: 44px; }
+.qt-filter .chip { border-radius: var(--r-field); }
+.qt-item p { line-height: 1.75; }
+#settings .sgh { color: var(--muted); font-size: var(--fs-md); font-weight: 500; }
+#settings .slist { border: 0; }
+#settings .srow { min-height: 54px; }
+@media (max-width: 374px) {
+  :root { --gutter: 14px; }
+  .rt-now { padding: 16px; }
+  .rt-row { gap: 8px; padding-inline: 4px; }
+  .rt-now .rt-acts .btn { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rt-mark, .btn { transition: background-color .18s ease, scale .18s ease; }
+  .btn:active { scale: .98; }
+  .rt-bar i { transition: width .3s ease; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page[aria-hidden="false"] > .wrap { animation: page-in .16s ease-out; }
+}
+@keyframes page-in { from { opacity: .78; } to { opacity: 1; } }
