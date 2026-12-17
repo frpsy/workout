@@ -41,7 +41,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     <section class="rt-wrap" id="rtWrap" aria-label="하루 마무리" hidden></section>
     <div class="rt-progress">
       <div id="rtProgress"></div>
-      <button type="button" id="rtFilter" aria-controls="rtList" aria-pressed="false">남은 일만</button>
+      <button type="button" id="rtFilter" aria-controls="rtList" aria-pressed="true">남은 일만</button>
     </div>
     <ol class="rt-list" id="rtList" aria-label="오늘 시간표"></ol>
     <details class="rt-streaks" hidden>
@@ -112,7 +112,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     }).join('');
   }
 
-  /** 하루 마무리(밤 카드): 고르기 전에는 짧은 안내와 세 버튼, 고른 뒤에는 한 줄로 접어 고른 것을 보여 줌 */
+  /** 하루 마무리(밤 카드): 고르기 전에는 세 버튼, 고른 뒤에는 한 줄로 접어 고른 것을 보여 줌 */
   function paintWrap(date, items, isDone, mins) {
     const el = $('#rtWrap', root);
     const show = isWrapTime(mins);
@@ -128,16 +128,12 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
     }
     // 밤 시각 이후의 저녁 항목 중 아직 안 한 것(지나간 밤 운동 포함)
     const left = items.filter((v) => toMin(v.t) >= toMin(WRAP_FROM) && !isDone(v)).length;
-    const moved = items.some((v) => v.kind === 'move' && isDone(v));
-    const tip = moved
-      ? '오늘 운동까지 챙기셨네요. 자기 전에 명상 5분, 책 10분으로 가볍게 마무리해 보세요.'
-      : '무리하지 않아도 괜찮아요. 하신다면 운동 앞뒤로 명상 5분, 끝나고 책 10분을 붙여 보세요.';
+    const labels = { both: '운동 + 명상', move: '운동만', rest: '쉬었어요' };
     el.className = 'rt-wrap';
     el.innerHTML = `
       <p class="rt-wrap-h"><span class="rt-wrap-k">하루 마무리</span><span class="rt-wrap-left">${left ? `남은 저녁 루틴 <b>${left}</b>개` : '저녁 루틴을 다 했어요'}</span></p>
-      <p class="rt-wrap-tip">${tip}</p>
       <div class="rt-wrap-acts" role="group" aria-label="오늘 어땠는지 고르기">
-        ${WRAP_CHOICES.map((c) => `<button type="button" class="rt-wrap-btn" data-wrap="${c.id}" aria-pressed="${c.id === picked}">${esc(c.label)}</button>`).join('')}
+        ${WRAP_CHOICES.map((c) => `<button type="button" class="rt-wrap-btn" data-wrap="${c.id}" title="${esc(c.label)}" aria-pressed="${c.id === picked}">${labels[c.id]}</button>`).join('')}
       </div>`;
   }
 
@@ -186,10 +182,11 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       // 분명하게(신호)·매력적으로(함께)는 한 줄씩, 쉽게(2분 버전)는 버튼으로
       const laws = focus ? [['cue', '신호'], ['pair', '함께']].filter(([f]) => focus[f])
         .map(([f, l]) => `<li><span class="rt-law-k">${l}</span>${esc(focus[f])}</li>`).join('') : '';
-      const missedMini = focus?.mini && missedYesterday(state.config, state.days, focus.id, date);
+      const moving = focus?.kind === 'move';
+      const missedMini = !moving && focus?.mini && missedYesterday(state.config, state.days, focus.id, date);
       nowEl.innerHTML = focus ? `
         ${cheerHtml}
-        <div class="rt-summary">
+        <div class="rt-summary${moving ? ' rt-move' : ''}">
           <div class="rt-heading">
             <p class="rt-label">${label} <span class="rt-when">${esc(focus.t)}${when}</span></p>
             <p class="rt-title">${esc(focus.title)}</p>
@@ -200,11 +197,11 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
         </div>
         ${focus.note ? `<p class="rt-note">${esc(focus.note)}</p>` : ''}
         ${laws ? `<ul class="rt-laws">${laws}</ul>` : ''}
-        ${focus.mini || focus.kind === 'move' ? `<div class="rt-acts rt-options">
-          ${focus.mini ? `<button type="button" class="btn ghost" data-mini="${esc(focus.id)}" aria-label="${esc(focus.mini)}만 하고 완료">2분만 하기</button>` : ''}
-          ${focus.kind === 'move' ? '<button type="button" class="btn ghost" data-goto="today">운동하러 가기</button>' : ''}
+        ${focus.mini || focus.kind === 'move' ? `<div class="rt-acts${moving ? ' rt-options' : ''}">
+          ${moving ? `<button type="button" class="btn" data-goto="today">운동 탭 열기 ${icon('next', 18)}</button>` : ''}
+          ${focus.mini ? `<button type="button" class="btn ghost" data-mini="${esc(focus.id)}" aria-label="${esc(focus.mini)}만 하고 완료">${moving ? esc(focus.mini) + ' 완료' : '2분으로 완료'}</button>` : ''}
         </div>` : ''}
-        ${focus.mini ? `<p class="rt-mini${missedMini ? ' rt-twice' : ''}">${missedMini ? '어제 기록이 없어요. 오늘은' : '바쁜 날엔'} ${esc(focus.mini)}만 해도 돼요.</p>` : ''}
+        ${!moving && focus.mini ? `<p class="rt-mini${missedMini ? ' rt-twice' : ''}">${missedMini ? '어제 기록이 없어요. 오늘은' : '바쁜 날엔'} ${esc(focus.mini)}만 해도 돼요.</p>` : ''}
         ${after}` : `${cheerHtml}<p class="rt-note">오늘 할 일이 없어요. 아래 ‘루틴 편집’에서 추가해 보세요.</p>`;
     }
 

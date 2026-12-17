@@ -687,46 +687,33 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
   box-shadow: var(--shadow-card);
 }
 .row { scroll-margin-top: 68px; scroll-margin-bottom: var(--gap); } /* 위에 붙은 막대에 가리지 않게 */
-/* 종목 줄 세 상태: 지금 할 종목(.current) 하나만 크게 펼치고, 마친 종목과 남은 종목은 한 줄로 접음 */
-.row:not(.current) { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
-.row:not(.current) .info { display: flex; align-items: center; gap: var(--gap); }
-.row:not(.current) .nameline { flex: 0 1 auto; }
-.row:not(.current) .goal { flex: none; flex-wrap: nowrap; align-items: center; }
-.row:not(.current) .goal .num { font-size: var(--fs-xl); line-height: 22px; }
-.row:not(.current) .video, .row:not(.current) .setpips { display: none; }
-.row:not(.current) .check { width: 52px; height: 40px; }
-.row:not(.current) .check .cap { display: none; }
-.goal .sets { font-family: var(--font-num); font-size: var(--fs-md); line-height: 22px; font-weight: 600; color: var(--muted); }
-.row.current .goal .sets { display: none; } /* 펼친 종목은 세트 점으로 보여 줌 */
+/* 체크 전후에 같은 열과 높이를 유지합니다. */
 .row.done { background: var(--fill); border-color: transparent; box-shadow: none; }
-.row.done .name, .row.done .goal .num { color: var(--muted); } /* 마친 종목은 조용히 물러나고, 남은 종목이 눈에 들어오게 */
-.row.current {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "info" "check" "ctrl";
-  gap: var(--gap-md);
-  padding: 12px 14px 14px;
-  background: var(--accent-soft);
-  border-color: transparent;
-}
-.row.current:not(.open):not(.timing) { grid-template-areas: "info" "check"; }
-.row.current .goal .num { font-size: var(--fs-hero); line-height: 40px; }
-.row.current .check {
-  width: 100%;
-  height: 56px;
-  grid-template-rows: none;
-  grid-auto-flow: column;
-  justify-content: center;
-  gap: var(--gap-md);
-}
-.row.current .check .cap { font-size: var(--fs-base); line-height: 20px; }
-.row.current .check .frac { order: 1; font-size: var(--fs-2xl); line-height: 20px; opacity: 0.8; } /* ‘2세트 완료 1/3’: 할 일을 먼저 */
-.row.current .check svg { width: 24px; height: 24px; }
-/* 키가 큰 화면: 남는 공간에 지금 할 종목의 개수·세트 조절 줄까지 펴 둠 */
-@media (min-height: 760px) {
-  .row.current:not(.open):not(.timing) .ctrl { display: flex; }
-  .row.current:not(.open):not(.timing) { grid-template-areas: "info" "check" "ctrl"; }
-  .row.current .more { display: none; }
-}
+.row.done .name, .row.done .goal .num { color: var(--muted); }
+.row .goal .sets { font-family: var(--font-num); font-size: var(--fs-md); color: var(--muted); }
+.row .goal .num { font-size: var(--fs-2xl); line-height: 26px; }
+.row .goal { align-items: center; min-height: 26px; }
+.row .setpips { display: none; }
+.row .goal .sets::after { content: "세트"; font-size: var(--fs-xs); font-weight: 400; margin-left: 2px; }
+.row .info { position: relative; padding-right: 44px; display: grid; gap: 3px; }
+.row .more { position: absolute; right: 0; top: calc(50% - 22px); width: 44px; height: 44px; margin: 0; }
+.row .more::after { content: none; }
+.row .more { color: var(--muted); }
+.row .undo { margin-left: 7px; }
+.row.open { grid-template-areas: "info check" "ctrl ctrl" "tools tools"; }
+.row-tools { display: none; grid-area: tools; min-width: 0; }
+.row.open .row-tools { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-block: 10px 4px; }
+.row-links { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.row.open .name { white-space: normal; overflow-wrap: anywhere; }
+.row.open .cue .alt { white-space: normal; }
+.row.timed:not(.open):not(.timing) .ctrl { display: flex; }
+.row.timed:not(.open):not(.timing) { grid-template-areas: "info check" "ctrl ctrl"; }
+.row.timed:not(.open) .ctrl > :not(.watch):not(.watch-time) { display: none; }
+.row.timed:not(.open) .ctrl { flex-wrap: nowrap; padding-block: 4px; }
+.row.timed:not(.open) .watch { flex: 0 0 88px; }
+.watch-time { flex: 1; color: var(--muted); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.row.open .watch-time { display: none; }
+.work-extra summary { cursor: pointer; color: var(--muted); font-size: var(--fs-md); line-height: 44px; }
 .info { grid-area: info; min-width: 0; }
 .name {
   margin: 0;
@@ -784,8 +771,8 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .check {
   position: relative;
   grid-area: check;
-  width: 64px;
-  height: 44px;
+  width: 88px;
+  height: 52px;
   border-radius: var(--r-ctrl);
   border: 0;
   background: var(--accent-fill);
@@ -810,10 +797,10 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
-.check .cap { font-size: var(--fs-2xs); line-height: 14px; font-weight: 700; white-space: nowrap; letter-spacing: 0; }
+.check .cap { margin-top: 3px; font-size: var(--fs-xs); line-height: 16px; font-weight: 700; white-space: nowrap; letter-spacing: 0; }
 .check.multi svg, .check:not(.multi) .frac { display: none; }
-.row.done .check { background: transparent; color: var(--accent); box-shadow: none; cursor: default; }
-.row.done .check .cap { display: none; } /* 마친 뒤에는 체크 표시만 */
+.row.done .check { background: var(--success-soft); color: var(--run); box-shadow: none; cursor: default; }
+
 /* 진하게 칠한 완료 버튼은 지금 할 종목 하나만: 다음 종목들은 옅게(누를 수는 있음) */
 .row:not(.current):not(.done) .check { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 
@@ -841,8 +828,8 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 
 /* 개수·세트 조절 줄 */
 .ctrl { grid-area: ctrl; display: flex; align-items: center; gap: var(--gap); }
-.stepper.reps { flex: 1; }
-.stepper.reps input[type="number"] { flex: 1; width: auto; }
+.stepper.reps { flex: 1; min-width: 0; }
+.stepper.reps input[type="number"] { flex: 1; width: 0; }
 .stepper.setstep button { width: 34px; }
 .stepper.setstep input[type="number"] { width: 28px; }
 .times { flex: none; color: var(--muted); font-size: var(--fs-xs); }
@@ -1579,7 +1566,7 @@ tr.cur td { background: var(--accent-soft); }
 .rt-bar { flex: 1; height: 3px; border-radius: var(--r-pill); background: var(--fill); overflow: hidden; }
 .rt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--success); }
 .rt-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
-.rt-item + .rt-item { border-top: 1px solid var(--line); }
+.rt-item:not([hidden]) ~ .rt-item:not([hidden]) { border-top: 1px solid var(--line); }
 .rt-row {
   display: grid; grid-template-columns: 48px minmax(0, 1fr) 22px; align-items: center; gap: var(--gap-md);
   width: 100%; min-height: 66px; padding: 11px 14px; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
@@ -1611,18 +1598,16 @@ tr.cur td { background: var(--accent-soft); }
 .rt-day.today .rt-ring { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-soft); }
 .rt-day.future { opacity: 0.55; }
 .rt-identity { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
-/* 하루 마무리(밤 20:30~자정): 오늘의 문장처럼 낮게. 차분한 보라(마음) 틴트, 버튼은 흰 알약 세 개. 고르면 한 줄로 접힘 */
+/* 저녁에는 세 가지 선택지를 같은 크기로 제공하고 고르면 한 줄로 접습니다. */
 .rt-wrap { display: grid; gap: var(--gap-sm); padding: 12px 16px 14px; border-radius: var(--r-card); background: var(--rec-tint); }
 .rt-wrap[hidden] { display: none; }
 .rt-wrap-h { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-sm); }
 .rt-wrap-k { flex: none; font-size: var(--fs-xs); font-weight: 700; color: var(--rec); }
 .rt-wrap-left { font-size: var(--fs-xs); color: var(--muted); }
 .rt-wrap-left b { font-family: var(--font-num); color: var(--fg); }
-.rt-wrap-tip { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--fg); word-break: keep-all; }
-.rt-wrap-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-sm); }
-.rt-wrap-btn:first-child { grid-column: 1 / -1; }
+.rt-wrap-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-sm); }
 .rt-wrap-btn {
-  min-height: 44px; padding: 0 var(--gap-sm); border: 1px solid var(--line); border-radius: var(--r-ctrl);
+  min-height: 44px; padding: 0 3px; border: 1px solid var(--line); border-radius: var(--r-ctrl);
   background: var(--surface); color: var(--fg); font: inherit; font-size: var(--fs-sm); font-weight: 500; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1948,8 +1933,6 @@ tr.cur td { background: var(--accent-soft); }
   .head { gap: var(--gap-sm); padding-bottom: 0; }
   .topbar { min-height: 44px; padding: 0; }
   .stretch { min-height: 44px; margin-block: var(--gap-xs); }
-  .row.current { gap: var(--gap-xs); padding-block: 8px; }
-  .row:not(.current) { min-height: 44px; padding-block: 1px; }
 }
 
 /* ── 움직임 ────────────────────────────────────────────── */
@@ -1997,7 +1980,7 @@ tr.cur td { background: var(--accent-soft); }
 /* 운동 도감: 지금 할 종목 아래 자세 요령 한 줄(접힌 줄에서는 숨김) */
 .cue { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 .cue .alt { color: var(--accent); white-space: nowrap; }
-.row:not(.current) .cue { display: none; }
+
 /* 설정: 움직임 묶음별 추가 목록 */
 .libgroups { display: grid; gap: var(--gap); margin-top: var(--gap); }
 .libgroup { display: grid; gap: var(--gap-xs); }
@@ -2014,7 +1997,7 @@ tr.cur td { background: var(--accent-soft); }
 /* 아령 무게: 목표 옆 무게 꼬리표, 상한을 해냈을 때 무게 올리기 제안, 설정의 무게 칸 */
 .goal .kg { align-self: center; padding: 1px 8px; border-radius: var(--r-pill); background: var(--fill); font-family: var(--font-num); font-size: var(--fs-xs); font-weight: 700; color: var(--fg); }
 .row.current .goal .kg { background: var(--surface); }
-.row:not(.current) .goal .kg { display: none; } /* 접힌 줄은 이름이 잘리지 않게 무게를 숨김(펼치면 보임) */
+ /* 접힌 줄은 이름이 잘리지 않게 무게를 숨김(펼치면 보임) */
 .kgup { grid-column: 1 / -1; min-height: 44px; padding: 0 var(--gap); border: 1px dashed var(--accent); border-radius: var(--r-ctrl); background: transparent; color: var(--accent); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .kgup b { font-family: var(--font-num); }
 .kgup[hidden] { display: none; }
@@ -2138,8 +2121,6 @@ tr.cur td { background: var(--accent-soft); }
 .swap { position: relative; flex: none; display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 10px 0 6px; border: 0; border-radius: var(--r-pill); background: var(--surface); color: var(--accent); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .swap[hidden] { display: none; }
 .swap::after { content: ''; position: absolute; inset: -8px -4px; } /* 누르는 영역 44px */
-.row:not(.current) .swap { justify-content: center; width: 28px; padding: 0; background: var(--fill); }
-.row:not(.current) .swap span { display: none; }
 .swap-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-sm); }
 .swap-list .chip { min-height: 44px; }
 
@@ -2280,3 +2261,30 @@ body { font-variant-numeric: tabular-nums; }
   text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
 }
 .rt-undo:focus-visible { outline: 2px solid currentColor; }
+
+
+/* 하루 · 운동 화면의 이동과 완료 동작을 구분합니다. */
+.rt-now .rt-move .btn { background: var(--surface); color: var(--accent); border: 1px solid var(--focus-line); }
+.rt-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.rt-now .rt-options .btn { justify-content: center; padding-inline: 4px; height: auto; border-radius: var(--r-ctrl); font-size: var(--fs-md); word-break: keep-all; }
+.rt-wrap:not(.picked) { background: var(--surface); border: 1px solid var(--line); gap: 10px; padding: 12px 14px; }
+.rt-wrap .rt-wrap-k { color: var(--fg); font-size: var(--fs-md); }
+.rt-wrap-btn { background: var(--fill); border-color: transparent; }
+.rt-wrap-btn:active { background: var(--seg-on); }
+
+.work-extra summary::after {
+  content: ""; width: 8px; height: 8px; margin: 0 12px 4px auto;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+}
+.work-extra[open] summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+.row .ctrl { min-width: 0; }
+.row .row-links .video, .row .row-links .swap { min-height: 32px; }
+.row.open .row-links { flex-wrap: wrap; }
+.row .goal .kg { margin-left: 0; padding-inline: 4px; }
+.rt-item.now.k-move .rt-body small { display: none; }
+.rt-item.now.k-move .rt-row { min-height: 54px; }
+@media (max-width: 400px) {
+  .row.timed.open .ctrl { flex-wrap: wrap; row-gap: 12px; }
+  .row.timed.open .ctrl .watch { flex-basis: 100%; }
+  .row .goal .sets::after { content: none; }
+}
