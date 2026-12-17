@@ -194,7 +194,7 @@ test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두
   const text = [
     ['fg', 'bg'], ['fg', 'surface'], ['fg', 'fill'], ['fg', 'fill-press'],
     ['fg', 'sky'], ['focus-muted', 'sky'], ['focus-text', 'sky'], ['focus-text', 'surface'], ['on-accent', 'success'], ['run', 'success-soft'], ['on-accent', 'err'],
-    ['fg', 'periwinkle'], ['focus-muted', 'periwinkle'], ['focus-text', 'periwinkle'], ['accent', 'rec-soft'], ['muted', 'rec-soft'],
+    ['accent', 'sky'], ['accent', 'rec-soft'], ['muted', 'rec-soft'],
     ['muted', 'surface'], ['muted', 'bg'], ['muted', 'fill'],
     ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-soft'], ['accent', 'str-soft'], ['accent', 'seg-on'], ['accent', 'fill'], ['on-accent', 'accent-fill'],
     ['accent', 'str-tint'], ['fg', 'seg-on'], ['fg', 'accent-soft'],

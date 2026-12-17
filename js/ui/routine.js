@@ -181,26 +181,30 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
         [focus, label] = [cur, stale ? '미확인' : '지금'];
       } else if (ahead) [focus, label, when] = [ahead, '다음', ` · ${inLabel(toMin(ahead.t) - mins)}`];
       else if (undone.length) [focus, label] = [undone.at(-1), '아직 안 한 일'];
-      const after = focus === cur && ahead ? `<p class="rt-after">다음 <b>${esc(ahead.t)}</b> ${esc(ahead.title)} · ${inLabel(toMin(ahead.t) - mins)}</p>` : '';
+      const after = focus === cur && ahead ? `<p class="rt-after"><span>다음 <b>${esc(ahead.t)} ${esc(ahead.title)}</b></span> <span>${inLabel(toMin(ahead.t) - mins)}</span></p>` : '';
       nowEl.className = `rt-now k-${focus ? focus.kind : 'rest'}`;
       // 분명하게(신호)·매력적으로(함께)는 한 줄씩, 쉽게(2분 버전)는 버튼으로
       const laws = focus ? [['cue', '신호'], ['pair', '함께']].filter(([f]) => focus[f])
         .map(([f, l]) => `<li><span class="rt-law-k">${l}</span>${esc(focus[f])}</li>`).join('') : '';
-      const twice = focus && !isDone(focus) && missedYesterday(state.config, state.days, focus.id, date)
-        ? `<p class="rt-twice">어제는 걸렀어요. 두 번 연속 거르지 않게 오늘은 ${focus.mini ? '2분만이라도' : '짧게라도'} 해요.</p>` : '';
+      const missedMini = focus?.mini && missedYesterday(state.config, state.days, focus.id, date);
       nowEl.innerHTML = focus ? `
         ${cheerHtml}
-        <p class="rt-label">${label} <span class="rt-when">${esc(focus.t)}${when}</span></p>
-        <p class="rt-title">${esc(focus.title)}</p>
+        <div class="rt-summary">
+          <div class="rt-heading">
+            <p class="rt-label">${label} <span class="rt-when">${esc(focus.t)}${when}</span></p>
+            <p class="rt-title">${esc(focus.title)}</p>
+          </div>
+          <div class="rt-acts">
+            <button type="button" class="btn" data-check="${esc(focus.id)}" aria-label="${esc(focus.title)} 완료">${icon('check', 18)}완료</button>
+          </div>
+        </div>
         ${focus.note ? `<p class="rt-note">${esc(focus.note)}</p>` : ''}
         ${laws ? `<ul class="rt-laws">${laws}</ul>` : ''}
-        ${twice}
-        <div class="rt-acts">
-          <button type="button" class="btn" data-check="${esc(focus.id)}" aria-label="${esc(focus.title)} 완료">${icon('check', 18)}완료</button>
+        ${focus.mini || focus.kind === 'move' ? `<div class="rt-acts rt-options">
           ${focus.mini ? `<button type="button" class="btn ghost" data-mini="${esc(focus.id)}" aria-label="${esc(focus.mini)}만 하고 완료">2분만 하기</button>` : ''}
           ${focus.kind === 'move' ? '<button type="button" class="btn ghost" data-goto="today">운동하러 가기</button>' : ''}
-        </div>
-        ${focus.mini ? `<p class="rt-mini">바쁜 날엔 ${esc(focus.mini)}만 해도 완료로 쳐요.</p>` : ''}
+        </div>` : ''}
+        ${focus.mini ? `<p class="rt-mini${missedMini ? ' rt-twice' : ''}">${missedMini ? '어제 기록이 없어요. 오늘은' : '바쁜 날엔'} ${esc(focus.mini)}만 해도 돼요.</p>` : ''}
         ${after}` : `${cheerHtml}<p class="rt-note">오늘 할 일이 없어요. 아래 ‘루틴 편집’에서 추가해 보세요.</p>`;
     }
 
@@ -222,7 +226,7 @@ export function mountRoutine(root, store, { now = () => new Date() } = {}) {
       return `<li class="${cls}">
         <button type="button" class="rt-row" data-check="${esc(v.id)}" aria-pressed="${done}">
           <span class="rt-time">${esc(v.t)}</span>
-          <span class="rt-body"><b>${esc(v.title)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ''}${tags ? `<small class="rt-tag">${tags}</small>` : ''}${miss ? '<small class="rt-tag miss">어제 걸렀어요</small>' : ''}</span>
+          <span class="rt-body"><b>${esc(v.title)}</b>${v.note ? `<small>${esc(v.note)}</small>` : ''}${tags ? `<small class="rt-tag">${tags}</small>` : ''}${miss ? '<small class="rt-tag miss">어제 기록 없음</small>' : ''}</span>
           <span class="rt-mark" aria-hidden="true">${done ? icon('check', 18) : ''}</span>
           <span class="sr">${ROUTINE_KINDS[v.kind]}${done ? ', 완료' : ''}</span>
         </button>
