@@ -2321,15 +2321,17 @@ body { font-variant-numeric: tabular-nums; }
 }
 #today .row.done .name { color: var(--fg); }
 #today .row.done .goal .num { font-size: var(--fs-base); font-weight: 500; }
-#today .stretch { background: transparent; border-color: transparent; color: var(--muted); }
-#today .stretch[aria-pressed="true"] .stretch-mark { color: var(--run); }
+
+/* 완료 요약은 한 카드에, 다음 행동은 그 아래에 배치합니다. */
 #today.session-complete #homeDone, .rest-compact #timerBar:not(.running):not(.done) { display: none; }
 #today.session-complete .head {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: var(--gap-xs);
-  padding: 20px 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-md);
+  padding: 18px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
 }
 #today.session-complete .round-action { display: contents; }
 #today.session-complete .round-summary {
@@ -2339,14 +2341,59 @@ body { font-variant-numeric: tabular-nums; }
   font-weight: 700;
   letter-spacing: var(--track-tight);
 }
-#today.session-complete .headline { grid-area: 2 / 1; }
+#today.session-complete .headline {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+#today.session-complete .hdate, #today.session-complete .result-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+#today.session-complete .result-metric { border-left: 1px solid var(--line); padding-left: 16px; }
+#today.session-complete .work { display: none; }
+#today .result-label { font-size: var(--fs-xs); color: var(--muted); }
+#today.session-complete .wtime, #today.session-complete #resultCount {
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 #today.session-complete .round-repeat {
-  grid-area: 1 / 2 / 3;
+  grid-area: 3 / 1;
   height: 44px;
   background: var(--accent);
   color: var(--on-accent);
+  width: 100%;
 }
-@media (max-width: 360px) {
-  #today.session-complete .round-summary { font-size: var(--fs-base); }
-  #today.session-complete .round-repeat { padding-inline: 8px; font-size: var(--fs-xs); }
+#today .weekly-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 14px;
 }
+#today .weekly-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap-sm);
+  font-size: var(--fs-md);
+}
+#today #weeklyCount { color: var(--accent); font-size: var(--fs-sm); font-weight: 700; }
+#today .weekly-card .hweek { background: transparent; margin: 12px 0 0; padding: 0; }
+#today .weekly-card .hweek li { gap: 8px; padding-block: 4px; border-radius: var(--r-field); }
+#today .weekly-card .hweek li.today { background: var(--accent-soft); color: var(--accent); }
+#today .weekly-card .hw-dot { width: 14px; height: 14px; }
+#today .row.done:not(.open) .undo { display: none; }
+#today .rows .row.current:not(.dragging) { background: var(--str-tint); }
+#today .work-extra summary { font-weight: 500; }
+#today .weekly-card .hw-dot:not(.plan):not(.on) { background: var(--line); }
+#today .row.done .more svg { display: none; }
+#today .row.done .more::before { content: '수정'; font-size: var(--fs-sm); color: var(--accent); }
+#today .row.done.open .more::before { content: '닫기'; }

@@ -52,8 +52,10 @@ export function mountToday(root, store) {
         <div class="hdate">
           <p class="eyebrow" id="weekLabel"></p>
           <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+          <span class="result-label" id="resultTimeLabel" hidden>오늘 운동 시간</span>
           <span class="wtime" id="wTime" aria-live="off"></span>
         </div>
+        <div class="result-metric" id="resultMetric" hidden><span class="result-label">완료 종목</span><strong id="resultCount"></strong></div>
         <div class="work">
           <button type="button" class="wsec" id="wPause" hidden>일시정지</button>
           <button type="button" class="wbtn" id="wBtn">${icon('play', 18)}운동 시작</button>
@@ -94,7 +96,10 @@ export function mountToday(root, store) {
       <section class="exercise-week" aria-label="이번 주 운동">
       <p class="todo-nudge" id="todoNudge" hidden></p>
       <p class="todo-mini" id="todoMini" hidden><span id="miniText"></span><button type="button" class="link" id="miniBtn"></button></p>
-      <ol class="hweek" id="hweek" aria-label="이번 주"></ol>
+      <section class="weekly-card" id="weeklyCard" aria-label="이번 주 운동 기록">
+        <div class="weekly-heading"><strong>이번 주 운동</strong><span id="weeklyCount"></span></div>
+        <ol class="hweek" id="hweek" aria-label="이번 주"></ol>
+      </section>
       <div class="home-review" id="homeReview" hidden><p id="reviewText"></p><button type="button" class="link" id="reviewOk">확인</button></div>
       <div class="back login-note" id="loginNote" hidden>
         <span>이 기기에만 저장돼 있어요. 로그인하면 안전해요</span>
@@ -223,6 +228,7 @@ export function mountToday(root, store) {
     const { config, today, selected, days } = state;
     const h = weekHabit(days, today, config, exs);
     const dot = (kind, did, plan) => `<i class="hw-dot ${kind}${did ? ' on' : plan ? ' plan' : ''}"></i>`;
+    $('#weeklyCount', root).textContent = `${h.days.filter(d => d.strength || d.recover).length}일 운동`;
     $('#hweek', root).innerHTML = h.days.map((d) => {
       const lbl = DOW[parse(d.date).getDay()];
       const say = [d.strength && '근력', d.recover && '회복'].filter(Boolean).join('·') || (d.future ? '' : '쉼');
