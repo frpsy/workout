@@ -109,6 +109,7 @@ export function createRow(ex, h) {
       if (ev.timeStamp - lastTapAt < 350) return;
       lastTapAt = ev.timeStamp;
     }
+    if (!el.classList.contains('done') && el.classList.contains('open')) toggleOpen();
     h.check();
   });
   // 되돌리기: 마지막으로 체크한 한 세트만 취소(세트 표시는 누르는 버튼이 아님)
@@ -125,11 +126,11 @@ export function createRow(ex, h) {
   // 종목 선택과 편집 열기를 한 번에 처리
 
   const more = q('more');
-  const toggleOpen = () => {
+  function toggleOpen() {
     const open = el.classList.toggle('open');
     more.setAttribute('aria-expanded', String(open));
     more.setAttribute('aria-label', `${ex.name} 개수·세트 조절 ${open ? '접기' : '펴기'}`);
-  };
+  }
   more.addEventListener('click', toggleOpen); // 키보드·화면 읽기용 버튼(⌄)
   el.querySelector('.info').addEventListener('click', (ev) => {
     if (ev.target.closest('a, button')) return;

@@ -479,6 +479,7 @@ test('오늘: 고른 종목을 마치면 다시 마치지 않은 첫 종목으�
   rows[2].querySelector('.name').click();
   assert.deepEqual(current(), [false, false, true]);
   complete(rows[2]);
+  assert.ok(!rows[2].classList.contains('open'), '체크 후 편집창을 닫음');
   assert.deepEqual(current(), [true, false, false], '고른 종목을 마치면 첫 남은 종목으로');
   rows[2].querySelector('.name').click();
   assert.deepEqual(current(), [true, false, false], '마친 종목은 지금 할 종목이 되지 않음');
