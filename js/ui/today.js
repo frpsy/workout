@@ -67,6 +67,7 @@ export function mountToday(root, store) {
         <span class="round-summary" id="roundSummary"></span>
         <button type="button" class="round-repeat" id="wAgain">운동 한 번 더 하기 ${icon('repeat', 18)}</button>
       </div>
+      <p id="setFocus" hidden></p>
       <div class="prog">
         <div class="levels" id="levels" role="group" aria-label="오늘 난이도">
           ${LEVEL_ORDER.map((k) => `<button type="button" data-level="${k}" aria-pressed="false">${LEVELS[k].label}</button>`).join('')}
@@ -169,6 +170,38 @@ export function mountToday(root, store) {
     const b = ev.target.closest('button[data-level]');
     if (b && !b.disabled) actions.setLevel(b.dataset.level);
   });
+
+  const notice = document.createElement('div');
+  notice.className = 'set-notice';
+  notice.hidden = true;
+  notice.innerHTML = '<span role="status"></span><button type="button">실행 취소</button>';
+  const scroll = root.closest('.today-scroll');
+  if (scroll) scroll.after(notice);
+  else root.append(notice);
+  let undoTimer;
+  let lastSet;
+  function dismissUndo() {
+    clearTimeout(undoTimer);
+    lastSet = null;
+    notice.hidden = true;
+  }
+  function offerUndo(row, count) {
+    dismissUndo();
+    lastSet = { row, count, date: store.state.selected, round: store.state.days[store.state.selected]?.rounds?.length || 0 };
+    notice.firstElementChild.textContent = `${row.ex.name} ${count}세트 완료`;
+    notice.hidden = false;
+    undoTimer = setTimeout(dismissUndo, 5000);
+  }
+  notice.lastElementChild.addEventListener('click', () => {
+    if (!lastSet) return;
+    const { row, date, round, count } = lastSet;
+    dismissUndo();
+    if (date !== store.state.selected || round !== (store.state.days[date]?.rounds?.length || 0) ||
+        rows.get(row.ex.id) !== row || store.view(date, row.ex, store.resolver()).setsDone !== count) return;
+    row.undo.click();
+    emit(EV.ended);
+  });
+  $('#wAgain', root).addEventListener('click', dismissUndo);
 
   const workbar = mountWorkbar(root, store);
   const renderLoginNote = mountLoginNote(root, store);
@@ -313,6 +346,7 @@ export function mountToday(root, store) {
           haptic();
           picked = { date: store.state.selected, id: ex.id }; // 체크한 종목이 지금 할 종목이 됨
           changeProgress(view, () => actions.setProgress(ex.id, v.setsDone + 1));
+          if (view().setsDone === v.setsDone + 1) offerUndo(r, v.setsDone + 1);
         },
         // 바꾸기: 고른 운동이 그 자리에 들어오고 바로 지금 할 종목이 됨
         swap() {
@@ -326,6 +360,7 @@ export function mountToday(root, store) {
           });
         },
         undo() {
+          dismissUndo();
           const v = view();
           if (v.setsDone < 1) return;
           haptic();
@@ -441,6 +476,10 @@ export function mountToday(root, store) {
     const pr = picked && picked.date === selected ? rows.get(picked.id) : null;
     if (picked && !(pr && !store.view(selected, pr.ex, res).done)) picked = null;
     let done = 0;
+    if (lastSet && (lastSet.date !== selected || rows.get(lastSet.row.ex.id) !== lastSet.row ||
+        store.view(selected, lastSet.row.ex, res).setsDone !== lastSet.count)) dismissUndo();
+    const focus = $('#setFocus', root);
+    focus.hidden = true;
     let currentSeen = !!picked;
     for (const r of rows.values()) {
       const v = store.view(selected, r.ex, res);
@@ -448,6 +487,10 @@ export function mountToday(root, store) {
       // 무게 올리기 제안: 오늘, 아령 종목을 상한 개수로 모두 마쳤을 때
       const canRaise = selected === state.today && r.ex.kg > 0 && r.ex.max > 0 && v.done && v.count >= r.ex.max;
       paintRow(r, v, { current: picked ? r === pr : !v.done && !currentSeen, ready: state.ready, countValue: watch && watch.id === r.ex.id ? elapsed() : null, canRaise, canSwap: selected === state.today, planSets: state.days[selected]?.mini ? 1 : r.ex.sets });
+      if (!v.done && r.el.classList.contains('current') && selected === today) {
+        focus.textContent = `${r.ex.name} · ${v.sets - v.setsDone}세트 남음`;
+        focus.hidden = false;
+      }
       if (!v.done) currentSeen = true;
     }
 

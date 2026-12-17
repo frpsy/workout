@@ -2394,6 +2394,44 @@ body { font-variant-numeric: tabular-nums; }
 #today .rows .row.current:not(.dragging) { background: var(--str-tint); }
 #today .work-extra summary { font-weight: 500; }
 #today .weekly-card .hw-dot:not(.plan):not(.on) { background: var(--line); }
-#today.session-complete .row.done .more svg { display: none; }
-#today.session-complete .row.done .more::before { content: '수정'; font-size: var(--fs-sm); color: var(--accent); }
-#today.session-complete .row.done.open .more::before { content: '닫기'; }
+
+/* 운동 세트 진행과 빠른 취소 */
+.page:not(.work-active):not(.rest-compact) #timerBar:not(.running):not(.done) { display: none; }
+#today .row .info { padding-right: 0; cursor: pointer; }
+#today .row .more { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#today .row .info:focus-within { outline: 2px solid var(--accent); }
+#today .row:not(.open) .undo { display: none; }
+#setFocus { margin: 0; font-size: var(--fs-md); color: var(--accent); font-weight: 700; }
+#today .row.current { box-shadow: inset 3px 0 var(--accent); }
+#today .rows .row.current.rest-ready { background: var(--accent-soft); border-color: var(--accent); }
+.set-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(560px, calc(100% - 2 * var(--gutter)));
+  margin: 4px auto;
+  padding: 0 12px;
+  background: var(--fg);
+  color: var(--surface);
+  border-radius: var(--r-ctrl);
+  font-size: var(--fs-md);
+}
+.set-notice span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.set-notice button { background: transparent; color: var(--surface); border: 0; min-height: 44px; font-weight: 700; flex: none; }
+#today.session-complete .result-metric { align-items: center; border: 0; padding: 0; }
+#today.session-complete #resultCount {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 6px solid var(--accent);
+  font-size: var(--fs-lg);
+  color: var(--accent);
+  background: var(--surface);
+}
+#today.session-complete .headline { align-items: center; }
+@media (prefers-reduced-motion: no-preference) {
+  #today.session-complete #resultCount { animation: result-in 360ms ease-out; }
+  @keyframes result-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+}

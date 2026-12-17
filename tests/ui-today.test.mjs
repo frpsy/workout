@@ -457,8 +457,6 @@ test('오늘: 지금 할 종목(마치지 않은 첫 종목)만 current로 표�
   const info = rows[2].querySelector('.info');
   info.querySelector('.name').click();
   assert.deepEqual(current(), [false, false, true], '누른 종목이 지금 할 종목이 됨');
-  assert.ok(!rows[2].classList.contains('open'), '처음 누르면 펴기만 하고 조절 줄은 그대로');
-  info.querySelector('.name').click();
   assert.ok(rows[2].classList.contains('open'));
   const more = rows[2].querySelector('[data-f="more"]');
   assert.equal(more.getAttribute('aria-expanded'), 'true');

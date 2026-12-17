@@ -73,6 +73,7 @@ export function mountWorkbar(root, store) {
     const state = store.state;
     const running = session.running;
     const paused = session.paused;
+    page?.classList.toggle('work-active', running || (store.hasProgress(state.selected, { current: true }) && !store.isSessionClosed()));
     const wTime = $('#wTime', root);
     const btn = $('#wBtn', root);
     const pauseBtn = $('#wPause', root);
