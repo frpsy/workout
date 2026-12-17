@@ -193,8 +193,8 @@ test('색 대비: 글자·버튼 색은 바탕과 4.5:1 이상, 입력칸 테두
   const t = (n) => new RegExp(`--${n}: (#[0-9A-Fa-f]{6})`).exec(root)?.[1];
   const text = [
     ['fg', 'bg'], ['fg', 'surface'], ['fg', 'fill'], ['fg', 'fill-press'],
-    ['fg', 'peach'], ['warm-muted', 'peach'], ['clay', 'peach'], ['clay', 'surface'], ['on-accent', 'coral'],
-    ['fg', 'cream'], ['warm-muted', 'cream'], ['clay', 'cream'], ['accent', 'rec-soft'], ['muted', 'rec-soft'],
+    ['fg', 'sky'], ['focus-muted', 'sky'], ['focus-text', 'sky'], ['focus-text', 'surface'], ['on-accent', 'success'], ['run', 'success-soft'], ['on-accent', 'err'],
+    ['fg', 'periwinkle'], ['focus-muted', 'periwinkle'], ['focus-text', 'periwinkle'], ['accent', 'rec-soft'], ['muted', 'rec-soft'],
     ['muted', 'surface'], ['muted', 'bg'], ['muted', 'fill'],
     ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-soft'], ['accent', 'str-soft'], ['accent', 'seg-on'], ['accent', 'fill'], ['on-accent', 'accent-fill'],
     ['accent', 'str-tint'], ['fg', 'seg-on'], ['fg', 'accent-soft'],
