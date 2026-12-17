@@ -57,6 +57,7 @@ const ASSETS = [
   './js/ui/onboard.js',
   './js/ui/plan.js',
   './js/ui/quotes.js',
+  './js/ui/routine-editor.js',
   './js/ui/routine.js',
   './js/ui/row-drag.js',
   './js/ui/settings.js',

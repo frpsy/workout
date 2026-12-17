@@ -2,6 +2,7 @@
 //
 //   node scripts/iphone-check.mjs            점검만 (실패가 있으면 종료 코드 1)
 //   node scripts/iphone-check.mjs --shots    단계마다 화면도 shots/iphone/에 저장
+//   node scripts/iphone-check.mjs --routine  주간 시간표·편집·기록 달력만
 //   node scripts/iphone-check.mjs --quote    하루 탭 명언 제거 및 명언 탭만
 //
 // 확인하는 것: 시작 화면이 걷힘 · 가로로 넘치지 않음 · 지금 할 종목만 펼침·폭 전체 완료 버튼·나머지 한 줄 · 작은 폰에서 첫 운동과 타이머를 바로 조작 ·
@@ -23,6 +24,7 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = join(ROOT, 'shots', 'iphone');
 const NOW = new Date('2026-10-28T19:30:00+09:00');
 const SHOTS = process.argv.includes('--shots');
+const ROUTINE_ONLY = process.argv.includes('--routine');
 const QUOTE_ONLY = process.argv.includes('--quote'); // 하루 탭 명언 제거 및 명언 탭만 점검
 
 const RUNS = [
@@ -122,8 +124,54 @@ async function splashStability(browser, devices, origin, device) {
   }
 }
 
+/** 수요일 저녁. 지난날 보정과 미래 미리보기, 화면 아래의 편집 단추를 실제로 누릅니다. */
+async function routineFlow(browser, device, origin) {
+  const ctx = await browser.newContext({ ...device, serviceWorkers: 'block', reducedMotion: 'reduce', locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(String(err)));
+  await page.clock.install({ time: NOW });
+  await open(page, origin);
+  const tap = async (sel) => {
+    await page.locator(sel).first().tap({ timeout: 5000 });
+    await page.clock.runFor(350);
+  };
+  const capture = async (name) => {
+    const fit = await page.locator('.page[aria-hidden="false"]').evaluate((p) => p.scrollWidth <= p.clientWidth);
+    check(name + ' 가로 넘침 없음', fit);
+    if (SHOTS) await page.screenshot({ path: join(OUT, tag + '-' + name + '.png') });
+  };
+  await capture('routine');
+  await tap('#rtEarlier');
+  await tap('#rtPast [data-check="wake"]');
+  await tap('[data-rt-date="2026-10-27"]');
+  await tap('#rtList [data-check="wake"]');
+  await tap('#rtList [data-check="coffee"]');
+  check('지난날에만 두 개 기록', await page.locator('.rt-count b').textContent() === '2');
+  await tap('[data-week="1"]');
+  check('앞날에 완료 단추가 없음', await page.locator('#routine [data-check]').count() === 0);
+  await tap('#rtToday');
+  check('오늘 한 개 유지', await page.locator('.rt-count b').textContent() === '1');
+  await tap('#rtEdit');
+  await tap('.rt-ed summary');
+  await capture('edit');
+  await tap('[data-copy="0"]');
+  await tap('[data-del="1"]');
+  await tap('#rtRestore');
+  await tap('#rtSave');
+  check('복제와 삭제 취소 후 저장', await page.locator('.rt-item').count() === 13);
+  await tap('#tabbar [data-tab="record"]');
+  await tap('#cal [data-date="2026-10-27"]');
+  await tap('.day-routines summary');
+  check('달력에서 전날 루틴 두 개 확인', await page.locator('.day-routines li').count() === 2);
+  await capture('routine-history');
+  check('자바스크립트 오류 없음', !errors.length, errors.join(' | '));
+  await ctx.close();
+}
+
 async function run(browser, devices, origin, { device, scheme }) {
   tag = `${device.replace(/ /g, '')}-${scheme}`;
+  if (ROUTINE_ONLY) return routineFlow(browser, devices[device], origin);
   if (scheme === 'light' && !QUOTE_ONLY) await splashStability(browser, devices, origin, device);
   const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(OUT, `${tag}-${name}.png`) }); };
   const errors = [];
