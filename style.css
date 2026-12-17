@@ -2284,7 +2284,7 @@ body { font-variant-numeric: tabular-nums; }
 .rt-item.now.k-move .rt-body small { display: none; }
 .rt-item.now.k-move .rt-row { min-height: 54px; }
 @media (max-width: 400px) {
-  .row.timed .ctrl { flex-wrap: wrap; row-gap: 12px; }
-  .row.timed .ctrl .watch { flex-basis: 100%; }
+  .row.timed.open .ctrl { flex-wrap: wrap; row-gap: 12px; }
+  .row.timed.open .ctrl .watch { flex-basis: 100%; }
   .row .goal .sets::after { content: none; }
 }
