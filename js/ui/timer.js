@@ -35,6 +35,11 @@ export function mountTimer(root) {
       setScreenAwake(wakeOwner, false);
       if (Date.now() - endedAt >= DONE_SHOW_MS) return stopTicking(); // 한참 전에 끝난 휴식: 뒤늦게 울리지 않음
       doneAt = endedAt;
+      const next = root.closest('.page')?.querySelector('.row.current');
+      if (next) {
+        next.classList.add('rest-ready');
+        setTimeout(() => next.classList.remove('rest-ready'), 1800);
+      }
       haptic();
       try {
         if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
@@ -159,12 +164,12 @@ export function mountTimer(root) {
   });
   $('#tAuto', root).addEventListener('click', () => timer.setAuto(!timer.auto));
   // 오늘 화면에서 세트를 체크하면 알려 줌: 자동이 켜져 있고 쉬는 중이 아니면 휴식 시작.
-  // 한 종목을 다 마쳐 다음 종목으로 넘어갈 때는 세트 사이 시간과 따로 1분 쉼
+  // 한 종목을 다 마쳐 다음 종목으로 넘어갈 때는 세트 사이 시간과 따로 30초 쉼
   const onSetChecked = (ev) => {
     if (!root.isConnected) return offSetChecked(); // 화면에서 사라진 타이머는 정리
     if (!timer.auto) return;
     const between = !!ev?.detail?.exerciseDone;
-    // 종목을 마친 순간에는 쉬는 중이던 세트 휴식도 1분 휴식으로 새로 시작(남은 몇 초만 쉬고 넘어가지 않게)
+    // 종목을 마친 순간에는 쉬는 중이던 세트 휴식도 30초 휴식으로 새로 시작(남은 몇 초만 쉬고 넘어가지 않게)
     if (timer.running && !between) return;
     startRest({ quiet: true, sec: between ? EXERCISE_REST_SEC : undefined });
   };

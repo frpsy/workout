@@ -457,8 +457,6 @@ test('오늘: 지금 할 종목(마치지 않은 첫 종목)만 current로 표�
   const info = rows[2].querySelector('.info');
   info.querySelector('.name').click();
   assert.deepEqual(current(), [false, false, true], '누른 종목이 지금 할 종목이 됨');
-  assert.ok(!rows[2].classList.contains('open'), '처음 누르면 펴기만 하고 조절 줄은 그대로');
-  info.querySelector('.name').click();
   assert.ok(rows[2].classList.contains('open'));
   const more = rows[2].querySelector('[data-f="more"]');
   assert.equal(more.getAttribute('aria-expanded'), 'true');
@@ -481,6 +479,7 @@ test('오늘: 고른 종목을 마치면 다시 마치지 않은 첫 종목으�
   rows[2].querySelector('.name').click();
   assert.deepEqual(current(), [false, false, true]);
   complete(rows[2]);
+  assert.ok(!rows[2].classList.contains('open'), '체크 후 편집창을 닫음');
   assert.deepEqual(current(), [true, false, false], '고른 종목을 마치면 첫 남은 종목으로');
   rows[2].querySelector('.name').click();
   assert.deepEqual(current(), [true, false, false], '마친 종목은 지금 할 종목이 되지 않음');

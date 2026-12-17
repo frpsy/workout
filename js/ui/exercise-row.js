@@ -109,6 +109,7 @@ export function createRow(ex, h) {
       if (ev.timeStamp - lastTapAt < 350) return;
       lastTapAt = ev.timeStamp;
     }
+    if (!el.classList.contains('done') && el.classList.contains('open')) toggleOpen();
     h.check();
   });
   // 되돌리기: 마지막으로 체크한 한 세트만 취소(세트 표시는 누르는 버튼이 아님)
@@ -122,18 +123,19 @@ export function createRow(ex, h) {
   r.setsPlus.addEventListener('click', () => h.setsBy(1));
   r.setsIn.addEventListener('change', () => h.setsTo(parseInt(r.setsIn.value, 10)));
   for (const input of [r.cnt, r.setsIn]) input.addEventListener('focus', () => input.select());
-  // 이름·목표를 누르면: 지금 할 종목이 아니면 이 종목을 선택하고(h.pick),
-  // 이미 지금 할 종목이거나 마친 종목이면 개수·세트 조절 줄을 펴고 접음(영상 링크·되돌리기 버튼은 제외)
+  // 종목 선택과 편집 열기를 한 번에 처리
+
   const more = q('more');
-  const toggleOpen = () => {
+  function toggleOpen() {
     const open = el.classList.toggle('open');
     more.setAttribute('aria-expanded', String(open));
     more.setAttribute('aria-label', `${ex.name} 개수·세트 조절 ${open ? '접기' : '펴기'}`);
-  };
+  }
   more.addEventListener('click', toggleOpen); // 키보드·화면 읽기용 버튼(⌄)
   el.querySelector('.info').addEventListener('click', (ev) => {
     if (ev.target.closest('a, button')) return;
-    if (!(h.pick && h.pick())) toggleOpen(); // 이름·목표 어디를 눌러도 같은 동작
+    h.pick?.();
+    toggleOpen();
   });
   return r;
 }
