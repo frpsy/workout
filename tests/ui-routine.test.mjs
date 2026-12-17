@@ -355,9 +355,9 @@ test('하루 탭: 밤에는 하루 마무리 카드, 고르면 저장하고 한 
   assert.equal(card.hidden, false);
   assert.equal(root.querySelector('#rtQuote'), null, '하루 탭에는 명언 카드 없음');
   assert.equal(card.previousElementSibling.id, 'rtNow', '저녁에도 지금 할 일을 먼저 표시');
-  assert.deepEqual([...card.querySelectorAll('[data-wrap]')].map((b) => b.textContent), ['운동하고 명상도 했어요', '운동만 했어요', '오늘은 쉬어갈게요']);
+  assert.deepEqual([...card.querySelectorAll('[data-wrap]')].map((b) => b.textContent), ['운동 + 명상', '운동만', '쉬었어요']);
   assert.match(card.querySelector('.rt-wrap-left').textContent, /남은 저녁 루틴 \d+개/);
-  assert.match(card.querySelector('.rt-wrap-tip').textContent, /명상 5분/);
+  assert.equal(card.querySelector('.rt-wrap-tip'), null);
 
   card.querySelector('[data-wrap="move"]').click();
   assert.equal(store.state.days[todayStr()].wrap, 'move');
@@ -374,12 +374,12 @@ test('하루 탭: 밤에는 하루 마무리 카드, 고르면 저장하고 한 
   assert.match(card.querySelector('.rt-wrap-done').textContent, /운동하고 명상도 했어요/);
 });
 
-test('하루 마무리: 운동을 했으면 마무리 권유, 저녁 루틴을 다 했으면 그렇게 알려 줌', async () => {
+test('하루 마무리: 운동 뒤에도 마무리 선택 가능, 저녁 루틴을 다 했으면 그렇게 알려 줌', async () => {
   const t = todayStr();
   const items = routineFor(normalizeConfig(null, t), t);
   const moved = mount({ days: { [t]: { entries: {}, routine: items.filter((v) => v.kind === 'move').map((v) => v.id) } } }, '21:10');
   await tick();
-  assert.match(moved.root.querySelector('.rt-wrap-tip').textContent, /운동까지 챙기셨네요/);
+  assert.equal(moved.root.querySelectorAll('#rtWrap [data-wrap]').length, 3);
   const evening = items.filter((v) => toMin(v.t) >= toMin('20:30')).map((v) => v.id);
   const all = mount({ days: { [t]: { entries: {}, routine: evening } } }, '23:00');
   await tick();
@@ -391,7 +391,7 @@ test('남은 일만 보기에서도 전체 진행률을 유지하고 완료한 �
   await tick();
   const filter = root.querySelector('#rtFilter');
   const total = root.querySelectorAll('.rt-item').length;
-  filter.click();
+  assert.equal(filter.getAttribute('aria-pressed'), 'true');
   root.querySelector('.rt-row').click();
   assert.equal(root.querySelectorAll('.rt-item:not([hidden])').length, total - 1);
   assert.equal(root.querySelector('.rt-count b').textContent, '1');
@@ -416,7 +416,7 @@ test('오래 지난 점심은 미확인으로 표시하고 저녁 30분 전부�
 test('남은 일만 볼 때도 카드에서 2분 완료를 바로 취소하면 목록과 진행률이 복원된다', async () => {
   const { root } = mount({}, '06:25');
   await tick();
-  root.querySelector('#rtFilter').click();
+  assert.equal(root.querySelector('#rtFilter').getAttribute('aria-pressed'), 'true');
   root.querySelector('[data-mini="wake"]').click();
   await tick();
   assert.equal(root.querySelector('.rt-item.done').hidden, true);
@@ -437,4 +437,17 @@ test('저녁 카드에는 오늘 일정만 두고 어제 미기록은 시간표�
   assert.doesNotMatch(card.textContent, /어제/);
   assert.match(card.querySelector('.rt-after').textContent, /20:30 맨몸운동.*2시간 23분 뒤/);
   assert.ok(root.querySelector('.rt-row[data-check="dinner"] .miss'));
+});
+
+test('저녁 운동은 이동과 2분 완료를 구분하고 첫 진입부터 완료한 항목을 숨긴다', async () => {
+  const days = { [todayStr()]: { entries: {}, routine: ['wake', 'dinner'] } };
+  const { root } = mount({ days }, '20:46');
+  await tick();
+  assert.equal(root.querySelector('.rt-row[data-check="wake"]').closest('li').hidden, true);
+  assert.equal(root.querySelector('.rt-count b').textContent, '2');
+  assert.match(root.querySelector('.rt-options [data-goto="today"]').textContent, /운동 탭 열기/);
+  assert.match(root.querySelector('.rt-options [data-mini="bodyweight"]').textContent, /스쿼트 2분 완료/);
+  assert.equal(root.querySelector('.rt-mini'), null);
+  root.querySelector('#rtFilter').click();
+  assert.equal(root.querySelectorAll('.rt-item[hidden]').length, 0);
 });

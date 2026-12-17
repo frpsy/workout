@@ -63,17 +63,20 @@ export function createRow(ex, h) {
   const videoHref = video ? `https://youtu.be/${video.id}` : videoSearchUrl(ex.name);
   const videoTitle = video ? `${video.ch} 운동법 영상` : '유튜브에서 운동법 찾기';
   const easier = libById(lib?.easier);
-  // 자세 요령 한 줄(지금 할 종목에만 보임). 더 쉬운 동작이 있으면 함께 알려 시작 문턱을 낮춤
+  // 자세 요령 한 줄(상세를 열면 보임). 더 쉬운 동작이 있으면 함께 알려 시작 문턱을 낮춤
   const cue = lib ? `<p class="cue">${esc(lib.cue)}${lib.side ? ' · 한쪽씩' : ''}${easier ? `<span class="alt"> · 힘들면 ${esc(easier.name)}</span>` : ''}</p>` : '';
   const el = document.createElement('article');
-  el.className = 'row';
+  el.className = unit.timed ? 'row timed' : 'row';
   el.innerHTML = `
     <div class="info">
-      <div class="nameline"><h2 class="name">${n}<span class="delta" data-f="delta"></span></h2><a class="video" data-f="video" href="${esc(videoHref)}" target="_blank" rel="noopener noreferrer" title="${esc(videoTitle)}" aria-label="${n} ${video ? `운동법 영상 보기(유튜브, ${esc(video.ch)})` : '운동법 영상 찾기(유튜브 검색)'}">${icon('video', 22)}<span>${video ? '운동법' : '운동법 찾기'}</span></a><button type="button" class="swap" data-f="swap" aria-label="${n} 운동 바꾸기">${icon('swap', 18)}<span>바꾸기</span></button></div>
-      ${cue}
+      <div class="nameline"><h2 class="name">${n}<span class="delta" data-f="delta"></span></h2></div>
       <p class="goal"><span class="label">목표</span><span class="num" data-f="target"></span><span class="unit">${u}</span><span class="sets" data-f="sets"></span>${ex.kg ? `<span class="kg">${ex.kg}kg</span>` : ''}<span class="setpips" data-f="pips" aria-hidden="true"></span><button type="button" class="undo" data-f="undo" hidden aria-label="${n} 한 세트 되돌리기">${UNDO_SVG}</button><button type="button" class="more" data-f="more" aria-expanded="false" aria-label="${n} 개수·세트 조절 펴기">${icon('down', 18)}</button></p>
     </div>
     <button type="button" class="check" data-f="check" aria-pressed="false" aria-label="${n} 완료">${CHECK_SVG}<span class="frac" data-f="frac" aria-hidden="true"></span><span class="cap" data-f="cap" aria-hidden="true"></span></button>
+    <div class="row-tools">
+      <div class="row-links"><a class="video" data-f="video" href="${esc(videoHref)}" target="_blank" rel="noopener noreferrer" title="${esc(videoTitle)}" aria-label="${n} ${video ? `운동법 영상 보기(유튜브, ${esc(video.ch)})` : '운동법 영상 찾기(유튜브 검색)'}">${icon('video', 22)}<span>${video ? '운동법' : '운동법 찾기'}</span></a><button type="button" class="swap" data-f="swap" aria-label="${n} 운동 바꾸기">${icon('swap', 18)}<span>바꾸기</span></button></div>
+      ${cue}
+    </div>
     <div class="ctrl">
       ${unit.timed ? `<button type="button" class="watch" data-f="watch" aria-label="${n} 시간 재기 시작">시작</button>` : ''}
       <div class="stepper reps" role="group" aria-label="${n} 세트당 ${u}">
@@ -119,7 +122,7 @@ export function createRow(ex, h) {
   r.setsPlus.addEventListener('click', () => h.setsBy(1));
   r.setsIn.addEventListener('change', () => h.setsTo(parseInt(r.setsIn.value, 10)));
   for (const input of [r.cnt, r.setsIn]) input.addEventListener('focus', () => input.select());
-  // 이름·목표를 누르면: 지금 할 종목이 아니면 이 종목을 지금 할 종목으로 크게 펴고(h.pick),
+  // 이름·목표를 누르면: 지금 할 종목이 아니면 이 종목을 선택하고(h.pick),
   // 이미 지금 할 종목이거나 마친 종목이면 개수·세트 조절 줄을 펴고 접음(영상 링크·되돌리기 버튼은 제외)
   const more = q('more');
   const toggleOpen = () => {
@@ -144,7 +147,7 @@ export function paintRow(r, v, { current = false, ready = true, countValue = nul
   // 세트가 여러 개면 세트 수만큼 진행 표시(누르는 버튼이 아님), 하나면 완료 버튼만
   const nSets = v.sets;
   r.sets.hidden = false;
-  r.sets.textContent = `×${nSets}`; // 접힌 줄에서 보이는 세트 수(펼친 종목은 점으로 보여 줌)
+  r.sets.textContent = `×${nSets}`; // 완료 여부와 무관하게 같은 자리에 세트 수를 표시
   const pipKey = `${nSets}`;
   if (r.pips.dataset.n !== pipKey) {
     r.pips.dataset.n = pipKey;
@@ -167,7 +170,7 @@ export function paintRow(r, v, { current = false, ready = true, countValue = nul
   r.undo.hidden = v.setsDone < 1;
   r.check.dataset.done = String(v.setsDone);
   r.el.classList.toggle('done', v.done);
-  // 지금 할 종목(아직 마치지 않은 첫 종목)만 조절 줄을 펴 둠: 나머지는 한 줄로 줄여 한 화면에 들어오게
+  // 현재 종목은 색으로만 구분하고, 조절 줄은 사용자가 직접 엽니다.
   r.el.classList.toggle('current', current);
   r.check.setAttribute('aria-pressed', String(v.done));
   // 세트를 일부만 마쳤으면 완료 버튼 테두리가 진행 정도(2/3)를 보여 줌

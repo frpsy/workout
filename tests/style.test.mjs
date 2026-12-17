@@ -13,7 +13,7 @@ test('입력 칸 글자는 16px 이상(iOS가 포커스할 때 화면을 확대�
 test('더블탭 확대 지연을 없애고(touch-action) 작은 버튼의 눌리는 영역을 넓힘', () => {
   assert.equal(value('html', 'touch-action'), 'manipulation');
   assert.equal(value('.undo::after', 'inset'), '-9px', '되돌리기: 보이는 26px + 9px씩 = 44px');
-  assert.equal(value('.check', 'width'), '64px', '세트 완료는 버튼 하나로(보이는 64×44, 누르는 영역은 ::after로 넓힘)');
+  assert.equal(value('.check', 'width'), '88px', '세트 버튼 폭을 통일');
   assert.equal(value('.check::after', 'inset'), '-6px');
   assert.equal(value('.video::after', 'inset'), '-8px', '유튜브 아이콘: 보이는 28px + 8px씩 = 44px');
   for (const sel of ['.wbtn', '.wsec', '.timer .tgo']) assert.equal(value(sel, 'height'), '36px', sel + ': 보이는 크기는 작게');
@@ -134,12 +134,16 @@ test('화면 색은 라이트 하나: 어두운 테마 블록·data-theme 규칙
   assert.equal(rules.find((r) => !r.media && r.selectors.includes(':root')).decls['color-scheme'], 'light');
 });
 
-test('종목 줄 세 상태: 지금 할 종목만 펼치고, 조절 줄은 ⌄로 편 종목·시간 재는 종목에만', () => {
+test('종목 선택과 세트 진행에 관계없이 버튼 크기 고정, 상세 정보는 필요할 때만 표시', () => {
   assert.equal(value('.row:not(.open):not(.timing) .ctrl', 'display'), 'none');
-  assert.equal(value('.row.current .check', 'width'), '100%', '지금 할 종목은 폭 전체 완료 버튼');
-  assert.equal(value('.row.current .check', 'height'), '56px');
-  assert.equal(value('.row.current .goal .num', 'font-size', { raw: true }), 'var(--fs-hero)');
-  assert.equal(value('.row:not(.current)', 'min-height'), '52px', '나머지는 한 줄');
+  assert.equal(value('.check', 'height'), '52px');
+  for (const r of rules.filter((r) => r.selectors.some((v) => v.endsWith(' .check')))) {
+    assert.equal(r.decls.width, undefined, '상태가 바뀌어도 버튼 폭은 동일');
+    assert.equal(r.decls.height, undefined, '상태가 바뀌어도 버튼 높이는 동일');
+  }
+  assert.equal(value('.row-tools', 'display'), 'none');
+  assert.equal(value('.row.open .row-tools', 'display'), 'grid');
+  assert.equal(value('.row.timed:not(.open):not(.timing) .ctrl', 'display'), 'flex');
   assert.equal(value('.row.done', 'background', { raw: true }), 'var(--fill)');
   assert.equal(value('.row .hint', 'display'), undefined, '다음 주 안내(상세)는 없어짐');
   assert.equal(value('[data-view="normal"] .more', 'display'), undefined, '기본/상세 보기는 없어짐');

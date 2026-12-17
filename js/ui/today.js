@@ -72,7 +72,6 @@ export function mountToday(root, store) {
         <div class="segs" id="segs" role="progressbar" aria-label="오늘 운동 종목 완료" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
         <span class="progtext" id="progText"></span>
       </div>
-      <p class="sub" id="levelNote" role="status" hidden></p>
       <p class="note warn" id="recNote" hidden></p>
       <div class="back" id="back" hidden>
         <span id="backText"></span>
@@ -80,19 +79,22 @@ export function mountToday(root, store) {
       </div>
     </header>
     <section class="home" id="home" aria-label="오늘 할 일">
-      <p class="home-done" id="homeDone" hidden>${icon('check', 22)}<span id="homeDoneText"></span></p>
       <p class="home-rest" id="homeRest" hidden>오늘은 쉬는 날이에요. 가볍게 걷거나 스트레칭하면 내일이 더 가벼워요.</p>
       <section class="hrec" id="homeRec" aria-labelledby="recTitle" hidden>
         <p class="hc-top"><span class="hc-title" id="recTitle">회복</span><span class="hc-stat" id="recStat"></span></p>
         <button type="button" class="rec-item" data-rec="walk" aria-pressed="false">${STRETCH_ICON}<span>경사 걷기 ${RECOVER_WALK_MIN}분<small>대화할 수 있는 속도로</small></span></button>
         <button type="button" class="rec-item" data-rec="stretch" aria-pressed="false">${STRETCH_ICON}<span>스트레칭 ${RECOVER_STRETCH_MIN}분<small>천천히 숨 쉬며</small></span></button>
       </section>
-      <p class="todo-nudge" id="todoNudge" hidden></p>
-      <p class="todo-mini" id="todoMini" hidden><span id="miniText"></span><button type="button" class="link" id="miniBtn"></button></p>
     </section>
     <section aria-label="운동 체크" class="rows" id="rows"></section>
+    <p class="sub" id="levelNote" role="status" hidden></p>
+    <p class="home-done" id="homeDone" hidden>${icon('check', 22)}<span id="homeDoneText"></span></p>
     <button type="button" class="stretch" id="stretchPost" data-kind="post" aria-pressed="false">${STRETCH_ICON}<span>운동 후 스트레칭</span></button>
-    <section class="exercise-week" aria-label="이번 주 운동">
+    <details class="work-extra">
+      <summary>운동 옵션 · 이번 주 기록</summary>
+      <section class="exercise-week" aria-label="이번 주 운동">
+      <p class="todo-nudge" id="todoNudge" hidden></p>
+      <p class="todo-mini" id="todoMini" hidden><span id="miniText"></span><button type="button" class="link" id="miniBtn"></button></p>
       <ol class="hweek" id="hweek" aria-label="이번 주"></ol>
       <div class="home-review" id="homeReview" hidden><p id="reviewText"></p><button type="button" class="link" id="reviewOk">확인</button></div>
       <div class="back login-note" id="loginNote" hidden>
@@ -117,6 +119,7 @@ export function mountToday(root, store) {
         </span>
       </div>
     </section>
+    </details>
     <span class="sr" id="nextNote" role="status"></span>`;
 
   mountSoundButton($('#sndQuick', root)); // 효과음 켜기/끄기: 운동 중에 설정 탭에 가지 않고 바로
@@ -219,6 +222,7 @@ export function mountToday(root, store) {
     const miniBox = $('#todoMini', root);
     miniBox.hidden = !(selected === today && strPlanned && (mini || !allDone));
     miniBox.classList.toggle('on', mini);
+    $('.work-extra summary', root).textContent = mini ? '1세트 모드 · 옵션과 기록' : '운동 옵션 · 이번 주 기록';
     $('#miniText', root).textContent = mini ? '바쁜 날 · 근력 1세트' : '시간이 없는 날엔';
     $('#miniBtn', root).textContent = mini ? '되돌리기' : '1세트만 하기';
     $('#miniBtn', root).disabled = !state.ready;
@@ -340,7 +344,7 @@ export function mountToday(root, store) {
           haptic();
           actions.raiseWeight(ex.id);
         },
-        // 지금 할 종목이 아닌 남은 종목을 누르면 그 종목을 지금 할 종목으로(크게 펼침)
+        // 지금 할 종목이 아닌 남은 종목을 누르면 그 종목을 현재 종목으로 선택
         pick() {
           if (view().done || r.el.classList.contains('current')) return false;
           picked = { date: store.state.selected, id: ex.id };
@@ -383,7 +387,7 @@ export function mountToday(root, store) {
   }
 
   /** 한 종목을 다 마치면 다음 종목(마치지 않은 첫 종목)이 화면에 보이게 넘기고, 화면 읽기에 알림.
-      앱에서는 다시 그리기가 다음 프레임에 일어나므로, 펼쳐진 뒤에 넘깁니다. */
+      앱에서는 다시 그리기가 다음 프레임에 일어나므로, 표시가 갱신된 뒤에 넘깁니다. */
   function showNext() {
     const { selected } = store.state;
     const res = store.resolver();
