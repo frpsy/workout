@@ -46,7 +46,7 @@ export function holdStep(btn, onTap, onHold) {
   btn.addEventListener('contextmenu', (e) => e.preventDefault()); // 꾹 누를 때 메뉴가 뜨지 않게
 }
 
-const FIELDS = ['swap', 'target', 'sets', 'pips', 'undo', 'frac', 'cap', 'delta', 'check', 'watch', 'minus', 'plus', 'cnt', 'setsMinus', 'setsIn', 'setsPlus'];
+const FIELDS = ['swap', 'target', 'sets', 'pips', 'undo', 'frac', 'cap', 'delta', 'check', 'watch', 'watchTime', 'minus', 'plus', 'cnt', 'setsMinus', 'setsIn', 'setsPlus'];
 
 /**
  * 종목 줄을 만들고 버튼을 handlers에 연결합니다.
@@ -78,7 +78,7 @@ export function createRow(ex, h) {
       ${cue}
     </div>
     <div class="ctrl">
-      ${unit.timed ? `<button type="button" class="watch" data-f="watch" aria-label="${n} 시간 재기 시작">시작</button>` : ''}
+      ${unit.timed ? `<span class="watch-time" data-f="watchTime">시간 재기</span><button type="button" class="watch" data-f="watch" aria-label="${n} 시간 재기 시작">시작</button>` : ''}
       <div class="stepper reps" role="group" aria-label="${n} 세트당 ${u}">
         <button type="button" data-f="minus" aria-label="${n} ${unit.inc}${u} 줄이기 (길게 누르면 ${unit.big}${u}씩)">−</button>
         <input data-f="cnt" type="number" inputmode="numeric" min="0" max="99999" aria-label="${n} 세트당 실제 ${u}">

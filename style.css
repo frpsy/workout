@@ -708,7 +708,11 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .row.open .cue .alt { white-space: normal; }
 .row.timed:not(.open):not(.timing) .ctrl { display: flex; }
 .row.timed:not(.open):not(.timing) { grid-template-areas: "info check" "ctrl ctrl"; }
-.row.timed:not(.open):not(.timing) .ctrl > :not(.watch) { display: none; }
+.row.timed:not(.open) .ctrl > :not(.watch):not(.watch-time) { display: none; }
+.row.timed:not(.open) .ctrl { flex-wrap: nowrap; padding-block: 4px; }
+.row.timed:not(.open) .watch { flex: 0 0 88px; }
+.watch-time { flex: 1; color: var(--muted); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.row.open .watch-time { display: none; }
 .work-extra summary { cursor: pointer; color: var(--muted); font-size: var(--fs-md); line-height: 44px; }
 .info { grid-area: info; min-width: 0; }
 .name {

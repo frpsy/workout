@@ -87,9 +87,9 @@ export function mountToday(root, store) {
       </section>
     </section>
     <section aria-label="운동 체크" class="rows" id="rows"></section>
+    <button type="button" class="stretch" id="stretchPost" data-kind="post" aria-pressed="false">${STRETCH_ICON}<span>운동 후 스트레칭</span></button>
     <p class="sub" id="levelNote" role="status" hidden></p>
     <p class="home-done" id="homeDone" hidden>${icon('check', 22)}<span id="homeDoneText"></span></p>
-    <button type="button" class="stretch" id="stretchPost" data-kind="post" aria-pressed="false">${STRETCH_ICON}<span>운동 후 스트레칭</span></button>
     <details class="work-extra">
       <summary>운동 옵션 · 이번 주 기록</summary>
       <section class="exercise-week" aria-label="이번 주 운동">
@@ -268,6 +268,7 @@ export function mountToday(root, store) {
       if (!r.watch) continue;
       const on = !!watch && watch.id === r.ex.id;
       r.el.classList.toggle('timing', on);
+      r.watchTime.textContent = on ? `${elapsed()}초` : '시간 재기';
       r.watch.textContent = on ? '종료' : '시작';
       r.watch.classList.toggle('stop', on);
       r.watch.setAttribute('aria-label', `${r.ex.name} 시간 재기 ${on ? '종료' : '시작'}`);
