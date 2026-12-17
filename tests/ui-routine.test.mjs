@@ -227,11 +227,16 @@ test('하루 탭: 지금 카드에 신호·2분 버전, 2분만 하기로 완료
   assert.deepEqual(store.state.days[t].routine, ['wake']);
   assert.deepEqual(store.state.days[t].routineMini, ['wake']);
   assert.match(root.querySelector('.rt-cheer').textContent, /기상·명상 2분 버전으로 완료 · 3일째 이어 가요/);
-  assert.match(root.querySelector('.rt-item.done .rt-tag').textContent, /2분 버전 · 3일째/);
+  assert.equal(root.querySelector('.rt-item.done .rt-tag').textContent, '2분 버전');
+  assert.equal(root.querySelector('.rt-streaks').hidden, false);
+  assert.equal(root.querySelector('.rt-streaks li span').textContent, '기상·명상');
+  assert.equal(root.querySelector('.rt-streaks li b').textContent, '3일째');
   root.querySelector('.rt-row[data-check="wake"]').click();
   await new Promise((r) => setTimeout(r, 10));
   assert.equal('routine' in store.state.days[t], false);
   assert.equal('routineMini' in store.state.days[t], false, '풀면 2분 버전 표시도 지움');
+  assert.equal(root.querySelector('.rt-streaks').hidden, true);
+  assert.equal(root.querySelector('.rt-streaks li'), null);
   assert.equal(root.querySelector('.rt-cheer'), null);
 });
 
