@@ -102,6 +102,17 @@ export function createSession({ now = Date.now, key = KEY } = {}) {
       return out;
     },
 
+    /** 지금 재는 상태의 사본(초기화를 되돌릴 때 restore에 넘김) */
+    snapshot: () => (cur ? { ...cur } : null),
+
+    /** 초기화하기 전 상태로. 이미 새로 재고 있으면 그대로 둠 */
+    restore(saved) {
+      if (cur || !saved) return false;
+      cur = { ...saved };
+      write(cur, key);
+      return true;
+    },
+
     /** 기록하지 않고 버림 */
     cancel() {
       if (!cur) return false;

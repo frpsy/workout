@@ -7,7 +7,7 @@ import { MAX_LOG } from './setlog.js';
 import { normalizeRecover, programById } from './program.js';
 import { libById, normalizeEquipment } from './library.js';
 import { normalizeBodyKg } from './body.js';
-import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini, normalizeWrap } from './routine.js';
+import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini, normalizeRoutineSet, normalizeWrap } from './routine.js';
 
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const RESERVED = new Set(['date', 'v', 'entries', 'pm', 'workSec', 'sessions', 'level', 'note', 'stretch', 'rounds', 'activeEntries', 'sessionClosed', 'log', 'run', 'mini', 'full', 'recover', 'bodyKg', 'routine', 'routineMini', 'wrap']);
@@ -202,7 +202,7 @@ export function normalizeDay(raw) {
   })) : [];
   const activeEntries = isObj(raw.activeEntries) && rounds.length ? normalizeEntries(raw.activeEntries) : null;
   const log = normalizeLog(raw.log);
-  return { entries, ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: activeEntries || {} } : {}), ...(raw.sessionClosed === true ? { sessionClosed: true } : {}), ...(workSec ? { workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(level ? { level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(raw.bodyKg) !== null ? { bodyKg: normalizeBodyKg(raw.bodyKg) } : {}), ...(normalizeRoutineChecks(raw.routine).length ? { routine: normalizeRoutineChecks(raw.routine) } : {}), ...(normalizeRoutineMini(raw.routineMini, raw.routine).length ? { routineMini: normalizeRoutineMini(raw.routineMini, raw.routine) } : {}), ...(normalizeWrap(raw.wrap) ? { wrap: raw.wrap } : {}), ...(raw.mini === true ? { mini: true } : {}), ...(typeof raw.full === 'boolean' ? { full: raw.full } : {}) };
+  return { entries, ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: activeEntries || {} } : {}), ...(raw.sessionClosed === true ? { sessionClosed: true } : {}), ...(workSec ? { workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(level ? { level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(raw.bodyKg) !== null ? { bodyKg: normalizeBodyKg(raw.bodyKg) } : {}), ...(normalizeRoutineChecks(raw.routine).length ? { routine: normalizeRoutineChecks(raw.routine) } : {}), ...(normalizeRoutineMini(raw.routineMini, raw.routine).length ? { routineMini: normalizeRoutineMini(raw.routineMini, raw.routine) } : {}), ...(normalizeWrap(raw.wrap) ? { wrap: raw.wrap } : {}), ...(normalizeRoutineSet(raw.routineSet) ? { routineSet: raw.routineSet } : {}), ...(raw.mini === true ? { mini: true } : {}), ...(typeof raw.full === 'boolean' ? { full: raw.full } : {}) };
 }
 
 export function serializeDay(date, day) {
@@ -213,7 +213,33 @@ export function serializeDay(date, day) {
   const sessions = normalizeSessions(day.sessions);
   const rounds = Array.isArray(day.rounds) ? day.rounds.slice(0, MAX_SESSIONS).map((v) => ({ entries: normalizeEntries(v.entries || {}) })) : [];
   const log = normalizeLog(day.log);
-  return { v: SCHEMA_VERSION, date, entries: clone(day.entries || {}), ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: normalizeEntries(day.activeEntries || {}) } : {}), ...(day.sessionClosed === true ? { sessionClosed: true } : {}), ...(day.workSec ? { workSec: day.workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(day.level && day.level !== 'normal' && LEVELS[day.level] ? { level: day.level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(day.bodyKg) !== null ? { bodyKg: normalizeBodyKg(day.bodyKg) } : {}), ...(normalizeRoutineChecks(day.routine).length ? { routine: normalizeRoutineChecks(day.routine) } : {}), ...(normalizeRoutineMini(day.routineMini, day.routine).length ? { routineMini: normalizeRoutineMini(day.routineMini, day.routine) } : {}), ...(normalizeWrap(day.wrap) ? { wrap: day.wrap } : {}), ...(day.mini === true ? { mini: true } : {}), ...(typeof day.full === 'boolean' ? { full: day.full } : {}) };
+  return { v: SCHEMA_VERSION, date, entries: clone(day.entries || {}), ...(log.length ? { log } : {}), ...(rounds.length ? { rounds, activeEntries: normalizeEntries(day.activeEntries || {}) } : {}), ...(day.sessionClosed === true ? { sessionClosed: true } : {}), ...(day.workSec ? { workSec: day.workSec } : {}), ...(sessions.length ? { sessions } : {}), ...(day.level && day.level !== 'normal' && LEVELS[day.level] ? { level: day.level } : {}), ...(note ? { note } : {}), ...(stretch ? { stretch } : {}), ...(recover ? { recover } : {}), ...(normalizeBodyKg(day.bodyKg) !== null ? { bodyKg: normalizeBodyKg(day.bodyKg) } : {}), ...(normalizeRoutineChecks(day.routine).length ? { routine: normalizeRoutineChecks(day.routine) } : {}), ...(normalizeRoutineMini(day.routineMini, day.routine).length ? { routineMini: normalizeRoutineMini(day.routineMini, day.routine) } : {}), ...(normalizeWrap(day.wrap) ? { wrap: day.wrap } : {}), ...(normalizeRoutineSet(day.routineSet) ? { routineSet: day.routineSet } : {}), ...(day.mini === true ? { mini: true } : {}), ...(typeof day.full === 'boolean' ? { full: day.full } : {}) };
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** 칸마다: 초안에서 고쳤으면(원본과 다르면) 초안 값, 아니면 최신 값. 지운 칸도 고친 것으로 봄 */
+function mergeFields(base, mine, latest) {
+  const out = {};
+  for (const key of new Set([...Object.keys(latest), ...Object.keys(mine)])) {
+    const from = same(mine[key], base[key]) ? latest : mine;
+    if (from[key] !== undefined) out[key] = from[key];
+  }
+  return out;
+}
+
+/**
+ * 설정 초안 저장: 초안을 연 뒤(base) 다른 탭에서 바뀐 최신 설정(latest)에 내가 고친 것(mine)만 얹음.
+ * 종목은 하나씩 합치고, 순서를 바꾸거나 더하고 뺀 것도 고친 쪽을 따름
+ */
+export function mergeConfig(base, mine, latest) {
+  const out = mergeFields(base, mine, latest);
+  if (same(mine.exercises, base.exercises) || same(latest.exercises, base.exercises)) return out;
+  const find = (config, id) => config.exercises.find((e) => e.id === id);
+  const kept = mine.exercises
+    .filter((e) => find(latest, e.id) || !find(base, e.id) || !same(e, find(base, e.id)))
+    .map((e) => (find(base, e.id) && find(latest, e.id) ? mergeFields(find(base, e.id), e, find(latest, e.id)) : e));
+  return { ...out, exercises: [...kept, ...latest.exercises.filter((e) => !find(base, e.id) && !find(mine, e.id))] };
 }
 
 export function serializeConfig(config) {

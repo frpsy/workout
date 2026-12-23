@@ -13,7 +13,7 @@ import { icon } from './icon.js';
 import { EV, emit } from '../events.js';
 import { bodySeries, bodySpark, bodySummary, fmtDelta, normalizeBodyKg } from '../body.js';
 import { habitWeekStreak, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, vsLastWeek, weekHabit } from '../program.js';
-import { normalizeRoutineChecks, normalizeRoutineMini, routineFor, WRAP_CHOICES } from '../routine.js';
+import { normalizeRoutineChecks, normalizeRoutineMini, routineFor, routineSteady, WRAP_CHOICES } from '../routine.js';
 
 /** 하루 마무리(밤 카드)에서 고른 말 */
 const wrapLabel = (id) => WRAP_CHOICES.find((c) => c.id === id)?.label || '';
@@ -55,6 +55,12 @@ export function mountHistory(root, store) {
     </section>
       </details>
     </section>
+    <details class="record-fold" id="routineSteady" hidden>
+      <summary><span>루틴 꾸준함</span><span id="rtSteadyNow"></span></summary>
+      <p class="tallytext" id="rtSteadyText"></p>
+      <ul class="perex" id="rtSteady"></ul>
+      <p class="sub">최근 28일 동안 해야 했던 날 가운데 한 날이에요. 자주 빠진 일부터 보여요.</p>
+    </details>
     <details class="record-fold" id="weightDetails">
       <summary><span id="wtTitle">몸무게</span><span class="wt-now" id="wtNow"></span></summary>
     <section class="wt" id="historyWeight" aria-labelledby="wtTitle">
@@ -153,8 +159,15 @@ export function mountHistory(root, store) {
     $('#dayDetails', root).open = true;
     redraw();
     $('.cell.sel', root)?.focus({ preventScroll: true });
+    // 한 달 보기에서는 그날 기록이 탭 막대 뒤나 화면 밖에 있을 수 있음
+    $('#dayCard', root).scrollIntoView({ block: 'nearest' });
   });
   root.addEventListener('click', (ev) => {
+    const day = ev.target.closest('button[data-routine-day]')?.dataset.routineDay;
+    if (day) {
+      emit(EV.routineDay, day);
+      return emit(EV.gotoTab, 'routine');
+    }
     const b = ev.target.closest('button[data-edit]');
     if (!b) return;
     store.actions.select(b.dataset.edit);
@@ -263,17 +276,41 @@ export function mountHistory(root, store) {
     return out;
   }
 
+  /** 그날 루틴 ‘10/12’. 지금 시간표에 없는 항목까지 더하면 분모를 넘을 수 있어, 시간표에 있는 것만 셈. 체크가 없으면 빈 문자열 */
+  function routineTally(state, date) {
+    const day = state.days[date];
+    const checks = normalizeRoutineChecks(day?.routine);
+    if (!checks.length) return '';
+    const items = routineFor(state.config, date, day);
+    const done = items.filter((v) => checks.includes(v.id)).length;
+    return done ? `${done}/${items.length}` : `${checks.length}개`; // 체크한 항목이 모두 시간표에서 빠졌으면 개수로
+  }
+
+  /** 루틴 꾸준함: 최근 28일 항목마다 한 날/해야 했던 날, 머리에는 최근 7일 완료율 */
+  function renderSteady({ config, days, today }) {
+    const { items, recent, before } = routineSteady(config, days, today);
+    $('#routineSteady', root).hidden = !items.length;
+    $('#rtSteadyNow', root).textContent = recent === null ? '' : `최근 7일 ${recent}%`;
+    const diff = before === null ? 0 : recent - before;
+    const text = $('#rtSteadyText', root);
+    text.hidden = before === null;
+    text.innerHTML = before === null ? '' : diff > 0 ? `그 전 7일보다 <b>${diff}%p</b> 올랐어요.` : diff < 0 ? `그 전 7일은 <b>${before}%</b>였어요.` : '그 전 7일과 같아요.';
+    $('#rtSteady', root).innerHTML = items.map((v) => `<li>
+      <div class="pe-head"><span class="pe-name">${esc(v.title)}</span><span class="pe-meta"><b>${v.done}</b>/${v.due}일</span></div>
+      <div class="pe-bar"><i style="width:${v.pct}%"></i></div><span class="pe-pct">${v.pct}%</span></li>`).join('');
+  }
+
   function renderStats(state, ctx) {
     const { days, today, config } = state;
     const { exs, rest } = ctx;
     $('#calSub', root).textContent = '날짜를 누르면 그날 기록이 아래에 보여요. 초록 점은 루틴을 체크한 날, 파란 점은 운동한 날이에요. 세트, 운동 시간, 운동 루틴 체크, 회복 완료 또는 하루 마무리에서 운동했다고 표시한 날을 하루 한 번만 세요.';
     const date = picked || today;
-    const count = days[date]?.routine?.length;
-    const status = [count && `루틴 ${count}개`, workoutOn(state, date) && '운동했어요'].filter(Boolean).join(' · ');
+    const tally = routineTally(state, date);
+    const status = [tally && `루틴 ${tally}`, workoutOn(state, date) && '운동했어요'].filter(Boolean).join(' · ');
     $('#dayStatus', root).innerHTML = `<span>${date === today ? '오늘' : labelMD(date)}</span><span>${status || '운동 기록 없음'}</span>`;
     const { weeks, current, delta } = workoutTrend(state);
     const comparison = delta === null ? '14일째부터 비교해요' : delta === 0 ? '직전 7일과 같아요'
-      : `직전 7일보다 ${Math.abs(delta)}일 ${delta > 0 ? '늘었어요' : '줄었어요'}`;
+      : delta > 0 ? `직전 7일보다 ${delta}일 늘었어요` : `직전 7일은 ${current - delta}일`;
     const bars = weeks.map(({ end, count }, i) =>
       `<span role="img" aria-label="${shortMD(addDays(end, -6))}부터 ${shortMD(end)}까지 ${count}일"><i><b style="height:${count / 7 * 100}%"></b></i>${end === today ? '최근' : (weeks.length - 1 - i) + '주 전'}</span>`).join('');
     $('#trend', root).innerHTML = `<h2 class="sec">최근 7일 운동</h2>
@@ -450,7 +487,7 @@ export function mountHistory(root, store) {
     const checks = normalizeRoutineChecks(day?.routine);
     const minis = normalizeRoutineMini(day?.routineMini, checks);
     // 예전 기록에는 항목 id만 있어 지금 시간표에 없는 항목은 개수로 남깁니다.
-    const completed = routineFor(state.config, date).filter((v) => checks.includes(v.id));
+    const completed = routineFor(state.config, date, day).filter((v) => checks.includes(v.id));
     const removed = checks.length - completed.length;
     const keepOpen = $('.day-routines[open]', root)?.dataset.day === date;
     const routines = checks.length ? `<details class="record-fold day-routines" data-day="${date}"${keepOpen ? ' open' : ''}>
@@ -461,7 +498,7 @@ export function mountHistory(root, store) {
     </details>` : '';
     const kg = normalizeBodyKg(day?.bodyKg);
     const facts = [
-      checks.length && `루틴 ${checks.length}개 완료${minis.length ? ` (2분 버전 ${minis.length}개)` : ''}`,
+      checks.length && `루틴 ${routineTally(state, date)} 완료${minis.length ? ` (2분 버전 ${minis.length}개)` : ''}`,
       kg !== null && `몸무게 ${kg.toFixed(1)}kg`,
     ].filter(Boolean);
     const note = (day && day.note) || {};
@@ -482,13 +519,17 @@ export function mountHistory(root, store) {
       (note.feel ? `<p class="note-line"><b>소감</b> ${esc(note.feel)}</p>` : '') +
       (note.thanks ? `<p class="note-line"><b>감사</b> ${esc(note.thanks)}</p>` : '') +
       (wrapLabel(day?.wrap) ? `<p class="note-line"><b>마무리</b> ${wrapLabel(day.wrap)}</p>` : '') +
-      `<button type="button" class="btn ghost sm" data-edit="${date}">${date === state.today ? '운동 탭에서 체크하기' : '이 날 기록 수정'}</button>`
+      `<div class="day-acts"><button type="button" class="btn ghost sm" data-routine-day="${date}">루틴 고치기</button>` +
+      `<button type="button" class="btn ghost sm" data-edit="${date}">운동 고치기</button></div>`
     );
   }
 
   function renderCal(state) {
     const { today, days, config } = state;
-    $('#calToday', root).hidden = !picked || picked === today;
+    // 한 달 보기에서는 ‘오늘’ 자리를 늘 두어, 날짜를 누를 때 단추가 생기며 달력이 밀리지 않게 함
+    const onToday = !picked || picked === today;
+    $('#calToday', root).hidden = !expanded && onToday;
+    $('#calToday', root).disabled = onToday && (!month || month === monthOf(today));
     const toggle = $('#calToggle', root);
     toggle.textContent = expanded ? '이번 주만' : '한 달 보기';
     toggle.setAttribute('aria-expanded', String(expanded));
@@ -503,7 +544,7 @@ export function mountHistory(root, store) {
     const first = monthOf(Object.keys(days).concat(config.startDate, picked || today, today).sort()[0]); // 기록이 시작된 달까지만 거슬러 감
     month = month < first ? first : month;
     const m = parse(month);
-    $('#calTitle', root).textContent = `${m.getFullYear()}년 ${m.getMonth() + 1}월`;
+    $('#calTitle', root).textContent = `${m.getFullYear() === parse(today).getFullYear() ? '' : `${m.getFullYear()}년 `}${m.getMonth() + 1}월`; // 올해는 월만
     $('#calPrev', root).disabled = month <= first;
     $('#calNext', root).disabled = month >= monthOf(today);
     $('#cal', root).innerHTML = calHtml(state, weeksOfMonth(month), month);
@@ -516,7 +557,7 @@ export function mountHistory(root, store) {
     const goal = state.config.bodyGoal ?? null;
     const sum = bodySummary(state.days, state.today, goal);
     if (weightDate.max !== state.today) {
-      if (!weightDate.value || weightDate.value === weightDate.max) weightDate.value = state.today;
+      weightDate.value = state.today; // 어제 고른 지난 측정일이 남아 옛 기록을 덮지 않게
       weightDate.max = state.today;
       showStatus('');
     }
@@ -561,12 +602,14 @@ export function mountHistory(root, store) {
     $('#historyPerExercise', root).hidden = !hasRecord;
     const current = state.days[state.today];
     const hasDaily = current?.routine?.length || current?.wrap || current?.bodyKg || current?.stretch?.pre || current?.stretch?.post;
-    const showDay = hasRecord || hasDaily || picked || activeSessionDate();
+    const hasRoutine = Object.entries(state.days).some(([date, day]) => date <= state.today && day.routine?.length);
+    const showDay = hasRecord || hasRoutine || hasDaily || picked || activeSessionDate();
     $('#dayCard', root).hidden = !showDay;
     $('#emptyHistory', root).hidden = !!showDay;
     renderCal(state);
     $('#dayCard', root).innerHTML = dayCardHtml(state, ctx, picked || state.today);
     renderStats(state, ctx);
+    renderSteady(state);
     $('#habitBox', root).hidden = !hasRecord && !state.config.program;
     renderHabit(state, ctx);
     renderBody(state);

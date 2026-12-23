@@ -6,12 +6,13 @@ import { createSession, fmtClock, fmtKo } from '../session.js';
 import { playSound } from '../sound.js';
 import { setScreenAwake } from '../screen-awake.js';
 import { MAX_SESSIONS } from '../model.js';
-import { $, haptic } from './dom.js';
+import { $, esc, haptic } from './dom.js';
 import { icon } from './icon.js';
 import { EV, emit, on } from '../events.js';
+import { normalizeRoutineChecks, routineFor, toMin } from '../routine.js';
 
 /** 돌려주는 값: render(저장 상태가 바뀔 때 다시 그림), autoStart(세트 체크 전후 상태를 받아 첫 세트면 시작) */
-export function mountWorkbar(root, store) {
+export function mountWorkbar(root, store, { showUndo = () => {}, dismissUndo = () => {} } = {}) {
   const { actions } = store;
   const options = root.querySelector('.work-extra');
   const week = root.querySelector('.exercise-week');
@@ -68,6 +69,17 @@ export function mountWorkbar(root, store) {
     emit(EV.progressCleared);
   }
 
+  /** 종목을 모두 마쳤는데 하루 탭에 체크한 운동이 하나도 없을 때 함께 완료할 항목: 운동을 끝낸 시각까지 시작한 것 중 마지막, 없으면 그날 첫 운동 */
+  function openRoutine() {
+    const { config, days, today } = store.state;
+    const day = days[today];
+    const checks = normalizeRoutineChecks(day?.routine);
+    const moves = routineFor(config, today, day).filter((v) => v.kind === 'move');
+    if (moves.some((v) => checks.includes(v.id))) return undefined;
+    const end = new Date(day?.sessions?.at(-1)?.e || Date.now());
+    return moves.filter((v) => toMin(v.t) <= end.getHours() * 60 + end.getMinutes()).at(-1) || moves[0];
+  }
+
   function renderWork() {
     resetTimeIfCleared();
     const state = store.state;
@@ -110,6 +122,13 @@ export function mountWorkbar(root, store) {
       wTime.textContent = fmtKo(total);
     }
     again.disabled = !state.ready;
+    const linked = complete ? openRoutine() : null;
+    const link = $('#wRoutine', root);
+    link.hidden = !linked;
+    if (linked) {
+      link.dataset.id = linked.id;
+      link.innerHTML = `${icon('check', 18)}<span>하루 탭 ‘${esc(linked.title)}’도 완료</span>`;
+    }
     if (canRepeat) {
       brandState.hidden = true; // 아래 '○회차를 마쳤어요' 줄이 같은 말을 하므로 머리말 알약은 숨김
       $('#roundSummary', root).textContent = `${roundsDone + 1}회차를 ${store.allDone() ? '마쳤어요' : '종료했어요'}`;
@@ -167,7 +186,14 @@ export function mountWorkbar(root, store) {
     renderWork();
   });
 
+  $('#wRoutine', root).addEventListener('click', (ev) => {
+    haptic();
+    actions.toggleRoutine(ev.currentTarget.dataset.id);
+    renderWork();
+  });
+
   function startWork() {
+    dismissUndo();
     session.start(store.state.today);
     ticking(true);
   }
@@ -201,9 +227,18 @@ export function mountWorkbar(root, store) {
     haptic();
     ticking(false);
     const st = store.state;
+    const saved = session.snapshot();
+    const wasCancelled = cancelledMidRound;
     cancelledMidRound = st.selected === st.today && store.hasProgress(st.today, { current: true });
     session.cancel();
     renderWork();
+    // ‘종료’ 바로 옆이라 잘못 누를 수 있음: 5초 동안 되돌릴 수 있게
+    showUndo('운동 시간을 초기화했어요', () => {
+      if (!session.restore(saved)) return;
+      cancelledMidRound = wasCancelled;
+      ticking(!session.paused);
+      renderWork();
+    });
   });
   // 화면을 다시 켰을 때 흐른 시간을 바로 보여 줌
   document.addEventListener('visibilitychange', () => {

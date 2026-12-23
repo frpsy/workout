@@ -54,8 +54,9 @@ test('홈 화면 앱: 상태 표시줄 뒤를 배경색으로 덮고 html 배경
   assert.equal(value('html', 'background', { raw: true }), 'var(--bg)');
 });
 
-test('오늘 머리말: 앱 줄(로고·상태 알약) 아래에 얇은 선, 상태는 알약 모양', () => {
-  assert.equal(value('.topbar', 'border-bottom', { raw: true }), '1px solid var(--line)');
+test('오늘 머리말: 다른 탭처럼 구분선 없이 바탕색으로 덮고, 상태는 알약 모양', () => {
+  assert.match(css, /\.rt-head, \.page-title, \.topbar \{ border-bottom: 0; padding-bottom: 0; \}/);
+  assert.equal(value('.topbar', 'background', { raw: true }), 'var(--bg)', '목록이 아래로 지나가도 비치지 않음');
   assert.equal(value('.brand-state', 'border-radius'), '999px');
   assert.equal(value('.brand-state.done', 'background', { raw: true }), 'var(--accent-soft)');
 });

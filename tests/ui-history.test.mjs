@@ -78,7 +78,7 @@ test('기록: 한 달 보기를 누르면 달 단위 달력(그 달 밖은 빈 �
   assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   assert.equal(toggle.textContent, '이번 주만');
   const m = Number(t0.slice(5, 7));
-  assert.equal(root.querySelector('#calTitle').textContent, `${t0.slice(0, 4)}년 ${m}월`);
+  assert.equal(root.querySelector('#calTitle').textContent, `${m}월`, '올해는 월만');
   const dates = [...root.querySelectorAll('#cal button.cell')].map((b) => b.dataset.date);
   assert.ok(dates.length >= 28 && dates.length <= 31, `그 달 날짜 칸 ${dates.length}`);
   assert.ok(dates.every((d) => d.slice(0, 7) === t0.slice(0, 7)), '다른 달 날짜는 칸이 비어 있음');
@@ -87,7 +87,7 @@ test('기록: 한 달 보기를 누르면 달 단위 달력(그 달 밖은 빈 �
   assert.equal(root.querySelector('#calPrev').hidden, false);
   root.querySelector('#calPrev').click();
   const prev = new Date(Number(t0.slice(0, 4)), m - 2, 1);
-  assert.equal(root.querySelector('#calTitle').textContent, `${prev.getFullYear()}년 ${prev.getMonth() + 1}월`);
+  assert.equal(root.querySelector('#calTitle').textContent, `${prev.getFullYear() === Number(t0.slice(0, 4)) ? '' : `${prev.getFullYear()}년 `}${prev.getMonth() + 1}월`);
   assert.equal(root.querySelector('#calNext').disabled, false);
   root.querySelector('#calNext').click();
   assert.equal(root.querySelector('#calNext').disabled, true);
@@ -269,14 +269,15 @@ test('월 이동과 오늘 복귀가 날짜 칸과 그날 기록을 함께 바�
   assert.equal(root.querySelector('#dayCard [data-edit]').dataset.edit, previous);
   root.querySelector('#calToday').click();
   assert.equal(root.querySelector('.cell.sel').dataset.date, today);
-  assert.equal(root.querySelector('#calToday').hidden, true);
+  assert.equal(root.querySelector('#calToday').hidden, false, '한 달 보기에서는 자리를 비우지 않음');
+  assert.equal(root.querySelector('#calToday').disabled, true);
 });
 
 test('운동하지 않은 날에도 루틴과 몸무게를 그날 카드에 표시', () => {
   const { root } = setup(history, { days: { [todayStr()]: { entries: {}, routine: ['wake'], routineMini: ['wake'], bodyKg: 64 } } });
   assert.equal(root.querySelector('#dayCard').hidden, false);
   assert.equal(root.querySelector('#emptyHistory').hidden, true, '루틴 기록이 있는 날은 빈 기록 안내를 숨김');
-  assert.match(root.querySelector('.day-facts').textContent, /루틴 1개 완료.*2분 버전 1개.*64.0kg/);
+  assert.match(root.querySelector('.day-facts').textContent, /루틴 1\/\d+ 완료.*2분 버전 1개.*64.0kg/);
   assert.equal(root.querySelector('#historySummary').hidden, true);
 });
 

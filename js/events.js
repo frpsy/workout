@@ -4,6 +4,7 @@
 //   ended           ■ 운동 종료를 누름 (workbar → 휴식 정지)
 //   progressCleared 오늘 체크를 모두 되돌림 (workbar → 휴식 정지)
 //   gotoTab         탭 이동 요청, detail: 'routine' | 'today' | 'record' | 'quotes' | 'settings'
+//   routineDay      하루 탭에서 그날 루틴을 열기 (history → routine), detail: 날짜
 //   quoteFav        명언 저장 표시를 바꿈 (오늘의 문장 ↔ 명언 탭), detail: { id, on }
 
 export const EV = {
@@ -12,6 +13,7 @@ export const EV = {
   ended: 'workout:ended',
   progressCleared: 'workout:progress-cleared',
   gotoTab: 'workout:goto-tab',
+  routineDay: 'workout:routine-day',
   quoteFav: 'workout:quote-fav',
 };
 

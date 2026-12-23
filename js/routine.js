@@ -1,7 +1,7 @@
 // 하루 루틴: 평일·토요일·일요일 시간표, 지금 할 일과 다음 할 일, 그날 체크한 항목.
 // 시간표는 설정(config.routine)에, 그날 체크는 하루 기록(day.routine: 항목 id 목록)에 둡니다. 설정이 없으면 기본 루틴을 씁니다.
 
-import { addDays, parse } from './dates.js';
+import { addDays, isDateStr, parse } from './dates.js';
 
 export const ROUTINE_SETS = [
   { id: 'weekday', label: '평일' },
@@ -131,7 +131,9 @@ export function normalizeRoutineItem(raw) {
   const note = text(raw.note, ROUTINE_NOTE_MAX);
   const kind = Object.prototype.hasOwnProperty.call(ROUTINE_KINDS, raw.kind) ? raw.kind : 'focus';
   const extra = Object.fromEntries(ROUTINE_EXTRAS.map(({ f }) => [f, text(raw[f], ROUTINE_EXTRA_MAX)]));
-  return item(raw.id, raw.t, kind, title, note, extra);
+  const out = item(raw.id, raw.t, kind, title, note, extra);
+  // 편집에서 더한 날. 그 전 날짜의 시간표에는 넣지 않아 지난 기록의 비율이 그대로임(운동 종목의 since와 같은 방식)
+  return isDateStr(raw.since) ? { ...out, since: raw.since } : out;
 }
 
 /** 시간 순으로(같은 시각이면 넣은 순서 그대로), 같은 id는 처음 것만 */
@@ -164,10 +166,17 @@ export function normalizeRoutine(raw) {
   return any ? { ...out, added: [...ROUTINE_ADDED] } : null;
 }
 
-/** 그날 시간표 */
-export function routineFor(config, date) {
-  const r = config?.routine || DEFAULT_ROUTINE;
-  return r[setFor(date)] || DEFAULT_ROUTINE[setFor(date)];
+/** 그날만 따로 고른 시간표(공휴일·휴가): 시간표 이름만, 아니면 null */
+export const normalizeRoutineSet = (v) => (ROUTINE_SETS.some((s) => s.id === v) ? v : null);
+
+/** 그날 실제로 쓰는 시간표 이름: 그날만 고른 것(day.routineSet)이 있으면 그것, 없으면 요일대로 */
+export const setOn = (date, day) => normalizeRoutineSet(day?.routineSet) || setFor(date);
+
+/** 그날 시간표. day(그날 기록)를 주면 그날만 고른 시간표를 따르고, 나중에 더한 항목은 더한 날부터 넣음 */
+export function routineFor(config, date, day) {
+  const set = setOn(date, day);
+  const list = config?.routine?.[set] || DEFAULT_ROUTINE[set];
+  return list.some((v) => v.since > date) ? list.filter((v) => !(v.since > date)) : list;
 }
 
 /** 그날 체크한 항목 id 목록(중복·잘못된 값 제거). 없으면 빈 배열 */
@@ -191,7 +200,7 @@ export function routineStreak(config, days, id, today, max = 400) {
   let d = has(today) ? today : addDays(today, -1);
   let n = 0;
   for (let i = 0; i < max; i++, d = addDays(d, -1)) {
-    if (!routineFor(config, d).some((v) => v.id === id)) continue;
+    if (!routineFor(config, d, days?.[d]).some((v) => v.id === id)) continue;
     if (!has(d)) break;
     n++;
   }
@@ -202,7 +211,49 @@ export function routineStreak(config, days, id, today, max = 400) {
 export function missedYesterday(config, days, id, today) {
   const y = addDays(today, -1);
   const checks = normalizeRoutineChecks(days?.[y]?.routine);
-  return checks.length > 0 && !checks.includes(id) && routineFor(config, y).some((v) => v.id === id);
+  return checks.length > 0 && !checks.includes(id) && routineFor(config, y, days?.[y]).some((v) => v.id === id);
+}
+
+const LATE_FROM = '18:00';
+const LATE_UNTIL = 12 * 60;
+
+/** 어제 저녁에 체크하지 않은 일. 잠든 뒤에는 누를 수 없는 화면 끄기·취침을 오전에 적게 함. 어제 루틴을 쓴 날에만 */
+export function lateItems(config, days, today, minutes) {
+  const y = addDays(today, -1);
+  const checks = normalizeRoutineChecks(days?.[y]?.routine);
+  if (minutes >= LATE_UNTIL || !checks.length) return [];
+  return routineFor(config, y, days[y]).filter((v) => toMin(v.t) >= toMin(LATE_FROM) && !checks.includes(v.id));
+}
+
+/**
+ * 루틴 꾸준함: 최근 span일 동안 항목마다 해야 했던 날(due)과 한 날(done), 낮은 순.
+ * 루틴을 처음 체크한 날부터 세고, 아직 끝나지 않은 오늘은 한 일만 셉니다. recent·before는 최근 7일과 그 전 7일의 완료율(%)
+ */
+export function routineSteady(config, days, today, span = 28) {
+  const first = Object.keys(days || {}).filter((d) => d <= today && normalizeRoutineChecks(days[d]?.routine).length).sort()[0];
+  const items = new Map();
+  const weeks = [[0, 0], [0, 0]];
+  for (let i = 0; first && i < span; i++) {
+    const date = addDays(today, -i);
+    if (date < first) break;
+    const checks = new Set(normalizeRoutineChecks(days[date]?.routine));
+    for (const v of routineFor(config, date, days[date])) {
+      const done = checks.has(v.id);
+      if (!i && !done) continue;
+      const row = items.get(v.id) || { id: v.id, t: v.t, title: v.title, done: 0, due: 0 };
+      row.due++;
+      row.done += done;
+      items.set(v.id, row);
+      const week = weeks[Math.floor(i / 7)];
+      if (week) (week[1]++, (week[0] += done));
+    }
+  }
+  const pct = (done, due) => (due ? Math.round((done / due) * 100) : null);
+  return {
+    items: [...items.values()].map((v) => ({ ...v, pct: pct(v.done, v.due) })).sort((a, b) => a.pct - b.pct || toMin(a.t) - toMin(b.t)),
+    recent: pct(...weeks[0]),
+    before: pct(...weeks[1]),
+  };
 }
 
 /**
@@ -242,7 +293,7 @@ export function newRoutineId(existing) {
 export const WRAP_CHOICES = [
   { id: 'both', label: '운동하고 명상도 했어요' },
   { id: 'move', label: '운동만 했어요' },
-  { id: 'rest', label: '오늘은 쉬어갈게요' },
+  { id: 'rest', label: '오늘은 쉬었어요' },
 ];
 export const WRAP_FROM = '20:30'; // 이 시각부터 자정 전까지 하루 탭에 보임(밤 맨몸운동 시각)
 

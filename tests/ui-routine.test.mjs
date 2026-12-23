@@ -72,7 +72,7 @@ function mount(opts = {}, hm = '11:40') {
   const root = document.getElementById('routine');
   const [h, m] = hm.split(':').map(Number);
   const now = () => { const d = new Date(); d.setHours(h, m, 0, 0); return d; };
-  const render = mountRoutine(root, store, { now });
+  const render = mountRoutine(root, store, { now, undoGuard: 0 }); // 되돌리기 보호 시간은 ui-routine-flow에서 확인
   store.subscribe(render);
   return { store, root };
 }
@@ -401,10 +401,10 @@ test('남은 일만 보기에서도 전체 진행률을 유지하고 완료한 �
   store.actions.flushAll();
 });
 
-test('오래 지난 점심은 미확인으로 표시하고 저녁 30분 전부터는 저녁을 안내한다', async () => {
+test('오래 지난 점심은 아직 안 한 일로 표시하고 저녁 30분 전부터는 저녁을 안내한다', async () => {
   const early = mount({}, '17:29');
   await tick();
-  assert.match(early.root.querySelector('.rt-label').textContent, /^미확인/);
+  assert.match(early.root.querySelector('.rt-label').textContent, /^아직 안 한 일/);
   assert.equal(early.root.querySelector('.rt-title').textContent, '점심');
   const { root } = mount({}, '17:30');
   await tick();

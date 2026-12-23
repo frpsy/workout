@@ -1128,7 +1128,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 }
 .record-fold[open] > summary::after, #planBox[open] > summary::after { transform: rotate(45deg); }
 .record-fold > summary span + span { margin-left: auto; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
-#dayStatus::after, #weightDetails > summary::after { margin-left: 4px; }
+#dayStatus::after, #weightDetails > summary::after, #routineSteady > summary::after { margin-left: 4px; }
 #dayDetails { border-top: 1px solid var(--line); margin: var(--gap) 0 -10px; }
 #history > .record-fold { padding-inline: var(--gap); }
 #history > .record-fold + .record-fold { border-top: 1px solid var(--line); }
@@ -1328,7 +1328,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 }
 
 /* 기록 탭: 고른 날 카드(총 시간·시각·종목별 한 것·소감) */
-.daycard { display: flex; flex-direction: column; gap: 8px; }
+.daycard { display: flex; flex-direction: column; gap: 8px; scroll-margin-bottom: calc(var(--tabbar-h) + 16px); }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--gap); }
 .day-head .sec { margin: 0; }
 .day-head .sec small { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
@@ -1340,6 +1340,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 .dayex li b { font-variant-numeric: tabular-nums; }
 .dayex li:not(.done):not(.part) { color: var(--muted); }
 .daycard .btn { align-self: flex-start; margin-top: 4px; }
+.day-acts { display: flex; flex-wrap: wrap; gap: var(--gap); }
 .note-line { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
 .note-line b, .jview dt { /* 소감·감사 꼬리표: 오늘·기록 탭 같은 모양 */
   display: inline-block;
@@ -1375,6 +1376,9 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
   gap: 6px 10px;
   align-items: center;
 }
+#routineSteady > summary span + span { margin-left: auto; }
+#rtSteadyText { margin: 0 0 var(--gap-lg); }
+#routineSteady .sub { margin: var(--gap-lg) 0; }
 .pe-head { grid-area: head; display: flex; justify-content: space-between; align-items: baseline; gap: var(--gap); min-width: 0; }
 .pe-name { font-size: var(--fs-md); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pe-meta { flex: none; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1599,6 +1603,10 @@ tr.cur td { background: var(--accent-soft); }
 .rt-mark { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--ctrl-line); border-radius: 50%; color: var(--on-accent); }
 .rt-item.done .rt-mark { border-color: transparent; background: var(--success); }
 .rt-item.done .rt-body b { color: var(--muted); font-weight: 500; }
+/* 마친 일은 이름만 한 줄로 낮춤. 방금 체크한 줄(.fresh)은 손가락 아래에서 움직이지 않게 잠시 그대로 */
+.rt-item.done:not(.fresh) .rt-row { min-height: 46px; padding-block: 8px; }
+.rt-item.done:not(.fresh) .rt-body { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--gap); }
+.rt-item.done:not(.fresh) .rt-body small:not(.rt-tag) { display: none; }
 .rt-item.now .rt-row { background: var(--k-tint); }
 .rt-item.now .rt-time { color: var(--k); font-weight: 700; }
 /* 날짜 가운데는 일자, 둘레의 초록 선은 완료 비율입니다. */
@@ -1609,8 +1617,17 @@ tr.cur td { background: var(--accent-soft); }
 .rt-head .rt-editbtn { display: inline-flex; align-items: center; gap: var(--gap-sm); min-height: 44px; padding-inline: var(--gap); border-radius: var(--r-field); }
 .rt-week { margin-top: calc(-1 * var(--gap-md)); }
 .rt-datebar { display: flex; align-items: center; }
-#rtDate { margin: 0 auto 0 0; font-size: var(--fs-xl); line-height: 1.35; letter-spacing: var(--track-tight); }
-#rtDate span { display: inline-block; font-weight: 400; font-size: var(--fs-sm); color: var(--muted); }
+#rtDate { margin: 0; font-size: var(--fs-xl); line-height: 1.35; letter-spacing: var(--track-tight); }
+/* 그날 쓸 시간표: 글자 폭만큼만 차지하고, 투명한 선택칸이 그 위를 덮어 누르는 영역 44px */
+#rtDate { white-space: nowrap; }
+.rt-set { position: relative; flex: none; display: flex; align-items: center; gap: 2px; margin: 0 auto 0 var(--gap-sm); color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.rt-set i, #rtDate i { font-style: normal; }
+.rt-datebar.away .rt-set i { display: none; } /* ‘오늘’ 단추가 함께 보일 때 */
+@media (max-width: 340px) { #rtDate i, .rt-set i { display: none; } }
+.rt-set.changed { color: var(--accent); font-weight: 700; }
+.rt-set select { position: absolute; inset: 50% -6px auto; transform: translateY(-50%); width: calc(100% + 12px); padding: 0; opacity: 0; cursor: pointer; }
+.rt-set select:disabled { cursor: default; }
+.rt-set:focus-within { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-ctrl); }
 .rt-datebar button { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: var(--r-pill); color: var(--fg); }
 #rtToday { color: var(--accent); }
 .rt-days { list-style: none; margin: 0; padding: 0 0 var(--gap-xs); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -1662,13 +1679,15 @@ tr.cur td { background: var(--accent-soft); }
 }
 @media (max-width: 360px) {
   #rtDate { font-size: var(--fs-lg); }
-  #rtDate span { display: none; }
   .rt-ring { width: 31px; height: 31px; }
 }
 .rt-identity { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
 /* 저녁에는 세 가지 선택지를 같은 크기로 제공하고 고르면 한 줄로 접습니다. */
 .rt-wrap { display: grid; gap: var(--gap-sm); padding: 12px 16px 14px; border-radius: var(--r-card); background: var(--rec-tint); }
-.rt-wrap[hidden] { display: none; }
+.rt-wrap[hidden], .rt-late[hidden] { display: none; }
+.rt-late { margin: 0; display: flex; align-items: center; gap: var(--gap-xs); min-height: 44px; padding: 0 var(--gap-sm) 0 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); font-size: var(--fs-sm); }
+.rt-late span { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rt-late .link { flex: none; min-height: 44px; padding-inline: var(--gap-sm); }
 .rt-wrap-h { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-sm); }
 .rt-wrap-k { flex: none; font-size: var(--fs-xs); font-weight: 700; color: var(--rec); }
 .rt-wrap-left { font-size: var(--fs-xs); color: var(--muted); }
@@ -1827,7 +1846,9 @@ tr.cur td { background: var(--accent-soft); }
 .rt-extras summary { justify-content: space-between; padding-inline: 0; font-size: var(--fs-md); color: var(--muted); }
 .rt-extras label + label { margin-top: var(--gap); }
 .rt-fields .link { background: var(--fill); border-radius: var(--r-ctrl); }
-.rt-fields [data-del], .rt-editor .link.armed { color: var(--err); }
+.rt-fields .rt-every { display: flex; align-items: center; gap: var(--gap-sm); min-height: 44px; color: var(--fg); font-size: var(--fs-md); }
+.rt-fields .rt-every input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.rt-fields [data-del], .rt-editor .armed { color: var(--err); }
 #rtReset:not(.armed) { color: var(--muted); }
 .rt-editor > .btnrow {
   position: sticky; bottom: var(--tabbar-h); z-index: 3; justify-content: flex-end;
@@ -2277,7 +2298,7 @@ tr.cur td { background: var(--accent-soft); }
 
 /* 공통 제목과 읽기 흐름 */
 body { font-variant-numeric: tabular-nums; }
-.rt-head, .page-title { border-bottom: 0; padding-bottom: 0; }
+.rt-head, .page-title, .topbar { border-bottom: 0; padding-bottom: 0; }
 .page-title, .workout-title { font-size: var(--fs-3xl); letter-spacing: -.045em; }
 .rt-now {
   --muted: var(--focus-muted);
@@ -2326,7 +2347,6 @@ body { font-variant-numeric: tabular-nums; }
 .qt-deck-acts .btn { height: 44px; }
 .qt-filter .chip { border-radius: var(--r-field); }
 .qt-item p { line-height: 1.75; }
-#settings .sgh { color: var(--accent); font-size: var(--fs-md); font-weight: 500; }
 #settings .slist { border: 0; }
 #settings .srow { min-height: 54px; }
 @media (max-width: 374px) {
@@ -2463,6 +2483,7 @@ body { font-variant-numeric: tabular-nums; }
   color: var(--on-accent);
   width: 100%;
 }
+#today.session-complete #wRoutine:not([hidden]) { grid-area: 4 / 1; background: var(--surface); color: var(--accent); }
 #today .weekly-card {
   background: var(--surface);
   border: 1px solid var(--line);

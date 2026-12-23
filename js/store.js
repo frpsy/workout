@@ -5,7 +5,7 @@ import { libById } from './library.js';
 import { entryView, hasChecks, markDone, markProgress, markSets, markUndone, mergeRounds, plannedTarget } from './day.js';
 import { isDateStr, todayStr } from './dates.js';
 import { normalizeBodyKg } from './body.js';
-import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini, normalizeWrap } from './routine.js';
+import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini, normalizeRoutineSet, normalizeWrap, setFor } from './routine.js';
 import { MAX_SESSIONS, NOTE_MAX, newExerciseId, normalizeConfig, normalizeDay, serializeConfig, serializeDay } from './model.js';
 import { createTargetResolver } from './progression.js';
 import { kgStep, setSetCount, syncSets } from './setlog.js';
@@ -477,6 +477,16 @@ export function createStore(adapter) {
       return true;
     },
 
+    /** 그날만 다른 시간표를 씀(공휴일·휴가). 요일대로면 남기지 않음. 반복 시간표와 이미 한 체크는 그대로 */
+    setRoutineSet(set, date = state.today) {
+      if (!state.ready || !isDateStr(date) || date > state.today || !normalizeRoutineSet(set)) return false;
+      const day = ensureDay(date);
+      if (set === setFor(date)) delete day.routineSet;
+      else day.routineSet = set;
+      commitDay(date);
+      return true;
+    },
+
     /** 하루 루틴 시간표 저장. null이면 기본 루틴으로 되돌림 */
     saveRoutine(routine) {
       const rest = { ...state.config };
@@ -542,12 +552,9 @@ export function createStore(adapter) {
     refreshToday() {
       const t = todayStr();
       if (t === state.today) return;
-      const wasToday = state.selected === state.today;
       state.today = t;
       state.daysRev++;
-      if (wasToday) {
-        state.selected = t;
-      }
+      state.selected = t; // 지난날을 고치던 채 날이 바뀌어도 새 오늘로: 다음 날 첫 체크가 지난날에 섞이지 않게
       emit();
     },
 
