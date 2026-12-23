@@ -27,8 +27,17 @@ export function createDbAdapter(db, { kind, label, account }) {
     account,
 
     subscribe({ onConfig, onDays, onError }) {
+      const config = db.doc('config/main');
+      let asked = false;
       const unsubs = [
-        db.doc('config/main').onSnapshot((s) => onConfig(s.exists ? s.data() : null), onError),
+        config.onSnapshot((s) => {
+          const unsure = !s.exists && !!s.fromCache;
+          onConfig(s.exists ? s.data() : null, { unsure });
+          if (!unsure || asked) return;
+          // 서버도 ‘없음’이면 값이 그대로라 다시 알려 주지 않으므로, 정말 없는 새 계정인지 한 번 물어봄
+          asked = true;
+          config.get().then((now) => { if (!now.exists && !now.fromCache) onConfig(null); }).catch(() => {});
+        }, onError),
         db.collection('days').onSnapshot((s) => {
           const out = {};
           s.docs.forEach((d) => {

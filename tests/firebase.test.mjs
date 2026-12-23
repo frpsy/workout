@@ -306,3 +306,48 @@ test('빠른 열기: 오프라인·시간 초과로 확인하지 못한 경우�
     delete globalThis.localStorage;
   }
 });
+
+test('이 기기에서 연 적 있는 계정은 로그인 확인이 늦어도 브라우저 저장으로 넘어가지 않고 기다림', async () => {
+  globalThis.localStorage = fakeLocalStorage();
+  try {
+    const waits = [];
+    const open = () => {
+      const l = loader({ user: { uid: 'u1', email: '' }, db: fakeDb({ 'config/main': { v: 2 } }) });
+      return run({ load: async () => {
+        const fb = (await l.load()).connect();
+        return { connect: () => ({ ...fb, authReady: (ms) => (waits.push(ms), fb.authReady()) }) };
+      } });
+    };
+    await open();
+    await open();
+    assert.equal(waits[0], 5000, '처음 쓰는 기기는 오래 붙잡지 않음');
+    assert.ok(waits[1] >= 60_000, 'Firebase가 저장된 로그인으로 넘어갈 때까지');
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('오프라인이라 설정이 있는지 모를 때는 기본 설정으로 계정 설정을 덮지 않음', async () => {
+  const { createStore } = await import('../js/store.js');
+  const saved = async (snap, server = async () => { throw new Error('offline'); }) => {
+    const db = fakeDb();
+    const doc = db.doc;
+    db.doc = (path) => (path === 'config/main' ? { ...doc(path), get: server, onSnapshot: (ok) => (ok(snap), () => {}) } : doc(path));
+    const store = createStore(createDbAdapter(db, { kind: 'firebase', label: '' }));
+    await new Promise((r) => setImmediate(r));
+    store.actions.toggleRoutine('wake');
+    store.actions.flushAll();
+    await new Promise((r) => setImmediate(r));
+    return [...db.data.keys()].sort();
+  };
+  const none = { exists: false, data: () => undefined };
+  const day = (keys) => keys.some((k) => k.startsWith('days/'));
+  const unsure = await saved({ ...none, fromCache: true });
+  assert.ok(day(unsure) && !unsure.includes('config/main'));
+  const sure = await saved({ ...none, fromCache: false });
+  assert.ok(day(sure) && sure.includes('config/main'), '정말 없으면 지금처럼 저장');
+  const confirmed = await saved({ ...none, fromCache: true }, async () => ({ ...none, fromCache: false }));
+  assert.ok(confirmed.includes('config/main'), '기기 사본이 먼저 왔어도 서버가 없다고 확인하면 저장');
+  const still = await saved({ ...none, fromCache: true }, async () => ({ ...none, fromCache: true }));
+  assert.ok(!still.includes('config/main'));
+});

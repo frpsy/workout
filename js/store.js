@@ -73,12 +73,12 @@ export function createStore(adapter) {
   /* ---------- 저장소에서 들어오는 값 ---------- */
 
   adapter.subscribe({
-    onConfig(raw) {
+    onConfig(raw, { unsure = false } = {}) {
       if (configWrite || configDirty) return;
       state.config = normalizeConfig(raw, state.config.startDate);
       if (raw && (raw.runPlan !== undefined || raw.age !== undefined || raw.program === 'endurance' || raw.equipment?.includes?.('tread'))) legacyConfig = true;
       state.configRev++;
-      state.configSaved = !!raw;
+      state.configSaved = !!raw || unsure; // 오프라인이라 모를 때는 기본 설정이 계정의 설정을 덮지 않게, 있는 것으로 봄
       state.loaded.config = true;
       if (state.loaded.days && state.status.text === '불러오는 중…') state.status = { text: '', error: false };
       emit();

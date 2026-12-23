@@ -3,10 +3,11 @@
 // 어댑터는 모두 같은 모양입니다:
 //   {
 //     kind, label, synced,
-//     subscribe({ onConfig(rawOrNull), onDays({date: raw}), onError(err) }) -> unsubscribe,
+//     subscribe({ onConfig(rawOrNull, { unsure }?), onDays({date: raw}), onError(err) }) -> unsubscribe,
 //     saveConfig(doc) -> Promise,
 //     saveDay(date, doc) -> Promise,
 //   }
+// unsure: 서버에 묻지 못하고 기기 사본만 보아 설정이 정말 없는지 모름(기본 설정을 저장하지 않음)
 // 저장 공간이 가득 차면 { code: 'quota_exceeded' } 오류를 던집니다.
 // 선택 사항: account = { email?, signIn?(), signOut?() } — 설정 화면에 로그인·로그아웃 버튼을 보여 줍니다.
 // 다른 백엔드를 붙이려면 같은 모양으로 파일을 하나 만들고 아래 createStorage()의 순서에 넣으면 됩니다.

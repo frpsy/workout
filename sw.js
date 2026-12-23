@@ -88,26 +88,59 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// 신호가 약해 서버가 응답하지 않으면(끊긴 것과 달리 오류도 나지 않음) 화면이 열리지 않으므로, 페이지는 3초만 기다리고 저장해 둔 판으로 엽니다.
+// 그 화면이 쓰는 스크립트·스타일도 잠시 저장해 둔 것부터 써서 같은 판끼리 맞춥니다.
+const NAV_WAIT_MS = 3000;
+const CACHE_FIRST_MS = 30_000;
+let cacheFirstUntil = 0;
+
+/** 서버에서 받아 저장해 둠. keep()이 false면(이미 저장해 둔 판으로 연 뒤 늦게 온 응답) 저장하지 않음 */
+async function fromServer(req, keep = () => true) {
+  // GitHub Pages는 파일을 10분(max-age=600) 동안 브라우저 HTTP 캐시에 두므로, 그대로 받으면 새 스크립트와
+  // 10분 전 스타일이 섞일 수 있습니다. 매번 서버에 바뀌었는지 물어(바뀌지 않았으면 304로 금방 끝남) 항상 같은 판을 씁니다.
+  const res = await fetch(req, { cache: 'no-cache' });
+  if (res.ok && keep()) {
+    const copy = res.clone();
+    caches.open(CACHE).then((c) => c.put(req, copy));
+  }
+  return res;
+}
+
+async function fromCache(req) {
+  const page = req.mode === 'navigate';
+  const hit = await caches.match(req, { ignoreSearch: page });
+  // 스크립트·이미지 요청에 HTML을 돌려주면 모듈 로딩이 깨지므로 페이지 이동에만 대체합니다.
+  return hit || (page ? caches.match('./index.html') : undefined);
+}
+
+async function openPage(req) {
+  let late = false;
+  let timer;
+  const server = fromServer(req, () => !late).catch(() => null);
+  const wait = new Promise((resolve) => { timer = setTimeout(resolve, NAV_WAIT_MS); });
+  const res = await Promise.race([server, wait]);
+  clearTimeout(timer);
+  if (res) {
+    cacheFirstUntil = 0;
+    return res;
+  }
+  const hit = await fromCache(req);
+  if (!hit) return (await server) || Response.error();
+  late = true;
+  cacheFirstUntil = Date.now() + CACHE_FIRST_MS;
+  return hit;
+}
+
+async function openFile(req) {
+  if (Date.now() < cacheFirstUntil) {
+    const hit = await fromCache(req);
+    if (hit) return hit;
+  }
+  return fromServer(req).catch(async () => (await fromCache(req)) || Response.error());
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(
-    // GitHub Pages는 파일을 10분(max-age=600) 동안 브라우저 HTTP 캐시에 두므로, 그대로 받으면 새 스크립트와
-    // 10분 전 스타일이 섞일 수 있습니다. 매번 서버에 바뀌었는지 물어(바뀌지 않았으면 304로 금방 끝남) 항상 같은 판을 씁니다.
-    fetch(req, { cache: 'no-cache' })
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      })
-      .catch(async () => {
-        const hit = await caches.match(req, { ignoreSearch: req.mode === 'navigate' });
-        if (hit) return hit;
-        // 스크립트·이미지 요청에 HTML을 돌려주면 모듈 로딩이 깨지므로 페이지 이동에만 대체합니다.
-        if (req.mode === 'navigate') return caches.match('./index.html');
-        return Response.error();
-      })
-  );
+  e.respondWith(req.mode === 'navigate' ? openPage(req) : openFile(req));
 });
