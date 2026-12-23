@@ -40,7 +40,8 @@ export function connect(config) {
     return firestore;
   };
 
-  const docSnap = (s) => ({ exists: s.exists(), data: () => s.data() });
+  // fromCache: 서버 확인 없이 기기 사본에서 온 값. ‘없음’이면 정말 없는지 알 수 없음
+  const docSnap = (s) => ({ exists: s.exists(), fromCache: s.metadata.fromCache, data: () => s.data() });
   const colSnap = (s) => ({ docs: s.docs.map((d) => ({ id: d.id, data: () => d.data() })), empty: s.empty });
 
   return {

@@ -6,6 +6,9 @@ import { readText, writeText } from '../local-store.js';
 import { createDbAdapter } from './claude-db.js';
 
 const AUTH_WAIT = 5000;
+// 이 기기에서 계정으로 연 적이 있으면 더 기다립니다. 5초 만에 브라우저 저장으로 열면 그동안의 체크가 계정에 합쳐지지 않습니다.
+// Firebase는 응답이 없으면 요청마다 30초 뒤 저장된 로그인으로 넘어가므로 그보다 길게 둡니다. 로그아웃 상태는 바로 알 수 있어 늦어지지 않습니다.
+const KNOWN_AUTH_WAIT = 90_000;
 const PROBE_WAIT = 6000; // 이보다 오래 걸리면 오프라인으로 보고 기기에 저장된 값으로 엽니다
 const OK_KEY = 'workout-check:account-ready:v2'; // 이전 실패를 정상으로 표시했던 계정도 한 번 다시 확인
 
@@ -29,7 +32,7 @@ export async function createFirebaseStorage({ config, createLocal, readLocal, lo
   onStep('auth');
   let user;
   try {
-    user = await fb.authReady(AUTH_WAIT);
+    user = await fb.authReady(readText(OK_KEY) ? KNOWN_AUTH_WAIT : AUTH_WAIT);
   } catch {
     return null;
   }
