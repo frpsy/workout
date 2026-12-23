@@ -89,6 +89,20 @@ test('연결이 끊겼으면 기다리지 않고 저장해 둔 것을 쓰고, �
   assert.equal((await worker({ fetch: async () => { throw new TypeError('offline'); } }).open(file('b.js'))).body, '오류');
 });
 
+test('서버가 붐비거나 고장 나면(429·5xx) 오류 화면 대신 저장해 둔 것으로 열고, 없으면 받은 오류를 그대로 보인다', async () => {
+  for (const status of [429, 503]) {
+    const down = async () => ({ ok: false, status, body: '오류 ' + status, clone: () => ({}) });
+    const w = worker({ fetch: down, store: { [page.url]: res('옛 화면'), [file('a.js').url]: res('옛 파일') } });
+    assert.equal((await w.open(file('a.js'))).body, '옛 파일');
+    assert.equal((await w.open(page)).body, '옛 화면');
+    assert.deepEqual(w.puts, [], '오류는 저장하지 않음');
+    assert.equal((await worker({ fetch: down }).open(page)).body, '오류 ' + status);
+    assert.equal((await worker({ fetch: down }).open(file('a.js'))).body, '오류 ' + status);
+  }
+  const missing = async () => ({ ok: false, status: 404, body: '없음', clone: () => ({}) });
+  assert.equal((await worker({ fetch: missing, store: { [file('a.js').url]: res('옛') } }).open(file('a.js'))).body, '없음', '지운 파일은 지운 대로');
+});
+
 test('다른 주소나 저장 요청은 건드리지 않는다', () => {
   const w = worker({ fetch: never });
   assert.equal(w.open({ method: 'GET', mode: 'cors', url: 'https://firestore.test/x' }), null);
