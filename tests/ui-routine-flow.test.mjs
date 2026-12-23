@@ -10,6 +10,7 @@ import { adapter, createStore, setup, tick, today } from './helpers/ui-env.mjs';
 import { mountHistory } from '../js/ui/history.js';
 import { mountRoutine } from '../js/ui/routine.js';
 import { EV } from '../js/events.js';
+import { workoutOn } from '../js/stats.js';
 
 const T = todayStr();
 const Y = addDays(T, -1);
@@ -209,6 +210,19 @@ test('쉬는 평일을 일요일 시간표로 바꾸면 그날 없는 일의 연
   assert.equal(routineStreak({}, days, 'daylight', '2026-12-28'), 1);
   days['2026-12-25'].routineSet = 'sun';
   assert.equal(routineStreak({}, days, 'daylight', '2026-12-28'), 2);
+});
+
+test('그날만 쓴 시간표의 운동도 기록 탭 운동일로 센다', () => {
+  const walk = [{ id: 'walk', t: '10:00', kind: 'move', title: '산책' }];
+  const config = { routine: { ...DEFAULT_ROUTINE, sun: walk } };
+  const day = { routine: ['walk'] };
+  assert.equal(workoutOn({ config, days: { '2026-12-25': day } }, '2026-12-25'), false);
+  assert.equal(workoutOn({ config, days: { '2026-12-25': { ...day, routineSet: 'sun' } } }, '2026-12-25'), true);
+});
+
+test('기록 탭: 체크한 항목이 시간표에서 모두 빠졌으면 0/12 대신 개수를 적는다', () => {
+  const { root } = setup({ id: 'history', fn: (r, s) => mountHistory(r, s) }, { days: { [T]: { routine: ['gone1', 'gone2'] } } });
+  assert.match(root.querySelector('#dayStatus').textContent, /루틴 2개/);
 });
 
 test('루틴 꾸준함: 최근 28일 가운데 해야 했던 날과 한 날, 낮은 순', () => {

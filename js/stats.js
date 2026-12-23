@@ -113,7 +113,7 @@ export function workoutOn({ days, config }, date) {
   return !!(day.workSec > 0 || day.sessions?.length || day.log?.length || day.full || hasChecks(day.entries) ||
     hasChecks(day.activeEntries) || day.rounds?.some((r) => hasChecks(r.entries)) ||
     day.wrap === 'move' || day.wrap === 'both' || (day.recover?.walk && day.recover?.stretch) ||
-    routineFor(config, date).some((v) => v.kind === 'move' && day.routine?.includes(v.id)));
+    routineFor(config, date, day).some((v) => v.kind === 'move' && day.routine?.includes(v.id)));
 }
 
 export function workoutTrend(state) {

@@ -157,6 +157,7 @@ export function mountTabs(nav, pager, { win = window, doc = document } = {}) {
     const page = pages[TABS.indexOf(current)];
     const scroller = page?.querySelector('.today-scroll') || page;
     if (scroller) scroller.scrollTop = 0;
+    pager.scrollTop = 0; // #today 주소로 열면 틀 자체도 내려가 탭 제목이 덮개 뒤로 숨음
   };
   fromAddress();
   measure();

@@ -4,7 +4,7 @@ import { DEFAULT_SETS, LIMITS, UNITS } from '../config.js';
 import { EQUIPMENT, libById, libFor, libraryGroups, videoForExercise, videoSearchUrl } from '../library.js';
 import { DOW, dowName, labelMD, todayStr } from '../dates.js';
 import { fmtKo } from '../session.js';
-import { newExerciseId, validateConfig } from '../model.js';
+import { mergeConfig, newExerciseId, validateConfig } from '../model.js';
 import { canPlayInSilentMode, isSilentModeOn, playSound, setSilentMode } from '../sound.js';
 import { VERSION } from '../version.js';
 import { $, esc } from './dom.js';
@@ -56,6 +56,7 @@ function programCard(p) {
 export function mountSettings(root, store) {
   const { actions } = store;
   let draft = null;
+  let base = null; // 초안을 연 때의 설정. 저장할 때 다른 탭에서 바뀐 값과 가려냄
   let dirty = false;
   let lastRev = -1;
   let confirmDelete = null; // 삭제 확인 중인 운동 id
@@ -212,6 +213,7 @@ export function mountSettings(root, store) {
 
   function loadDraft() {
     draft = clone(store.state.config);
+    base = clone(draft);
     setDirty(false);
     renderDraft();
   }
@@ -461,8 +463,16 @@ export function mountSettings(root, store) {
     }
     box.hidden = true;
     try {
-      await actions.saveConfig(clone(draft));
-      setDirty(false);
+      const merged = mergeConfig(base, draft, store.state.config);
+      const saving = actions.saveConfig(clone(merged));
+      base = clone(merged);
+      if (JSON.stringify(merged) !== JSON.stringify(draft)) {
+        draft = merged;
+        renderDraft();
+      }
+      const sent = JSON.stringify(draft);
+      await saving;
+      if (JSON.stringify(draft) === sent) setDirty(false); // 저장을 기다리는 사이 더 고친 것은 남겨 둠
     } catch {
       /* 상태 줄에 표시됨 */
     }

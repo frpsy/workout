@@ -180,31 +180,38 @@ export function mountToday(root, store) {
   if (scroll) scroll.after(notice);
   else root.append(notice);
   let undoTimer;
-  let lastSet;
+  let undoLast = null;
   function dismissUndo() {
     clearTimeout(undoTimer);
-    lastSet = null;
+    undoLast = null;
     notice.hidden = true;
   }
-  function offerUndo(row, count) {
+  /** 5초 동안 ‘실행 취소’ 알림. 세트 체크와 운동 시간 초기화가 함께 씀. valid: 그사이 상태가 바뀌어 되돌릴 수 없으면 false */
+  function showUndo(text, run, valid) {
     dismissUndo();
-    lastSet = { row, count, date: store.state.selected, round: store.state.days[store.state.selected]?.rounds?.length || 0 };
-    notice.firstElementChild.textContent = `${row.ex.name} ${count}세트 완료`;
+    undoLast = { run, valid };
+    notice.firstElementChild.textContent = text;
     notice.hidden = false;
     undoTimer = setTimeout(dismissUndo, 5000);
   }
+  function offerUndo(row, count) {
+    const date = store.state.selected;
+    const round = store.state.days[date]?.rounds?.length || 0;
+    const valid = () => date === store.state.selected && round === (store.state.days[date]?.rounds?.length || 0) &&
+      rows.get(row.ex.id) === row && store.view(date, row.ex, store.resolver()).setsDone === count;
+    showUndo(`${row.ex.name} ${count}세트 완료`, () => {
+      row.undo.click();
+      emit(EV.ended);
+    }, valid);
+  }
   notice.lastElementChild.addEventListener('click', () => {
-    if (!lastSet) return;
-    const { row, date, round, count } = lastSet;
+    const undo = undoLast;
     dismissUndo();
-    if (date !== store.state.selected || round !== (store.state.days[date]?.rounds?.length || 0) ||
-        rows.get(row.ex.id) !== row || store.view(date, row.ex, store.resolver()).setsDone !== count) return;
-    row.undo.click();
-    emit(EV.ended);
+    if (undo && (!undo.valid || undo.valid())) undo.run();
   });
   $('#wAgain', root).addEventListener('click', dismissUndo);
 
-  const workbar = mountWorkbar(root, store);
+  const workbar = mountWorkbar(root, store, { showUndo, dismissUndo });
   const renderLoginNote = mountLoginNote(root, store);
 
   /** 운동 계획과 회복 체크는 현재 회차의 진행률과 분리해 하루 단위로 표시합니다. */
@@ -245,6 +252,13 @@ export function mountToday(root, store) {
     const nudge = $('#todoNudge', root);
     nudge.hidden = !(selected === today && strPlanned && yMissed && !started);
     nudge.textContent = '어제는 쉬었으니 오늘은 짧게라도 해 봐요.';
+    // 거른 다음 날에는 접힌 메뉴 밖에서 바로 보이게, 평소에는 메뉴 안에 둠
+    const fold = $('.work-extra', root);
+    if (nudge.hidden === !fold.contains(nudge)) {
+      const lines = [nudge, $('#todoMini', root)];
+      if (nudge.hidden) $('.exercise-week', root).prepend(...lines);
+      else fold.before(...lines);
+    }
     // 바쁜 날(2분 규칙): 근력은 종목마다 1세트면 그날 할 일을 한 것으로. 다 했으면 숨김
     const mini = !!days[selected]?.mini;
     const miniBox = $('#todoMini', root);
@@ -477,8 +491,7 @@ export function mountToday(root, store) {
     const pr = picked && picked.date === selected ? rows.get(picked.id) : null;
     if (picked && !(pr && !store.view(selected, pr.ex, res).done)) picked = null;
     let done = 0;
-    if (lastSet && (lastSet.date !== selected || rows.get(lastSet.row.ex.id) !== lastSet.row ||
-        store.view(selected, lastSet.row.ex, res).setsDone !== lastSet.count)) dismissUndo();
+    if (undoLast?.valid && !undoLast.valid()) dismissUndo();
     const focus = $('#setFocus', root);
     focus.hidden = true;
     let currentSeen = !!picked;

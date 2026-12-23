@@ -1328,7 +1328,7 @@ details summary::-webkit-details-marker { display: none; } /* iOS Safari의 삼�
 }
 
 /* 기록 탭: 고른 날 카드(총 시간·시각·종목별 한 것·소감) */
-.daycard { display: flex; flex-direction: column; gap: 8px; }
+.daycard { display: flex; flex-direction: column; gap: 8px; scroll-margin-bottom: calc(var(--tabbar-h) + 16px); }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--gap); }
 .day-head .sec { margin: 0; }
 .day-head .sec small { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
@@ -2298,7 +2298,7 @@ tr.cur td { background: var(--accent-soft); }
 
 /* 공통 제목과 읽기 흐름 */
 body { font-variant-numeric: tabular-nums; }
-.rt-head, .page-title { border-bottom: 0; padding-bottom: 0; }
+.rt-head, .page-title, .topbar { border-bottom: 0; padding-bottom: 0; }
 .page-title, .workout-title { font-size: var(--fs-3xl); letter-spacing: -.045em; }
 .rt-now {
   --muted: var(--focus-muted);
@@ -2347,7 +2347,6 @@ body { font-variant-numeric: tabular-nums; }
 .qt-deck-acts .btn { height: 44px; }
 .qt-filter .chip { border-radius: var(--r-field); }
 .qt-item p { line-height: 1.75; }
-#settings .sgh { color: var(--accent); font-size: var(--fs-md); font-weight: 500; }
 #settings .slist { border: 0; }
 #settings .srow { min-height: 54px; }
 @media (max-width: 374px) {

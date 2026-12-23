@@ -12,7 +12,7 @@ import { EV, emit, on } from '../events.js';
 import { normalizeRoutineChecks, routineFor, toMin } from '../routine.js';
 
 /** 돌려주는 값: render(저장 상태가 바뀔 때 다시 그림), autoStart(세트 체크 전후 상태를 받아 첫 세트면 시작) */
-export function mountWorkbar(root, store) {
+export function mountWorkbar(root, store, { showUndo = () => {}, dismissUndo = () => {} } = {}) {
   const { actions } = store;
   const options = root.querySelector('.work-extra');
   const week = root.querySelector('.exercise-week');
@@ -193,6 +193,7 @@ export function mountWorkbar(root, store) {
   });
 
   function startWork() {
+    dismissUndo();
     session.start(store.state.today);
     ticking(true);
   }
@@ -226,9 +227,18 @@ export function mountWorkbar(root, store) {
     haptic();
     ticking(false);
     const st = store.state;
+    const saved = session.snapshot();
+    const wasCancelled = cancelledMidRound;
     cancelledMidRound = st.selected === st.today && store.hasProgress(st.today, { current: true });
     session.cancel();
     renderWork();
+    // ‘종료’ 바로 옆이라 잘못 누를 수 있음: 5초 동안 되돌릴 수 있게
+    showUndo('운동 시간을 초기화했어요', () => {
+      if (!session.restore(saved)) return;
+      cancelledMidRound = wasCancelled;
+      ticking(!session.paused);
+      renderWork();
+    });
   });
   // 화면을 다시 켰을 때 흐른 시간을 바로 보여 줌
   document.addEventListener('visibilitychange', () => {

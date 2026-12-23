@@ -552,12 +552,9 @@ export function createStore(adapter) {
     refreshToday() {
       const t = todayStr();
       if (t === state.today) return;
-      const wasToday = state.selected === state.today;
       state.today = t;
       state.daysRev++;
-      if (wasToday) {
-        state.selected = t;
-      }
+      state.selected = t; // 지난날을 고치던 채 날이 바뀌어도 새 오늘로: 다음 날 첫 체크가 지난날에 섞이지 않게
       emit();
     },
 
