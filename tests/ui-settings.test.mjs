@@ -352,14 +352,8 @@ test('설정: 나이·달리기 칸은 없고, 예전 설정의 나이·달리�
   assert.deepEqual(doc.restDays, [0, 2, 4, 6], '쉬는 요일은 그대로');
 });
 
-test('설정: 프로그램이 있으면 캘린더 일정 파일을 내려받을 수 있음', async () => {
-  const ad = adapter({ config: { startDate: '2026-11-02', program: 'starter', restDays: [0, 2, 3, 4, 6], runPlan: { 2: 30, 4: 30, 6: 30 } } });
-  document.body.innerHTML = '<div id="settings"></div>';
-  const store = createStore(ad);
-  await tick();
-  const root = document.getElementById('settings');
-  store.subscribe(mountSettings(root, store));
-  assert.equal(root.querySelector('#icsBox').hidden, false);
+/** ‘캘린더에 추가’를 눌러 받은 파일 이름과 내용 */
+async function downloadIcs(root) {
   let blob = null;
   let name = '';
   const orig = [URL.createObjectURL, URL.revokeObjectURL, window.HTMLAnchorElement.prototype.click];
@@ -367,13 +361,45 @@ test('설정: 프로그램이 있으면 캘린더 일정 파일을 내려받을 
   URL.revokeObjectURL = () => {};
   window.HTMLAnchorElement.prototype.click = function () { name = this.download; };
   try {
-    root.querySelector('#icsTime').value = '06:00';
     root.querySelector('#icsBtn').click();
   } finally {
     [URL.createObjectURL, URL.revokeObjectURL, window.HTMLAnchorElement.prototype.click] = orig;
   }
+  return { name, text: await blob.text() };
+}
+async function mountWith(config) {
+  document.body.innerHTML = '<div id="settings"></div>';
+  const store = createStore(adapter({ config }));
+  await tick();
+  const root = document.getElementById('settings');
+  store.subscribe(mountSettings(root, store));
+  return { store, root };
+}
+const only = (id, t, kind) => [{ id, t, kind, title: '한 가지' }];
+
+test('설정: 캘린더 일정은 하루 시간표의 운동 시각을 따르고, 시간표를 바꾸면 표시와 파일이 함께 바뀜', async () => {
+  const { store, root } = await mountWith({ startDate: '2026-11-02', program: 'starter', restDays: [0, 2, 3, 4, 6] });
+  assert.equal(root.querySelector('#icsBox').hidden, false);
+  assert.equal(root.querySelector('#icsTime').hidden, true, '시간표에 시각이 있으면 시각 칸을 숨김');
+  assert.equal(root.querySelector('#icsLabel').textContent, '캘린더 알림 · 평일\u00a011:30');
+  root.querySelector('#icsBtn').focus(); // 설정에 초점이 남아 있어도 표시가 옛 시각에 머물지 않아야 함
+  await store.actions.saveRoutine({ weekday: only('workout', '18:40', 'move'), added: ['bodyweight'] });
+  await tick();
+  assert.equal(root.querySelector('#icsLabel').textContent, '캘린더 알림 · 평일\u00a018:40');
+  const { name, text } = await downloadIcs(root);
   assert.equal(name, 'dayflow-운동일정.ics');
-  assert.match(await blob.text(), /DTSTART:\d{8}T060000/);
+  assert.equal((text.match(/DTSTART:\d{8}T184000/g) || []).length, 2);
+  assert.match(text, /SEQUENCE:[1-9]\d+\r\n/);
+});
+
+test('설정: 시간표에 운동이 없는 요일이 있으면 시각 칸을 보이고 그 시각으로 받음', async () => {
+  const { root } = await mountWith({ startDate: '2026-11-02', program: 'starter', restDays: [0, 2, 3, 4, 6], routine: { weekday: only('read', '09:00', 'focus'), added: ['bodyweight'] } });
+  assert.equal(root.querySelector('#icsTime').hidden, false);
+  assert.equal(root.querySelector('#icsLabel').textContent, '캘린더 알림');
+  assert.equal(root.querySelector('#icsNone').hidden, false);
+  assert.match(root.querySelector('#icsNone').textContent, /^평일 시간표에는/);
+  root.querySelector('#icsTime').value = '06:00';
+  assert.match((await downloadIcs(root)).text, /DTSTART:\d{8}T060000/);
 });
 
 test('설정: 사용 중인 운동이 세 개면 네 번째는 켤 수 없고, 하나를 끄면 켤 수 있음', async () => {

@@ -73,11 +73,11 @@ test('지난주 같은 요일까지와 비교: 근력 횟수 차이', () => {
   assert.deepEqual(vs, { strength: 1, beforeStrength: 1 });
 });
 
-test('내 루틴: 월~토 근력, 일요일 회복. 평일 11:30, 토요일 08:00', () => {
+test('내 루틴: 월~토 근력, 일요일 회복. 시각은 하루 시간표에 있어 계획에는 없음', () => {
   const c = applyProgram({ startDate: '2026-11-01', restDays: [0], exercises: [], plan: {} }, 'mine');
   assert.deepEqual(c.restDays, [0]);
-  assert.deepEqual(planOn(c, '2026-12-14'), { strength: true, time: '11:30' }); // 월
-  assert.deepEqual(planOn(c, '2026-12-19'), { strength: true, time: '08:00' }); // 토
+  assert.deepEqual(planOn(c, '2026-12-14'), { strength: true }); // 월
+  assert.deepEqual(planOn(c, '2026-12-19'), { strength: true }); // 토
   const sun = planOn(c, '2026-12-13');
   assert.equal(sun.recover, true);
   assert.equal(sun.strength, false);

@@ -179,6 +179,12 @@ export function routineFor(config, date, day) {
   return list.some((v) => v.since > date) ? list.filter((v) => !(v.since > date)) : list;
 }
 
+/** 그날 시간표의 운동 시각('HH:MM'): 기본 ‘운동’ 항목이 먼저, 지웠으면 그날 첫 운동 종류 항목. 없으면 '' */
+export function workoutTime(config, date, day) {
+  const moves = routineFor(config, date, day).filter((v) => v.kind === 'move');
+  return (moves.find((v) => v.id === 'workout') || moves[0])?.t || '';
+}
+
 /** 그날 체크한 항목 id 목록(중복·잘못된 값 제거). 없으면 빈 배열 */
 export function normalizeRoutineChecks(raw) {
   if (!Array.isArray(raw)) return [];

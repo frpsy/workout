@@ -10,9 +10,10 @@ import { VERSION } from '../version.js';
 import { $, esc } from './dom.js';
 import { icon } from './icon.js';
 import { mountSoundToggle } from './sound-ui.js';
-import { applyProgram, programById, PROGRAMS } from '../program.js';
+import { applyProgram, PROGRAMS } from '../program.js';
 import { openOnboard } from './onboard.js';
-import { buildIcs } from '../ics.js';
+import { buildIcs, slotLabel, weekSlots } from '../ics.js';
+import { ROUTINE_SETS, setFor } from '../routine.js';
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 /** 설정 운동 목록의 운동법 영상 링크(영상이 없으면 유튜브 검색) */
@@ -48,7 +49,7 @@ function programCard(p) {
     `<button type="button" class="program" role="radio" aria-checked="false" data-program="${p.id}">` +
     `<span class="program-head"><b>${p.name}</b><span>${p.desc}</span></span>` +
     `<span class="program-week" aria-hidden="true">${days}</span>` +
-    `<span class="program-sum">근력 주 ${p.strength.length}회${p.recover ? ` · 회복 주 ${p.recover.length}회` : ''}${p.time ? ` · 평일 ${p.time[1]}` : ''}</span>` +
+    `<span class="program-sum">근력 주 ${p.strength.length}회${p.recover ? ` · 회복 주 ${p.recover.length}회` : ''}</span>` +
     '</button>'
   );
 }
@@ -76,7 +77,8 @@ export function mountSettings(root, store) {
           <input id="icsTime" type="time" value="07:00">
           <button type="button" class="btn ghost sm" id="icsBtn">캘린더에 추가</button>
         </div>
-        <p class="shint">운동하는 요일마다 반복 일정과 10분 전 알림이 휴대폰 캘린더에 들어가요. 프로그램을 바꾸면 다시 받아 주세요.</p>
+        <p class="shint" id="icsNone" hidden></p>
+        <p class="shint">하루 시간표의 운동 시각에 맞춰 반복 일정과 10분 전 알림이 휴대폰 캘린더에 들어가요. 시간표나 프로그램을 바꾸면 다시 받아 주세요.</p>
       </div>
     </section>
 
@@ -235,12 +237,21 @@ export function mountSettings(root, store) {
     for (const box of root.querySelectorAll('#restDays input')) box.checked = (draft.restDays || []).includes(+box.value);
     for (const box of root.querySelectorAll('#equip input')) box.checked = !draft.equipment || draft.equipment.includes(box.value);
     for (const b of root.querySelectorAll('.program')) b.setAttribute('aria-checked', String(b.dataset.program === draft.program));
-    el('icsBox').hidden = !store.state.config.program; // 저장된 프로그램이 있을 때만
-    // 요일마다 시각을 정해 둔 프로그램(내 루틴)은 그 시각으로 넣으므로 시각 칸을 숨김
-    const timed = programById(store.state.config.program)?.time;
-    el('icsTime').hidden = !!timed;
-    el('icsLabel').textContent = timed ? `캘린더 알림 · 평일 ${timed[1]} · 주말 ${timed[6]}` : '캘린더 알림';
     renderList();
+  }
+
+  /** 캘린더 줄: 초안이 아니라 저장된 설정을 보여 주므로 설정을 고치는 중에도 다시 그림 */
+  function renderIcs({ config, today }) {
+    el('icsBox').hidden = !config.program; // 저장된 프로그램이 있을 때만
+    if (!config.program) return;
+    const slots = weekSlots(config, today);
+    const label = slotLabel(slots);
+    // 시간표에 운동이 없는 요일이 있을 때만 시각을 고르게 함
+    const none = ROUTINE_SETS.filter(({ id }) => slots.some((s) => !s.time && setFor(s.date) === id)).map((v) => v.label);
+    el('icsTime').hidden = !none.length;
+    el('icsNone').hidden = !none.length;
+    el('icsNone').textContent = none.length ? `${none.join('·')} 시간표에는 운동이 없어서 위에서 고른 시각으로 넣어요.` : '';
+    el('icsLabel').textContent = label ? `캘린더 알림 · ${label}` : '캘린더 알림';
   }
 
   function renderList() {
@@ -400,7 +411,7 @@ export function mountSettings(root, store) {
 
   // 캘린더 일정: 저장된 프로그램 요일로 .ics 파일을 만들어 내려받음(휴대폰이 캘린더에 넣을지 물음)
   el('icsBtn').addEventListener('click', () => {
-    const text = buildIcs(store.state.config, { time: el('icsTime').value || '07:00', today: store.state.today });
+    const text = buildIcs(store.state.config, { time: el('icsTime').value || '07:00', today: store.state.today, seq: Math.floor(Date.now() / 60000) });
     if (!text || typeof URL.createObjectURL !== 'function') return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
@@ -651,5 +662,6 @@ export function mountSettings(root, store) {
       lastRev = state.rev;
       loadDraft();
     }
+    renderIcs(state);
   };
 }
