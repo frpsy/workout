@@ -10,13 +10,12 @@ import { isComplete } from './stats.js';
 /** 요일 번호: 0 일 · 1 월 … 6 토 */
 export const PROGRAMS = [
   {
-    // 내 루틴: 평일 점심, 토요일 아침에 근력. 일요일은 회복(경사 걷기·스트레칭)
+    // 내 루틴: 월~토 근력, 일요일은 회복(경사 걷기·스트레칭). 시각은 하루 시간표에만 둠(workoutTime)
     id: 'mine',
     name: '내 루틴',
     desc: '월~토 근력, 일요일은 회복',
     strength: [1, 2, 3, 4, 5, 6],
     recover: [0],
-    time: { 1: '11:30', 2: '11:30', 3: '11:30', 4: '11:30', 5: '11:30', 6: '08:00', 0: '08:00' },
   },
   {
     id: 'starter',
@@ -63,7 +62,7 @@ export function normalizeRecover(raw) {
 /** 회복을 다 했는지: 걷기와 스트레칭 둘 다 */
 export const recoveredOn = (day) => !!(day?.recover?.walk && day.recover.stretch);
 
-/** 그날 계획: { strength, recover, time }. time은 그 프로그램이 정해 둔 요일만 */
+/** 그날 계획: { strength, recover } */
 export function planOn(config, date) {
   const dow = parse(date).getDay();
   const started = date >= config.startDate; // 시작일 전에는 계획이 없음(지난 주를 놓친 것으로 세지 않게)
@@ -72,7 +71,6 @@ export function planOn(config, date) {
   if (!p) return plan;
   // 회복 날은 그날 근력 계획이 없을 때만(요일을 직접 고친 경우 근력이 먼저)
   if (p.recover?.includes(dow) && !plan.strength && started) plan.recover = true;
-  if (p.time?.[dow]) plan.time = p.time[dow];
   return plan;
 }
 

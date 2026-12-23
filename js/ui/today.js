@@ -15,6 +15,7 @@ import { enableRowDrag } from './row-drag.js';
 import { EV, emit } from '../events.js';
 import { readJson, writeJson } from '../local-store.js';
 import { applyProgram, planOn, RECOVER_STRETCH_MIN, RECOVER_WALK_MIN, recoveredOn, reviewWeekOf, weekHabit } from '../program.js';
+import { workoutTime } from '../routine.js';
 import { ONBOARD_KEY, onboardOpen, openOnboard } from './onboard.js';
 
 
@@ -510,7 +511,8 @@ export function mountToday(root, store) {
 
     const plan = planOn(config, selected);
     renderPlan(state, plan, rows.size);
-    if (plan.strength && plan.time) $('#weekLabel', root).append(` · ${plan.time}`);
+    const at = plan.strength && config.program && workoutTime(config, selected, state.days[selected]);
+    if (at) $('#weekLabel', root).append(` · ${at}`);
 
     const segs = $('#segs', root);
     const total = rows.size;

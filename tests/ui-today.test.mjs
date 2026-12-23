@@ -744,6 +744,22 @@ test('오늘: 내 루틴 평일 주차 옆에 정해 둔 시각(11:30)이 보임
   store.actions.flushAll();
 });
 
+test('오늘: 하루 시간표에서 운동 시각을 바꾸면 주차 옆 시각도 바뀌고, 그날만 고른 시간표도 따름', () => {
+  const t = todayStr();
+  const dow = new Date(`${t}T00:00`).getDay();
+  const mon = addDays(t, dow === 0 ? -6 : 1 - dow);
+  const gym = (at) => [{ id: 'workout', t: at, kind: 'move', title: '운동' }];
+  const config = applyProgram({ startDate: addDays(mon, -14), restDays: [0], exercises: [] }, 'mine');
+  delete config.exercises;
+  config.routine = { weekday: gym('18:40'), sat: gym('07:10'), sun: gym('09:20'), added: ['bodyweight'] };
+  const { store, root } = setup(today, { config, days: { [addDays(mon, -7)]: { entries: {}, routineSet: 'sat' } } });
+  store.actions.select(mon);
+  assert.match(root.querySelector('#weekLabel').textContent, /18:40/);
+  store.actions.select(addDays(mon, -7));
+  assert.match(root.querySelector('#weekLabel').textContent, /07:10/);
+  store.actions.flushAll();
+});
+
 test('오늘: 처음 시작 시트를 ‘나중에’로 닫으면 가려 두었던 ‘내 루틴’ 안내가 바로 보임', () => {
   const { store, root } = setup(today);
   localStorage.removeItem('workout-check:onboard');
