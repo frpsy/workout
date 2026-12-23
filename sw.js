@@ -113,6 +113,9 @@ async function fromCache(req) {
   return hit || (page ? caches.match('./index.html') : undefined);
 }
 
+/** 서버가 붐비거나(429) 고장 나(5xx) 보낸 오류. 이때는 오류 화면 대신 저장해 둔 것을 씀 */
+const serverDown = (res) => res.status === 429 || res.status >= 500;
+
 async function openPage(req) {
   let late = false;
   let timer;
@@ -120,7 +123,7 @@ async function openPage(req) {
   const wait = new Promise((resolve) => { timer = setTimeout(resolve, NAV_WAIT_MS); });
   const res = await Promise.race([server, wait]);
   clearTimeout(timer);
-  if (res) {
+  if (res && !serverDown(res)) {
     cacheFirstUntil = 0;
     return res;
   }
@@ -136,7 +139,9 @@ async function openFile(req) {
     const hit = await fromCache(req);
     if (hit) return hit;
   }
-  return fromServer(req).catch(async () => (await fromCache(req)) || Response.error());
+  const res = await fromServer(req).catch(() => null);
+  if (res && !serverDown(res)) return res;
+  return (await fromCache(req)) || res || Response.error();
 }
 
 self.addEventListener('fetch', (e) => {
