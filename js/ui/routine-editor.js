@@ -1,7 +1,7 @@
 // 시간표 세 개를 한 초안에서 고치고 저장할 때만 반영합니다.
 import {
   DEFAULT_ROUTINE, newRoutineId, normalizeRoutineItem, ROUTINE_ADDED, ROUTINE_EXTRA_MAX,
-  ROUTINE_EXTRAS, ROUTINE_KINDS, ROUTINE_MAX, ROUTINE_NOTE_MAX, ROUTINE_SETS, ROUTINE_TITLE_MAX, setFor,
+  ROUTINE_EXTRAS, ROUTINE_KINDS, ROUTINE_MAX, ROUTINE_NOTE_MAX, ROUTINE_SETS, ROUTINE_TITLE_MAX, setOn,
 } from '../routine.js';
 import { $, esc } from './dom.js';
 import { icon } from './icon.js';
@@ -33,7 +33,9 @@ export function mountRoutineEditor(root, store, viewDate) {
   const restore = $('#rtRestore', root);
   const reset = $('#rtReset', root);
   const resetLabel = reset.textContent;
-  let draft, set, resetTimer;
+  const cancel = $('#rtCancel', root);
+  let draft, set, resetTimer, cancelTimer, opened;
+  const created = new Set(); // 이번에 새로 만든 항목 id: ‘모두에 넣기’를 고를 수 있음
   const deleted = [];
   const page = root.closest('.page');
   const top = () => { if (page) page.scrollTop = 0; };
@@ -47,8 +49,15 @@ export function mountRoutineEditor(root, store, viewDate) {
     reset.textContent = resetLabel;
   }
 
+  function disarmCancel() {
+    clearTimeout(cancelTimer);
+    cancel.classList.remove('armed');
+    cancel.textContent = '취소';
+  }
+
   function paint(openIndex = -1) {
     disarmReset();
+    disarmCancel();
     error.hidden = true;
     const items = draft[set];
     editor.querySelectorAll('input[name="rtSet"]').forEach((r) => (r.checked = r.value === set));
@@ -73,6 +82,7 @@ export function mountRoutineEditor(root, store, viewDate) {
               <summary>신호 · 함께 · 2분 버전 ${icon('down', 18)}</summary>
               ${ROUTINE_EXTRAS.map(({ f, label, hint }) => field(v, f, label, ROUTINE_EXTRA_MAX, hint)).join('')}
             </details>
+            ${created.has(v.id) ? `<label class="rt-every"><input type="checkbox" data-every${v.every ? ' checked' : ''}>평일·토·일 모두에 넣기</label>` : ''}
             <button type="button" class="link" data-copy="${i}"${add.disabled ? ' disabled' : ''}>항목 복제</button>
             <button type="button" class="link" data-del="${i}">삭제</button>
           </div>
@@ -84,7 +94,8 @@ export function mountRoutineEditor(root, store, viewDate) {
   edit.addEventListener('click', () => {
     const cfg = store.state.config.routine || DEFAULT_ROUTINE;
     draft = { ...structuredClone(cfg), added: [...ROUTINE_ADDED] };
-    set = setFor(viewDate());
+    set = setOn(viewDate(), store.state.days[viewDate()]);
+    opened = JSON.stringify(draft);
     view.hidden = true;
     editor.hidden = false;
     paint();
@@ -94,6 +105,8 @@ export function mountRoutineEditor(root, store, viewDate) {
 
   function close() {
     disarmReset();
+    disarmCancel();
+    created.clear();
     draft = null;
     deleted.length = 0;
     list.replaceChildren();
@@ -103,7 +116,14 @@ export function mountRoutineEditor(root, store, viewDate) {
     edit.focus({ preventScroll: true });
   }
 
-  $('#rtCancel', root).addEventListener('click', close);
+  // 고친 내용이 있으면 한 번 더 눌러야 버림
+  cancel.addEventListener('click', () => {
+    if (cancel.classList.contains('armed') || JSON.stringify(draft) === opened) return close();
+    disarmReset();
+    cancel.classList.add('armed');
+    cancel.textContent = '변경 버리기';
+    cancelTimer = setTimeout(disarmCancel, 3000);
+  });
   $('#rtSets', root).addEventListener('change', (ev) => {
     if (ev.target.name !== 'rtSet') return;
     set = ev.target.value;
@@ -124,6 +144,7 @@ export function mountRoutineEditor(root, store, viewDate) {
     const f = ev.target.dataset.f;
     if (!row || !f) return;
     disarmReset();
+    disarmCancel();
     const item = draft[set][Number(row.dataset.i)];
     item[f] = ev.target.value;
     ev.target.removeAttribute('aria-invalid');
@@ -131,6 +152,12 @@ export function mountRoutineEditor(root, store, viewDate) {
     $('.rt-time', row).textContent = item.t || '--:--';
     $('summary b', row).textContent = item.title.trim() || '새 항목';
     $('.rt-kind', row).textContent = ROUTINE_KINDS[item.kind];
+  });
+
+  list.addEventListener('change', (ev) => {
+    if (!ev.target.matches('[data-every]')) return;
+    draft[set][Number(ev.target.closest('.rt-ed').dataset.i)].every = ev.target.checked;
+    error.hidden = true;
   });
 
   function reveal(i, selector) {
@@ -145,7 +172,9 @@ export function mountRoutineEditor(root, store, viewDate) {
     const items = draft[set];
     if (items.length >= ROUTINE_MAX) return;
     const ids = new Set(ROUTINE_SETS.flatMap(({ id }) => draft[id]).map((v) => v.id));
-    items.splice(index, 0, { ...source, id: newRoutineId(ids) });
+    const id = newRoutineId(ids);
+    created.add(id);
+    items.splice(index, 0, { ...source, id, since: store.state.today });
     reveal(index, '[data-f="title"]').select();
   }
 
@@ -185,6 +214,17 @@ export function mountRoutineEditor(root, store, viewDate) {
       error.hidden = false;
       return;
     }
+    // ‘모두에 넣기’: 같은 id로 나머지 시간표에도 넣어 연속을 하나로 셉니다. 가득 찬 시간표가 있으면 저장하지 않음
+    const adds = ROUTINE_SETS.map(({ id, label }) => ({
+      id, label, items: ROUTINE_SETS.flatMap((s) => (s.id === id ? [] : draft[s.id].filter((v) => v.every))),
+    }));
+    const full = adds.find(({ id, items }) => items.length && draft[id].length + items.length > ROUTINE_MAX);
+    if (full) {
+      error.textContent = `${full.label} 시간표가 가득 차서 모두에 넣을 수 없어요.`;
+      error.hidden = false;
+      return;
+    }
+    for (const { id, items } of adds) draft[id] = [...draft[id], ...items.map((v) => ({ ...v }))];
     store.actions.saveRoutine(draft).catch(() => {}); // 저장 실패는 하루 탭에 표시
     close();
   });

@@ -66,6 +66,7 @@ export function mountToday(root, store) {
       <div class="round-action" id="roundAction" hidden>
         <span class="round-summary" id="roundSummary"></span>
         <button type="button" class="round-repeat" id="wAgain">운동 한 번 더 하기 ${icon('repeat', 18)}</button>
+        <button type="button" class="round-repeat" id="wRoutine" hidden></button>
       </div>
       <p id="setFocus" hidden></p>
       <div class="prog">

@@ -5,7 +5,7 @@ import { libById } from './library.js';
 import { entryView, hasChecks, markDone, markProgress, markSets, markUndone, mergeRounds, plannedTarget } from './day.js';
 import { isDateStr, todayStr } from './dates.js';
 import { normalizeBodyKg } from './body.js';
-import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini, normalizeWrap } from './routine.js';
+import { normalizeRoutine, normalizeRoutineChecks, normalizeRoutineMini, normalizeRoutineSet, normalizeWrap, setFor } from './routine.js';
 import { MAX_SESSIONS, NOTE_MAX, newExerciseId, normalizeConfig, normalizeDay, serializeConfig, serializeDay } from './model.js';
 import { createTargetResolver } from './progression.js';
 import { kgStep, setSetCount, syncSets } from './setlog.js';
@@ -473,6 +473,16 @@ export function createStore(adapter) {
       const day = ensureDay(date);
       if (choice === null) delete day.wrap;
       else day.wrap = choice;
+      commitDay(date);
+      return true;
+    },
+
+    /** 그날만 다른 시간표를 씀(공휴일·휴가). 요일대로면 남기지 않음. 반복 시간표와 이미 한 체크는 그대로 */
+    setRoutineSet(set, date = state.today) {
+      if (!state.ready || !isDateStr(date) || date > state.today || !normalizeRoutineSet(set)) return false;
+      const day = ensureDay(date);
+      if (set === setFor(date)) delete day.routineSet;
+      else day.routineSet = set;
       commitDay(date);
       return true;
     },

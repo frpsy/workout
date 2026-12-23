@@ -276,7 +276,7 @@ test('운동하지 않은 날에도 루틴과 몸무게를 그날 카드에 표�
   const { root } = setup(history, { days: { [todayStr()]: { entries: {}, routine: ['wake'], routineMini: ['wake'], bodyKg: 64 } } });
   assert.equal(root.querySelector('#dayCard').hidden, false);
   assert.equal(root.querySelector('#emptyHistory').hidden, true, '루틴 기록이 있는 날은 빈 기록 안내를 숨김');
-  assert.match(root.querySelector('.day-facts').textContent, /루틴 1개 완료.*2분 버전 1개.*64.0kg/);
+  assert.match(root.querySelector('.day-facts').textContent, /루틴 1\/\d+ 완료.*2분 버전 1개.*64.0kg/);
   assert.equal(root.querySelector('#historySummary').hidden, true);
 });
 
