@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <path fill="#005BC0" d="M0 0h512v512H0z"/>
-  <circle cx="256" cy="256" r="140" fill="none" stroke="#2D74D0" stroke-width="44"/>
-  <path d="M256 116A140 140 0 1 1 116 256" fill="none" stroke="#FFDCBE" stroke-width="44" stroke-linecap="round"/>
-  <path d="M200 262l38 38 72-80" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2F86F6"/><stop offset="1" stop-color="#0046AB"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="416"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9DFFF"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE6CC"/><stop offset="1" stop-color="#FFBE8A"/></linearGradient>
+  </defs>
+  <path fill="url(#g)" d="M0 0h512v512H0z"/>
+  <path d="M158 125h75a131 131 0 0 1 0 262h-75" fill="none" stroke="url(#d)" stroke-width="58" stroke-linecap="round"/>
+  <circle cx="186" cy="256" r="54" fill="url(#s)"/>
 </svg>
